@@ -139,10 +139,28 @@ var SUPS=[],SEG={},SEGIDS=[];
 var NSEG=SEGIDS.length; /* 316 */
 function SUP(id){for(var i=0;i<SUPS.length;i++)if(SUPS[i].id===id)return SUPS[i];return null}
 function supOf(sid){return SUP(SEG[sid].sup)}
+
+/* ---------- 圍苓（v0.2）：沿連續壁內側一圈，在每根支撐接到圍苓的位置切段；三層位置相同 ----------
+   [代號, 名稱, 方向 h/v, 線的位置, 起點, 終點, 切點座標, 切點名稱, 名稱標籤位置, 第 1 段在哪] */
+var WSIDES=[],WSEG={},WIDS=[];
+(function(){
+  var cut=function(a,b,L,N){var p=[a],n=['轉角'];L.forEach(function(v,i){if(v>a&&v<b){p.push(v);n.push(N[i])}});p.push(b);n.push(a===NX||b===NX?'缺角':'轉角');return{p:p,n:n}};
+  [['W1','北側','h',0,0,WX,VX,VN,[WX/2,260],'西邊'],['W2','東側','v',WX,0,WY,HY,HN,[WX-330,3000],'北邊'],['W3','南側','h',WY,NX,WX,VX,VN,[6000,WY-260],'西邊'],
+   ['W4','缺角東','v',NX,NY,WY,HY,HN,[NX+380,4700],'北邊'],['W5','缺角北','h',NY,0,NX,VX,VN,[650,NY-260],'西邊'],['W6','西側','v',0,0,NY,HY,HN,[340,1700],'北邊']].forEach(function(a){
+    var c=cut(a[4],a[5],a[6],a[7]),s={id:a[0],name:a[1],o:a[2],lab:a[8],first:a[9],segs:[]};
+    for(var k=1;k<c.p.length;k++){var g={id:a[0]+'-'+k,sup:a[0],k:k,pos:c.n[k-1]+' 到 '+c.n[k]+' 之間'};
+      if(a[2]==='h'){g.x1=c.p[k-1];g.x2=c.p[k];g.y1=g.y2=a[3]}else{g.y1=c.p[k-1];g.y2=c.p[k];g.x1=g.x2=a[3]}
+      s.segs.push(g);WSEG[g.id]=g;WIDS.push(g.id)}
+    WSIDES.push(s)});
+})();
+var NW=WIDS.length; /* 58 */
+function WS(id){for(var i=0;i<WSIDES.length;i++)if(WSIDES[i].id===id)return WSIDES[i];return null}
+function isW(k){return String(k).replace(/^L\d:/,'').charAt(0)==='W'}
 var VB={x:-1000,y:-1050,w:12350,h:7650};
 var GLV=[null,-1.50,-5.05,-8.35],GLTOL=20;
 function glTxt(n){return'GL'+GLV[n].toFixed(2)+'M'}
 var CKI=[['fix','支撐型鋼安裝','與中間樁固定',0],['jp','接合板','孔位與圖面一致',0],['jk','千斤頂','無漏油、固定牢靠',0],['bt','螺栓','螺栓鎖固',0],['ap','支撐系統外觀','完整無變形或脫落',0],['tri','三角托架','與支撐接續後水平一致（沒有可勾／）',1],['br','斜撐','架設正確及牢固（沒有可勾／）',1]];
+var WCKDEF=['圍苓安裝：安裝尺寸、位置正確','圍苓背填：確實背填無空隙','背填混凝土：強度 140 kgf/cm²'],WPHDEF=['圍苓安裝','圍苓背填','背填混凝土 140 kgf/cm²'];
 
 /* ===== 以下照中間樁送審資料頁（2026-12-09 版）的共用程式：小工具、照片處理、Word 組合 ===== */
 /* ---------- 小工具 ---------- */
@@ -306,7 +324,7 @@ var $=function(q,r){return(r||document).querySelector(q)};
 var LS_KEY='steel_pdoc_v1',LS_HIST='steel_pdoc_hist',LS_EX='steel_pdoc_ex',DBK='steel_db_v1';
 var ROLES=['遠照','近照','白板'];
 var DOCS=['①','②','③','④','⑤'],DOCN=['施工查驗申請及紀錄單','支撐位置圖','安全支撐自主檢查表','自主檢查照片','查驗照片'];
-var PHDEF=['安全支撐高程','圍苓安裝','支撐型鋼安裝','接合板','安全支撐加壓','千斤頂','圍苓背填','螺栓'];
+var PHDEF=['安全支撐高程','支撐型鋼安裝','接合板','安全支撐加壓','千斤頂','螺栓'];
 var ROLEK={'1234':'B組組長','5678':'管理'};
 var MAXPX=1.5e7,POP=[0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4];
 var S=null,D=null,TAB=1,HIST=[],DB=null,CRC_T=null,saveT=0,busyN=0,exporting=false;
@@ -316,14 +334,19 @@ var QK=(function(){try{return decodeURIComponent((/[?&]k=([^&]+)/.exec(location.
 
 /* ---------- 鋼支撐資料（同一個瀏覽器的 steel_db_v1） ---------- */
 function dbRead(){try{var x=JSON.parse(localStorage.getItem(DBK)||'null');return x&&x.r?x:null}catch(e){return null}}
-function validPk(k){var m=/^L([123]):([VH]\d+-\d+)$/.exec(k||'');return!!(m&&SEG[m[2]])}
-function segOf(k){return SEG[k.slice(3)]}
+function validPk(k){var m=/^L([123]):([VHW]\d+-\d+)$/.exec(k||'');return!!(m&&(SEG[m[2]]||WSEG[m[2]]))}
+function segOf(k){return SEG[k.slice(3)]||WSEG[k.slice(3)]}
 function spk(k){return k.replace(/-\d+$/,'')}
 function pkN(pk){return+pk.slice(1,2)}
-function pkS(k){return SUP(segOf(k).sup)}
+function pkS(k){var g=segOf(k),w=WS(g.sup);return w?{name:w.name+'圍苓',segs:w.segs,dir:w.o,w:1}:SUP(g.sup)}
+/* 圍苓（v0.3）：自主檢查存在這一段的 wk；項目照鋼支撐網頁管理頁「圍苓檢查項目」（isW、WS、WSEG、WCKDEF 取自 app.js） */
+function WCK(){var a=D&&D.s&&D.s.wck;return a&&a.length?a:WCKDEF.slice()}
+function wItem(name){return WCK().filter(function(c){var h=c.split('：')[0];return h&&String(name).indexOf(h)===0})[0]}
+function wkNg(pk){var wk=RR(pk).wk||{};return WCK().filter(function(c){return wk[c]==='x'}).map(function(c){return c.split('：')[0]})}
+function WORK(pk){return isW(pk)?'圍苓架設':'鋼支撐架設'}
 function PRE(n){var p=D&&D.s&&D.s.pre;return(p&&p[n])||[0,60,75,50][n]}
 function GLT(){return+((D&&D.s&&D.s.gltol)||GLTOL)}
-function PHS(){var a=D&&D.s&&D.s.phSelf;return a&&a.length?a:PHDEF.slice()}
+function PHS(k){if(isW(k||(S&&S.cur)))return WCK().map(function(c){return c.split('：')[0]});var a=D&&D.s&&D.s.phSelf;return a&&a.length?a:PHDEF.slice()}
 function PHI(){var a=D&&D.s&&D.s.phIns;return a&&a.length?a:PHDEF.slice()}
 function RR(k){return(D&&D.r&&D.r[k])||{}}
 function segKeys(k){return[k]}
@@ -349,12 +372,12 @@ function iHour(pk){var p=S.sups[pk];return p&&p.iH?p.iH:''}
 function IVdef(pk,k){var c=CK(pk),p=PR(pk);return k==='gl'?(c.gl||''):k==='v50'?(p.v50||''):k==='v100'?(p.v100||''):''}
 function IV(pk,k){var p=S.sups[pk];return p&&p.iv&&p.iv[k]?p.iv[k]:IVdef(pk,k)}
 function docName(pk){var p=S.sups[pk]||{},d=(apDate(pk)||'').replace(/-/g,'')||'日期',no=String(p.no||'').trim().replace(/[\\\/:*?"<>|]/g,'-')||'未編號';
-  return d+'-'+no+'-安全支撐工程-鋼支撐'+segNm(pk)+'.docx'}
+  return d+'-'+no+'-安全支撐工程-'+(isW(pk)?'':'鋼支撐')+segNm(pk)+'.docx'}
 function badChars(s){return/[\\\/:*?"<>|]/.test(s||'')}
 function dupNo(pk){var no=String((S.sups[pk]||{}).no||'').trim();if(!no||!D)return[];var dn=D.dn||{};return Object.keys(dn).filter(function(k){return k!==pk&&String(dn[k].no||'').trim()===no}).map(supTxt)}
 function rocOf2(s){return rocOf(String(s||'').slice(0,10))}
 /* 自主檢查不合格項目（給管制表） */
-function ckNg(pk){var c=CK(pk),it=c.it||{},n=pkN(pk),ng=[],m=num(c.gl);if(m!=null&&Math.round(Math.abs(m-GLV[n])*1000)>GLT())ng.push('安全支撐高程');
+function ckNg(pk){if(isW(pk))return wkNg(pk);var c=CK(pk),it=c.it||{},n=pkN(pk),ng=[],m=num(c.gl);if(m!=null&&Math.round(Math.abs(m-GLV[n])*1000)>GLT())ng.push('安全支撐高程');
   CKI.forEach(function(q){if(it[q[0]]==='x')ng.push(q[1])});var b=num(PR(pk).v100);if(b!=null&&b<PRE(n))ng.push('安全支撐加壓');return ng}
 
 /* ---------- 照片頁右欄「說明」（照中間樁：設計／實際） ---------- */
@@ -362,6 +385,7 @@ function oxTxt(v){return v==='o'?'符合':v==='x'?'不符合':v==='/'?'無此項
 function descOf(pk,name,ins){var n=pkN(pk),c=CK(pk),it=c.it||{},q=function(v,f){return v?f(v):'（待補）'};
   if(name==='安全支撐高程'){var g=ins?IV(pk,'gl'):c.gl;return{d:22,L:['設計：','安全支撐高程：'+glTxt(n)+'±'+GLT()+'mm','實際：','安全支撐高程：'+q(g,function(v){return'GL'+v+'M'})]}}
   if(name==='安全支撐加壓'){var a=ins?IV(pk,'v50'):PR(pk).v50,b=ins?IV(pk,'v100'):PR(pk).v100;return{d:22,L:['設計：','預壓值：'+PRE(n)+'T／支','實際：','50%：'+q(a,function(v){return v+'T'}),'100%：'+q(b,function(v){return v+'T'})]}}
+  if(isW(pk)){var wi=wItem(name);return wi?{d:22,L:['設計：',wi,'實際：',wi.split('：')[0]+'：'+oxTxt((RR(pk).wk||{})[wi])]}:{d:22,L:['設計：','','實際：','']}}
   var ci=CKI.filter(function(x){return x[1]===name})[0];
   if(ci)return{d:22,L:['設計：',name+'：'+ci[2].replace(/（沒有可勾／）/,''),'實際：',name+'：'+oxTxt(it[ci[0]])]};
   return{d:22,L:['設計：','','實際：','']}}
@@ -404,13 +428,13 @@ function form1(pk){var p=S.sups[pk]||{},C=[542,1097,1355,1742,581,1807,555,2219]
   var insp=hasIns(pk)?(iDate(pk)?rocZh(iDate(pk),iHour(pk)):'監造抽查'):'自檢無查驗';
   var box=function(on,t){return[{t:on?'■':'□'},{t:t}]};
   var left=P('施工查驗節點：')+P(box(1,'施工查驗停留點'))+P(box(0,'其他'))+P('')+P('')+P('')+P('檢附資料：')+P(box(1,'自主檢查表'))+P(box(1,'圖說'))+P(box(0,'缺失改善紀錄'))+P(box(0,'其他'));
-  var desc=P([{t:'一、 ',b:1},{t:'查驗說明',b:1}])+P(locOf(pk)+' 鋼支撐架設',{ind:400,sp:80})+P([{t:'二、 ',b:1},{t:'依據',b:1}],{sp:80})+P('',{ind:400,sp:80});
+  var desc=P([{t:'一、 ',b:1},{t:'查驗說明',b:1}])+P(locOf(pk)+' '+WORK(pk),{ind:400,sp:80})+P([{t:'二、 ',b:1},{t:'依據',b:1}],{sp:80})+P('',{ind:400,sp:80});
   var res=P('查驗日期：     年     月     日     時')+P(box(0,'免審驗。'))+P(box(0,'抽查合格，惟仍應依契約相關規定辦理，且不能免除統包廠商應盡之義務與責任。'))+P(box(0,'部分改善後重送，其餘抽查合格。(詳備註暨請於    年    月    日前將改善結果報請複查)'))+P(box(0,'不合格，請於    年    月    日前改善完成並將改善結果報請複查。'))+
     P('查驗意見：',{sp:120})+P('')+P('')+P('合格日期：',{sp:120})+P('監造現場人員簽名：                    耐震特別監督人員：',{sp:200});
   var vert=['查','驗','結','果'].map(function(c){return PC(c)}).join('');
   var rows=[
     {h:620,cells:[{w:2,c:PC('統包廠商')},{w:3,c:P('豐譽營造股份有限公司')},{w:1,c:PC('申請日期')},{w:2,c:PC(rocZh(apDate(pk),apHour(pk)))}]},
-    {h:520,cells:[{w:2,c:PC('查驗項目')},{w:6,c:P('安全支撐工程-鋼支撐架設')}]},
+    {h:520,cells:[{w:2,c:PC('查驗項目')},{w:6,c:P('安全支撐工程-'+WORK(pk))}]},
     {h:520,cells:[{w:2,c:PC('查驗地點')},{w:3,c:PC(locOf(pk))},{w:1,c:PC('預定查驗日期')},{w:2,c:PC(insp)}]},
     {h:520,cells:[{w:3,vm:'restart',va:'top',c:left},{w:5,c:PC('查驗說明及依據')}]},
     {h:2300,cells:[{w:3,vm:'cont'},{w:5,va:'top',c:desc}]},
@@ -484,7 +508,7 @@ function render(){renderTop();var m=$('#main'),y=window.scrollY,lp=$('#libp')?$(
 function after(){document.querySelectorAll('img[data-key]').forEach(function(im){var k=im.dataset.key;urlOf(k).then(function(u){if(!u&&/_t$/.test(k))return urlOf(k.slice(0,-2));return u}).then(function(u){if(u)im.src=u})})}
 function others(){return Object.keys(S.sups).filter(function(k){return k!==S.cur}).sort()}
 function nPut(pk){var p=S.sups[pk],n=0;Object.keys(p.ph).forEach(function(nm){n+=p.ph[nm].filter(Boolean).length});return n}
-function chipsOf(o){return'<div class="chips">'+o.map(function(k){return'<button class="pchip" data-act="swSup" data-id="'+k+'">'+esc(supTxt(k))+'（照片 '+nPut(k)+'/'+PHS().length*3+'）</button>'}).join('')+'</div>'}
+function chipsOf(o){return'<div class="chips">'+o.map(function(k){return'<button class="pchip" data-act="swSup" data-id="'+k+'">'+esc(supTxt(k))+'（照片 '+nPut(k)+'/'+PHS(k).length*3+'）</button>'}).join('')+'</div>'}
 function noSup(){var o=others();return'<div class="card"><h3>還沒選支撐</h3><p>請從鋼支撐網頁點已完成的段 → 「產生這段的送審資料 ↗」進來（整根視窗也有每段的「產生」）。一次做一段，產生 1 個 Word。</p>'+
   (o.length?'<p>這台裝置上還有沒做完的：</p>'+chipsOf(o):'')+'<p><a class="btn" href="鋼支撐網頁-測試版.html" target="_self">回鋼支撐網頁</a></p></div>'}
 function vInfo(){if(!S.cur)return noSup()+nextCard();var pk=S.cur,n=pkN(pk),sp=pkS(pk),r=RR(pk),o=others(),c=CK(pk),pr=PR(pk);
@@ -492,12 +516,13 @@ function vInfo(){if(!S.cur)return noSup()+nextCard();var pk=S.cur,n=pkN(pk),sp=p
   var tm=function(a,b){return(r[a]||r[b])?(r[a]||'—')+'～'+(r[b]||'—'):''};
   var h='';
   if(r.st!=='done')h+='<div class="banner">'+esc(supTxt(pk))+' 還沒完成（'+(r.st==='wip'?'施工中':'未施工')+'）。資料可能不完整，完成後按「重新讀取」就會更新。</div>';
-  h+='<div class="card"><h3>這次的段：'+esc(supTxt(pk))+'（'+(sp.dir==='v'?'直向':'橫向')+'・這根共 '+sp.segs.length+' 段）</h3><p class="hint">一次只做這一段，產生 1 個 Word。</p>'+
-    '<div class="tw"><table class="kv"><tbody>'+row('位置',locOf(pk),1)+row('施工日期',rocOf(r.date||''),1)+row('圍苓安裝',tm('w0','w1'))+row('支撐架設',tm('e0','e1'))+row('填寫人',r.who||'')+
+  h+='<div class="card"><h3>這次的段：'+esc(supTxt(pk))+'（'+(sp.w?'圍苓・這一邊共 ':(sp.dir==='v'?'直向':'橫向')+'・這根共 ')+sp.segs.length+' 段）</h3><p class="hint">一次只做這一段，產生 1 個 Word。</p>'+
+    '<div class="tw"><table class="kv"><tbody>'+row('位置',locOf(pk),1)+row('施工日期',rocOf(r.date||''),1)+(sp.w?row('圍苓安裝',tm('w0','w1'))+row('背填混凝土',tm('b0','b1')):row('支撐架設',tm('e0','e1')))+row('填寫人',r.who||'')+
     row('監造抽查',r.st==='done'&&r.ins==='y'?'有抽查':r.ip==='1'?'預定抽查':r.st==='done'?'沒有抽查':'')+row('監造查驗項目（這段有勾的）',hasIns(pk)?(insItems(pk).join('、')||''):'',hasIns(pk))+
+    (sp.w?row('自主檢查（這一段）',WCK().map(function(q){return q.split('：')[0]+' '+({o:'○',x:'╳'}[(r.wk||{})[q]]||'未填')}).join('、'),1):
     row('安全支撐高程（整根）',c.gl?'GL'+c.gl+'M（設計 '+glTxt(n)+'）':'',1)+row('加壓（整根）','50% '+(pr.v50?pr.v50+'T':'—')+'、100% '+(pr.v100?pr.v100+'T':'—')+'（預壓值 '+PRE(n)+'T）',1)+
-    row('自主檢查（整根）',c.ts?('填寫人 '+(c.who||'')+'・'+String(c.ts).slice(0,10)):'',1)+row('上次文件編號',((D.dn||{})[pk]||{}).no||'')+'</tbody></table></div>'+
-    '<p class="hint">高程、加壓、自主檢查在鋼支撐網頁是「整根」一起記錄，同一根的每一段會帶入一樣的數值。數值有錯：回鋼支撐網頁的填寫視窗改（改已填的值要管理密碼），再按「重新讀取」。</p><div class="row"><button class="btn" data-act="reload">重新讀取</button><a class="btn" href="鋼支撐網頁-測試版.html" target="_self">回鋼支撐網頁</a></div></div>';
+    row('自主檢查（整根）',c.ts?('填寫人 '+(c.who||'')+'・'+String(c.ts).slice(0,10)):'',1))+row('上次文件編號',((D.dn||{})[pk]||{}).no||'')+'</tbody></table></div>'+
+    '<p class="hint">'+(sp.w?'圍苓的時刻、自主檢查在鋼支撐網頁一段一段記錄。':'高程、加壓、自主檢查在鋼支撐網頁是「整根」一起記錄，同一根的每一段會帶入一樣的數值。')+'數值有錯：回鋼支撐網頁的填寫視窗改（改已填的值要管理密碼），再按「重新讀取」。</p><div class="row"><button class="btn" data-act="reload">重新讀取</button><a class="btn" href="鋼支撐網頁-測試版.html" target="_self">回鋼支撐網頁</a></div></div>';
   if(o.length)h+='<div class="card"><h3>這台裝置上還有沒做完的</h3>'+chipsOf(o)+'<p class="hint">進度都保留著，點了就接著做。</p></div>';
   return h+nextCard()}
 function nextCard(){return'<div class="card warnc"><h3>開始下一次</h3><p class="hint">清空這台裝置上的照片、照片庫、所有支撐的進度（鋼支撐資料不受影響）。建議先匯出並確認 Word 已存好。</p><button class="btn danger" data-act="nextRound">開始下一次</button></div>'}
@@ -515,7 +540,7 @@ function vPho(){if(!S.cur)return noSup();var pk=S.cur,p=cp(),h='';if(p.aslot>2)p
   h+=miss.length?'<span class="warn">還缺：'+miss.join('、')+'</span>':'<span class="ok">這一項完成了</span>';
   h+='<button class="btn sm pri" data-act="inext">下一項 ›</button></div>';
   var ds=descOf(pk,IT[p.item],ins),pdt=ins?iDate(pk):ckDate(pk);
-  h+='<div class="page"><div class="ph">國家住宅及都市更新中心<br>臺南市東區平實安居(二期)社會住宅新建統包工程<br>'+(ins?'查驗照片':'自主檢查照片')+'</div><div class="pt-head">檢查項目：安全支撐工程-鋼支撐架設</div>';
+  h+='<div class="page"><div class="ph">國家住宅及都市更新中心<br>臺南市東區平實安居(二期)社會住宅新建統包工程<br>'+(ins?'查驗照片':'自主檢查照片')+'</div><div class="pt-head">檢查項目：安全支撐工程-'+WORK(pk)+'</div>';
   for(var k=0;k<3;k++){var key=arr[k],act=k===p.aslot;
     h+='<div class="blk"><div class="slot'+(key?' has':'')+(act?' act':'')+'" data-drop="slot" data-k="'+k+'" data-act="slotSel">'+
       (key?'<img data-key="'+key+'" alt="">':'<div class="sph"><b>'+(k+1)+' '+ROLES[k]+'</b><br>'+(act?'<span class="ok">▶ 目前要放這格</span><br>':'')+(k===2?'第 3 張固定放白板照<br>':'')+'點右邊／下方照片庫的照片放進來<br>或把照片拖進來</div>')+
@@ -556,18 +581,18 @@ function vDoc(){if(!S.cur)return noSup();var pk=S.cur,p=cp(),ds=docState(pk),dup
   var body=['照範本產生：申請日期 '+rocZh(apDate(pk),apHour(pk))+'、查驗地點 '+locOf(pk)+'、預定查驗日期「'+(hasIns(pk)?(iDate(pk)?rocZh(iDate(pk),iHour(pk)):'監造抽查'):'自檢無查驗')+'」。簽名、章留白；「依據」的契約條號留白。',
     '用施工圖完整一頁（含尺寸、材料說明、圖框），轉 90 度放滿直式 A4，'+supTxt(pk)+' 自動加黃框。',
     '只填表頭：文件編號、工程名稱、分項工程名稱、協力廠商、檢查位置、檢查日期。施工流程不勾，其他全部空白手寫（看「5 填寫範例」）。',
-    nDone(p,0,PHS())+'/'+PHS().length+' 項照片完成（項目在鋼支撐網頁管理頁的「自主檢查照片項目」）。',
-    hasIns(pk)?(IS.length?'這段有監造抽查：只放這段有勾的監造查驗項目（'+IS.join('、')+'），'+nDone(p,1,IS)+'/'+IS.length+' 項查驗照片完成。日期用查驗日期，說明欄的「實際」用下面的查驗實測。':'這段有監造抽查，但還沒勾「監造查驗項目」，所以不會產生。'):'這段沒有抽查，不產生。'];
+    nDone(p,0,PHS())+'/'+PHS().length+' 項照片完成（項目在鋼支撐網頁管理頁的「'+(isW(pk)?'圍苓檢查項目」的自主檢查項目':'自主檢查照片項目」')+'）。',
+    hasIns(pk)?(IS.length?'這段有監造抽查：只放這段有勾的監造查驗項目（'+IS.join('、')+'），'+nDone(p,1,IS)+'/'+IS.length+' 項查驗照片完成。日期用查驗日期，說明欄的「實際」用'+(isW(pk)?'這一段自主檢查的 ○／╳。':'下面的查驗實測。'):'這段有監造抽查，但還沒勾「監造查驗項目」，所以不會產生。'):'這段沒有抽查，不產生。'];
   DOCS.forEach(function(d,i){var s=ds[i];h+='<div class="dsec"><div class="dh"><span class="dn">'+d+'</span> '+DOCN[i]+' <span class="docst '+(s.na?'hint':s.ok?'ok':'warn')+'">'+s.t+'</span></div><div class="hint">'+esc(body[i])+'</div></div>'});
   h+='<p class="hint">① 申請單、③ 自主檢查表照範本自動產生。匯出後印出來手寫 ③ 的實測值、結果、簽名、蓋章，再把掃描檔換進 Word。</p></div>';
   if(hasIns(pk)){var ivf=function(k,lb){return'<label class="fld"><span class="t">'+lb+'</span><span class="h"></span><input data-fld="iv.'+k+'" value="'+esc(IV(pk,k))+'" inputmode="decimal" autocomplete="off"></label>'};
     h+='<div class="card" id="inspCard"><h3>⑤ 查驗照片要填的</h3><div class="grid2">'+
       '<label class="fld"><span class="t">查驗日期</span><span class="h">預設＝這段的施工日期</span><input type="date" data-fld="iD" value="'+esc(iDate(pk))+'"></label>'+
       '<label class="fld"><span class="t">查驗時間</span><span class="h">① 預定查驗日期寫到「時」</span><select data-fld="iH">'+hrs(iHour(pk))+'</select></label>'+
-      ivf('gl','查驗實測：安全支撐高程（GL，M）')+ivf('v50','查驗實測：加壓 50%（T）')+ivf('v100','查驗實測：加壓 100%（T）')+'</div>'+
-      '<p class="hint">實測值先帶自主檢查和加壓的數字，查驗時量的不一樣再改。查驗時間和實測值只存在這台裝置（跟照片一樣）。</p></div>'}
+      (isW(pk)?'':ivf('gl','查驗實測：安全支撐高程（GL，M）')+ivf('v50','查驗實測：加壓 50%（T）')+ivf('v100','查驗實測：加壓 100%（T）'))+'</div>'+
+      '<p class="hint">'+(isW(pk)?'說明欄的「實際」帶這一段自主檢查的 ○／╳。':'實測值先帶自主檢查和加壓的數字，查驗時量的不一樣再改。')+'查驗時間'+(isW(pk)?'':'和實測值')+'只存在這台裝置（跟照片一樣）。</p></div>'}
   return h}
-function ctlRow(pk){var p=S.sups[pk]||{},c=CK(pk),ins=insDone(pk).length;return[slashOf(ckDate(pk)),ins&&iDate(pk)?slashOf(iDate(pk)):'無',p.no||'','安全支撐工程','鋼支撐架設'+segNm(pk),'1',ckNg(pk).join('、'),c.who||''].join('\t')}
+function ctlRow(pk){var p=S.sups[pk]||{},c=CK(pk),ins=insDone(pk).length;return[slashOf(ckDate(pk)),ins&&iDate(pk)?slashOf(iDate(pk)):'無',p.no||'','安全支撐工程',WORK(pk)+segNm(pk),'1',ckNg(pk).join('、'),c.who||''].join('\t')}
 
 /* 4 匯出 */
 function exportIssues(pk){var p=S.sups[pk],out=[],st=photoStats(),sp=pkS(pk),dn=doneKeys(pk),c=CK(pk),IS=insItems(pk);
@@ -652,9 +677,9 @@ async function buildDoc(pk){var db=new DocB(),warn=[],p=S.sups[pk];
   catch(e){warn.push('② 支撐位置圖畫不出來（'+e.message+'），改放提示頁');db.notePage(['此頁換成 ② 支撐位置圖',locOf(pk),'（請把這一頁換成支撐位置圖）'])}
   db.formPage(form3(pk));
   busy('自主檢查照片…');var PS=PHS();
-  for(var i=0;i<PS.length;i++){var ds=descOf(pk,PS[i],0);db.photoPage({title:'自主檢查照片',head:'檢查項目：安全支撐工程-鋼支撐架設',date:rocOf(ckDate(pk)),loc:[locOf(pk)],desc:ds.L,dsz:ds.d,photos:await photoSet(db,slotsOf(p,0,PS[i]))})}
+  for(var i=0;i<PS.length;i++){var ds=descOf(pk,PS[i],0);db.photoPage({title:'自主檢查照片',head:'檢查項目：安全支撐工程-'+WORK(pk),date:rocOf(ckDate(pk)),loc:[locOf(pk)],desc:ds.L,dsz:ds.d,photos:await photoSet(db,slotsOf(p,0,PS[i]))})}
   var IS=insItems(pk);if(hasIns(pk)&&IS.length){busy('查驗照片…');
-    for(var j=0;j<IS.length;j++){var d2=descOf(pk,IS[j],1);db.photoPage({title:'查驗照片',head:'檢查項目：安全支撐工程-鋼支撐架設',date:rocOf(iDate(pk)),loc:[locOf(pk)],desc:d2.L,dsz:d2.d,photos:await photoSet(db,slotsOf(p,1,IS[j]))})}}
+    for(var j=0;j<IS.length;j++){var d2=descOf(pk,IS[j],1);db.photoPage({title:'查驗照片',head:'檢查項目：安全支撐工程-'+WORK(pk),date:rocOf(iDate(pk)),loc:[locOf(pk)],desc:d2.L,dsz:d2.d,photos:await photoSet(db,slotsOf(p,1,IS[j]))})}}
   busy('組合 Word 檔…');await sleep(30);return{blob:db.build(),pages:db.pageCount(),warn:warn}}
 /* 文件編號寫回鋼支撐資料（測試版：同一個瀏覽器的 steel_db_v1；重複時先問） */
 async function writeBack(pk,name){var p=S.sups[pk];if(!p.no)return'skip';var x=dbRead();if(!x)return'fail';x.dn=x.dn||{};
