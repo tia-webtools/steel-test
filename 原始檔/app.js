@@ -7,6 +7,10 @@
    測試版：資料存在瀏覽器（localStorage）。網頁不存照片（照片在「送審資料」頁放；這裡只勾「監造查驗項目」）。
    組員、休假、代理、填寫人名單的格式與中間樁相同（crew／sub／vac／crewNames／nm）。
    更新紀錄：
+   v0.2 · 2026/12/14  加「圍苓」：支撐圖四周粗框，每層 58 段（在支撐接到圍苓的位置切段），點名稱＝整邊。
+                      圍苓有自己的填寫視窗：圍苓安裝、背填混凝土（140 kgf/cm²）開始／完成、自主檢查、監造查驗。
+                      支撐視窗拿掉「圍苓安裝」時刻；支撐自主檢查拿掉圍苓安裝、圍苓背填（搬到圍苓）。
+                      紀錄表、查驗、統計、匯出圖、回報表、搜尋都加圍苓；管理頁可改圍苓檢查項目（暫定）。
    v0.1 · 2026/12/12  加壓讀值提醒與勾選、施工前檢查（高程、材料進場、壓力錶校正）、預壓計讀數（注意／警戒／行動值）。
                       拿掉所有上傳照片功能。
                       自主檢查照中間樁：放在填寫視窗「③ 自主檢查（整根）」，只填現場能給的項目、自動判定；
@@ -15,7 +19,7 @@
                       照中間樁：「產生這根的送審資料 ↗」開送審資料頁（照片、Word 在那邊做）；拿掉直接出 Word。
                       管理頁：自主檢查照片項目、監造查驗項目（一行一項）；填寫視窗勾選監造查驗項目，查驗表列出勾了哪些項目。
    ========================================================================== */
-var VER='v0.1 · 2026/12/12';
+var VER='v0.2 · 2026/12/14';
 
 /* ---------- 支撐幾何（單位 cm；原點＝連續壁內側西北角，x 向東、y 向南）----------
    依施工圖 B2-1～B2-3 尺寸線：直向 17 根、橫向 9 根，三層位置相同。
@@ -28,9 +32,9 @@ var HN=['Y7～Y8','Y6～Y7 上','Y6～Y7 下','Y5～Y6 上','Y5～Y6 下','Y3～
 var AXX=[50,910,1770,2630,3490,4350,4990,5630,6490,7350,8210,9070,9930,10790];
 var AXY={8:370,7:1230,6:2090,5:2950,4:3440,3:4300,2:5160,1:6020};
 var LAY=[null,
-  {n:1,nm:'第一層',gl:'GL-1.50m',dwg:'B2-1',spec:'支撐 1-H350×350×12×19（單撐）・圍苓 H400'},
-  {n:2,nm:'第二層',gl:'GL-5.05m',dwg:'B2-2',spec:'支撐 2-H350×350×12×19（雙撐）・圍苓 2-H400'},
-  {n:3,nm:'第三層',gl:'GL-8.35m',dwg:'B2-3',spec:'支撐 2-H350×350×12×19（雙撐）・圍苓 2-H350'}];
+  {n:1,nm:'第一層',gl:'GL-1.50m',dwg:'B2-1',spec:'支撐 1-H350×350×12×19（單撐）・圍苓 H400・背填混凝土 140 kgf/cm²'},
+  {n:2,nm:'第二層',gl:'GL-5.05m',dwg:'B2-2',spec:'支撐 2-H350×350×12×19（雙撐）・圍苓 2-H400・背填混凝土 140 kgf/cm²'},
+  {n:3,nm:'第三層',gl:'GL-8.35m',dwg:'B2-3',spec:'支撐 2-H350×350×12×19（雙撐）・圍苓 2-H350・背填混凝土 140 kgf/cm²'}];
 var SUPS=[],SEG={},SEGIDS=[];
 (function(){
   var vEnd=function(x){return x<NX?NY:WY},hBeg=function(y){return y>NY?NX:0};
@@ -50,6 +54,23 @@ var NSEG=SEGIDS.length; /* 316 */
 function SUP(id){for(var i=0;i<SUPS.length;i++)if(SUPS[i].id===id)return SUPS[i];return null}
 function supOf(sid){return SUP(SEG[sid].sup)}
 
+/* ---------- 圍苓（v0.2）：沿連續壁內側一圈，在每根支撐接到圍苓的位置切段；三層位置相同 ----------
+   [代號, 名稱, 方向 h/v, 線的位置, 起點, 終點, 切點座標, 切點名稱, 名稱標籤位置, 第 1 段在哪] */
+var WSIDES=[],WSEG={},WIDS=[];
+(function(){
+  var cut=function(a,b,L,N){var p=[a],n=['轉角'];L.forEach(function(v,i){if(v>a&&v<b){p.push(v);n.push(N[i])}});p.push(b);n.push(a===NX||b===NX?'缺角':'轉角');return{p:p,n:n}};
+  [['W1','北側','h',0,0,WX,VX,VN,[WX/2,260],'西邊'],['W2','東側','v',WX,0,WY,HY,HN,[WX-330,3000],'北邊'],['W3','南側','h',WY,NX,WX,VX,VN,[6000,WY-260],'西邊'],
+   ['W4','缺角東','v',NX,NY,WY,HY,HN,[NX+380,4700],'北邊'],['W5','缺角北','h',NY,0,NX,VX,VN,[650,NY-260],'西邊'],['W6','西側','v',0,0,NY,HY,HN,[340,1700],'北邊']].forEach(function(a){
+    var c=cut(a[4],a[5],a[6],a[7]),s={id:a[0],name:a[1],o:a[2],lab:a[8],first:a[9],segs:[]};
+    for(var k=1;k<c.p.length;k++){var g={id:a[0]+'-'+k,sup:a[0],k:k,pos:c.n[k-1]+' 到 '+c.n[k]+' 之間'};
+      if(a[2]==='h'){g.x1=c.p[k-1];g.x2=c.p[k];g.y1=g.y2=a[3]}else{g.y1=c.p[k-1];g.y2=c.p[k];g.x1=g.x2=a[3]}
+      s.segs.push(g);WSEG[g.id]=g;WIDS.push(g.id)}
+    WSIDES.push(s)});
+})();
+var NW=WIDS.length; /* 58 */
+function WS(id){for(var i=0;i<WSIDES.length;i++)if(WSIDES[i].id===id)return WSIDES[i];return null}
+function isW(k){return String(k).replace(/^L\d:/,'').charAt(0)==='W'}
+
 var D=null,UI={tab:'map',asOf:'',rec:'simple',filt:'all',swk:0,adm:'',role:'',zoom:1,layer:1};
 var F=null;
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
@@ -60,7 +81,10 @@ try{UI.zoom=+(ls('steel_zoom')||1)||1;UI.layer=+(ls('steel_layer')||1)||1;UI.big
 function E(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function pad(n){return(n<10?'0':'')+n}
 function today(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
-var TS=[['w0','開始','圍苓安裝',['w0','w1']],['w1','完成'],['e0','開始','支撐架設',['e0','e1']],['e1','完成']],TK=['w0','w1','e0','e1'];
+var TS=[['e0','開始','支撐架設',['e0','e1']],['e1','完成']],TK=['e0','e1'];
+/* 圍苓的時刻：圍苓安裝、背填混凝土（v0.2 從支撐視窗搬過來） */
+var WTS=[['w0','開始','圍苓安裝',['w0','w1']],['w1','完成'],['b0','開始','背填混凝土（140 kgf/cm²）',['b0','b1']],['b1','完成']],WTK=['w0','w1','b0','b1'],TALL=WTK.concat(TK);
+function tsOf(o){return o&&o.w?WTS:TS}function tkOf(o){return o&&o.w?WTK:TK}
 function nowHM(){var d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())}
 function mins(v){return/^\d{2}:\d{2}$/.test(v||'')?+v.slice(0,2)*60+ +v.slice(3,5):null}
 function span(a,b){var x=mins(a),y=mins(b);return x===null||y===null?null:(y-x+1440)%1440}
@@ -84,11 +108,13 @@ function K(sid,n){return'L'+(n||UI.layer)+':'+sid}          /* 一段的資料�
 function KS(supId,n){return'L'+(n||UI.layer)+':'+supId}     /* 一根支撐的資料鍵（加壓用），例：L1:V3 */
 function kL(k){return+k.slice(1,2)}
 function kS(k){return k.slice(3)}
-function segName(sid){var g=SEG[sid];return supOf(sid).name+' 第'+g.k+'段'}
+function segName(sid){var g=WSEG[sid];if(g)return WS(g.sup).name+'圍苓 第'+g.k+'段';g=SEG[sid];return supOf(sid).name+' 第'+g.k+'段'}
 function fullName(k){return LY(kL(k)).nm+' '+segName(kS(k))}
 function dirName(s){return s.dir==='v'?'直向':'橫向'}
 function curKeys(){return SEGIDS.map(function(s){return K(s)})}
 function allKeys(){var a=[];[1,2,3].forEach(function(n){SEGIDS.forEach(function(s){a.push(K(s,n))})});return a}
+function wKeys(n){var a=[];(n?[n]:[1,2,3]).forEach(function(l){WIDS.forEach(function(s){a.push(K(s,l))})});return a}
+function allAll(){return allKeys().concat(wKeys())}
 
 /* ==========================================================================
    測試版後端（模擬中間樁的 Apps Script：read／save／plan／crew／ovr…）
@@ -109,12 +135,13 @@ function api(p){
     case'verify':if(!role)throw new Error('密碼不正確');out.role=role;break;
     case'save':(p.ks||[p.k]).forEach(function(k){
       var o=S.r[k]||{},d=p.d,n={};Object.keys(o).forEach(function(x){n[x]=o[x]});
-      ['date','st','ins','note','ph'].concat(TK).forEach(function(x){if(d[x]!==undefined)n[x]=d[x]});
-      if(o.st==='done'&&!role&&TK.some(function(x){return o[x]&&String(n[x]||'')!==String(o[x])}))throw new Error('這一段已完成，修改已填的施工時刻需要管理密碼');
+      ['date','st','ins','note','ph','wk'].concat(TALL).forEach(function(x){if(d[x]!==undefined)n[x]=d[x]});
+      if(d.wk&&!role){var ow=o.wk||{};if(Object.keys(ow).some(function(x){return ow[x]&&ow[x]!==d.wk[x]}))throw new Error('自主檢查已填過，修改需要管理密碼')}
+      if(o.st==='done'&&!role&&TALL.some(function(x){return o[x]&&String(n[x]||'')!==String(o[x])}))throw new Error('這一段已完成，修改已填的施工時刻需要管理密碼');
       if(o.st==='done'&&(n.date!==o.date||n.st!==o.st)&&!role)throw new Error('這一段已完成，修改施工日期或狀態需要管理密碼');
       n.who=who;n.ts=nowTs();if(n.st!=='done')n.ins='';
       S.r[k]=n;addNm(who);
-      log(k,n.st==='done'?'完成':'施工中',(n.date||'')+(n.st==='done'?(n.ins==='y'?'・監造已抽查':'・監造沒有抽查'):'')+((n.w0||n.w1)?'・圍苓 '+(n.w0||'—')+'～'+(n.w1||'—'):'')+((n.e0||n.e1)?'・架設 '+(n.e0||'—')+'～'+(n.e1||'—'):'')+(d.note?'・備註：'+d.note:''));
+      log(k,n.st==='done'?'完成':'施工中',(n.date||'')+(n.st==='done'?(n.ins==='y'?'・監造已抽查':'・監造沒有抽查'):'')+((n.w0||n.w1)?'・圍苓 '+(n.w0||'—')+'～'+(n.w1||'—'):'')+((n.b0||n.b1)?'・背填 '+(n.b0||'—')+'～'+(n.b1||'—'):'')+((n.e0||n.e1)?'・架設 '+(n.e0||'—')+'～'+(n.e1||'—'):'')+(d.note?'・備註：'+d.note:''));
     });break;
     case'pr':var o=S.pr[p.k]||{},d=p.d;
       ['d50','t50','v50','d100','t100','v100'].forEach(function(x){if(o[x]&&String(d[x]||'')!==String(o[x])&&!role)throw new Error('加壓紀錄已填過，修改需要管理密碼')});
@@ -165,8 +192,8 @@ function demoData(){
   days.forEach(function(d){var sb={};(S.crew[d]||[]).forEach(function(n){if(S.vac[n].indexOf(d)>=0){var alt=names.filter(function(x){return(S.crew[d].indexOf(x)<0)&&S.vac[x].indexOf(d)<0});if(alt.length&&rnd()<.85)sb[n]=pick(alt)}});S.sub[d]=sb});
   S.crewNames=names.slice();S.nm=names.slice();
   var NOTE=['千斤頂更換','圍苓背填補強','下雨暫停 1 小時','螺栓補鎖','接合板孔位修正','與中間樁焊接補強'];
-  /* 施工時刻：圍苓 07:30～09:00 開始做 40～120 分；架設接著做 60～150 分 */
-  var times=function(r,part){var w0=ri(450,540),w1=w0+ri(40,120),e0=w1+ri(10,30),e1=e0+ri(60,150);r.w0=hm(w0);if(part===1)return;r.w1=hm(w1);if(part===2)return;r.e0=hm(e0);if(part===3)return;r.e1=hm(e1)};
+  /* 施工時刻：支撐架設 09:00～11:00 開始做 60～150 分（圍苓的時刻在圍苓段） */
+  var times=function(r,part){var e0=ri(540,660),e1=e0+ri(60,150);r.e0=hm(e0);if(part===1)return;r.e1=hm(e1)};
   /* 第一層：由北往南、由西往東施工 */
   var mid=function(id){var g=SEG[id];return[(g.x1+g.x2)/2,(g.y1+g.y2)/2]};
   var order=SEGIDS.slice().sort(function(a,b){var p=mid(a),q=mid(b);return Math.round(p[0]/100)-Math.round(q[0]/100)||p[1]-q[1]});
@@ -178,6 +205,12 @@ function demoData(){
   days.filter(function(d){return d>t}).slice(0,5).forEach(function(d){var n=ri(10,15);for(var j=0;j<n&&idx<order.length;j++,idx++){S.pl['L1:'+order[idx]]=d;if(rnd()<.08)S.r['L1:'+order[idx]]={ip:'1'}}});
   /* 監造查驗項目：有抽查的段隨機勾 1～3 項；少數故意沒勾（查驗表會顯示紅字「還沒勾」） */
   Object.keys(S.r).forEach(function(k){var r=S.r[k];if(r.st==='done'&&r.ins==='y'&&rnd()<.85){var L=PHDEF.slice().sort(function(){return rnd()-.5}).slice(0,ri(1,3));r.ph=PHDEF.filter(function(x){return L.indexOf(x)>=0}).join('、')}});
+  /* 圍苓（第一層）：比支撐先做；大部分已完成，今天完成 2 段、施工中 2 段；偶爾自主檢查打 ╳ */
+  var wo=WIDS.slice(),wi=0,wt=function(r,all){var w0=ri(450,540),w1=w0+ri(40,120),b0=w1+ri(10,30);r.w0=hm(w0);r.w1=hm(w1);if(all){r.b0=hm(b0);r.b1=hm(b0+ri(30,90))}};
+  var wdone=function(d,who){var r={date:d,st:'done',who:who,ins:rnd()<.3?'y':'n',ts:d+' '+hm(ri(960,1080)),wk:{}};wt(r,1);WCKDEF.forEach(function(c){r.wk[c]=rnd()<.05?'x':'o'});if(r.ins==='y')r.ph=WPHDEF.slice(0,ri(1,3)).join('、');if(rnd()<.06)r.note='圍苓背填補強';S.r['L1:'+wo[wi++]]=r};
+  past.forEach(function(d){for(var j=ri(3,5);j>0&&wi<wo.length-8;j--)wdone(d,S.crew[d][j%3])});
+  for(j=0;j<2;j++)wdone(t,S.crew[t]?pick(S.crew[t]):names[0]);
+  for(j=0;j<2&&wi<wo.length;j++){var rw2={date:t,st:'wip',who:pick(names),ts:t+' '+hm(ri(780,960))};wt(rw2,0);S.r['L1:'+wo[wi++]]=rw2}
   /* 加壓：整根都完成的支撐記 50%；較早完成的再記 100%；讀值在目標附近，偶爾不足 */
   var rd=function(tg){var v=tg+(rnd()<.12?-ri(2,5):rnd()*1.5-.5);return String(Math.round(v*2)/2)};
   SUPS.forEach(function(s){var ds=s.segs.map(function(g){var r=S.r['L1:'+g.id];return r&&r.st==='done'?r.date:null});if(ds.some(function(x){return!x}))return;var last=ds.sort().pop();if(last>=t)return;var P=60,d50=addD(last,ri(0,1)),has100=last<addD(t,-3)&&rnd()<.9;
@@ -188,7 +221,7 @@ function demoData(){
   S.pc={gl:{1:(GLV[1]+ri(-10,10)/1000).toFixed(3)},mat:[{d:addD(t,-30),name:'H-350 支撐 120 支',sz:'o',ap:'o'},{d:addD(t,-26),name:'H-400 圍苓 40 支',sz:'o',ap:'o'}],cal:{d:addD(t,-ri(300,350))},pg:[]};
   for(var gi=0;gi<12;gi++){var gs=SUPS[(gi*7)%SUPS.length];S.pc.pg.push({n:gi<4?1:gi<8?2:3,sup:gs.id})}
   S.gr[addD(t,-1)]={P1:String(ri(55,62)),P2:String(ri(60,68)),P3:String(ri(66,76)),P4:String(ri(52,60))};S.gr[t]={P1:String(ri(55,62)),P2:String(ri(60,68)),P3:String(ri(66,76)),P4:String(ri(52,60))};
-  S.h=[[nowTs(),'系統','','產生示範資料','第一層：已完成 '+Object.keys(S.r).filter(function(k){return S.r[k].st==='done'}).length+' 段（每次隨機）']];
+  S.h=[[nowTs(),'系統','','產生示範資料','第一層：已完成 '+Object.keys(S.r).filter(function(k){return S.r[k].st==='done'&&!isW(k)}).length+' 段、圍苓 '+Object.keys(S.r).filter(function(k){return S.r[k].st==='done'&&isW(k)}).length+' 段（每次隨機）']];
   return S;
 }
 
@@ -289,7 +322,7 @@ function mHead(dn){
   var tools=UI.tools?'<div class="tools"><div class="row st" style="gap:18px">'+hStats(dn,t)+'</div><div class="row">'+zoomBox()+'<button class="hb" data-a="who">填寫人：'+E(WHO||'（未設定）')+'</button></div><div class="row"><button class="hb g" data-a="seg2">複製鋼支撐段落</button>'+totBtn()+'<button class="btn p" data-a="exp">匯出進度圖</button></div></div>':'';
   return'<div class="mh"><div class="mt"><span class="bd">B基地</span><span class="tt">鋼支撐 施工紀錄</span><button class="tl'+(UI.tools?' on':'')+'" data-a="mTools">'+(UI.tools?'收起 ▴':'工具 ⋯')+'</button></div>'+tools+
     (UI.tab==='map'?'<form class="msr" id="mSr"><input id="mQ" enterkeyhint="go" placeholder="🔍 支撐名稱，例：X3～X4、Y2" autocomplete="off"><div class="cnt">已完成<b>'+dn.length+'</b>/'+NSEG+'</div></form>'+
-    '<div class="mlg"><span><i style="background:#fff;border:2px solid #6b4a2b"></i>未施工</span><span><i style="background:#cfe2ff;border:2px solid #2563eb"></i>施工中</span><span><i style="background:#0f7c86"></i>完成</span><span><i style="background:#d92d20"></i>今日</span><button data-a="mLg">圖例▾</button></div>':'')+'</div>';
+    '<div class="mlg"><span><i style="background:#fff;border:2px solid #6b4a2b"></i>未施工</span><span><i style="background:#cfe2ff;border:2px solid #2563eb"></i>施工中</span><span><i style="background:#0f7c86"></i>完成</span><span><i style="background:#d92d20"></i>今日</span><span><i style="background:#fff;border:2.5px solid #475467;border-radius:2px"></i>圍苓</span><button data-a="mLg">圖例▾</button></div>':'')+'</div>';
 }
 var ICON={map:'<path d="M3 7l6-3l6 3l6-3v13l-6 3l-6-3l-6 3z"/><path d="M9 4v13M15 7v13"/>',rec:'<path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M11 3h2a2 2 0 0 1 0 4h-2a2 2 0 0 1 0 -4z"/><path d="M9 12h.01M13 12h2M9 16h.01M13 16h2"/>',insp:'<path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/><path d="M7 10l2 2l4 -4"/>',stat:'<path d="M3 12m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M15 8a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M9 4a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/>',more:'<path d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>'};
 function mNav(){
@@ -313,6 +346,8 @@ function prTxt(pr,n){var P=PRE(n);return'50% '+(pr.v50?E(pr.v50)+'T':'—')+'／
 function mFind(q){
   q=(q||'').replace(/\s/g,'').replace(/[~〜-]/g,'～').toUpperCase();if(!q){toast('請輸入支撐名稱');return}
   var hit=SUPS.filter(function(s){return s.name.replace(/\s/g,'').toUpperCase().indexOf(q)>=0||(s.dir==='v'?'直':'橫')+s.no===q});
+  var wh=WSIDES.filter(function(sd){return(sd.name+'圍苓').indexOf(q)>=0});
+  if(!hit.length&&wh.length){openWSide(wh[0].id);return}
   if(!hit.length){toast('找不到「'+q+'」');return}
   if(hit.length===1){openSup(hit[0].id);return}
   dlg('<h2 style="margin:0 0 8px;font-size:18px">找到 '+hit.length+' 根支撐</h2><div class="grid" style="gap:8px">'+hit.map(function(s){return'<button class="btn" data-a="sup" data-v="'+s.id+'">'+dirName(s)+' '+E(s.name)+'（'+s.segs.length+' 段）</button>'}).join('')+'</div><div class="bar" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-a="x">關閉</button></div>');
@@ -321,11 +356,11 @@ function mFind(q){
 /* ---------- 支撐圖 ---------- */
 var VB={x:-1000,y:-1050,w:12350,h:7650};
 function dateOpts(sel){
-  var t=today(),set={};set[t]=1;allKeys().forEach(function(k){var r=R(k);if(r.st==='done'&&r.date)set[r.date]=1});
+  var t=today(),set={};set[t]=1;allAll().forEach(function(k){var r=R(k);if(r.st==='done'&&r.date)set[r.date]=1});
   return Object.keys(set).sort().reverse().map(function(d){return'<option value="'+d+'"'+(d===sel?' selected':'')+'>'+roc(d)+'（'+wd(d)+'）'+(d===t?' 今天':'')+'</option>'}).join('');
 }
 function legend(){return'<div class="lg"><span><i style="background:#0f7c86"></i>完成</span><span><i style="background:#e3a21a;border:2px solid #1b2a3a"></i>完成（含抽查驗）</span><span><i style="background:#d92d20"></i>今日完成</span>'+
-  '<span class="mu"><i style="background:#fff;border:1.5px solid #a87b4f"></i>未施工</span><span class="mu"><i style="background:#cfe2ff;border:3px solid #2563eb"></i>施工中</span><span class="mu"><i style="border:2px dashed #0f7c86"></i>本週預排</span><span class="mu"><i style="border:3.5px solid #8b3fc6"></i>監造預定抽查</span></div>'}
+  '<span class="mu"><i style="background:#fff;border:1.5px solid #a87b4f"></i>未施工</span><span class="mu"><i style="background:#cfe2ff;border:3px solid #2563eb"></i>施工中</span><span class="mu"><i style="border:2px dashed #0f7c86"></i>本週預排</span><span class="mu"><i style="border:3.5px solid #8b3fc6"></i>監造預定抽查</span><span><i style="width:30px;height:10px;border-radius:2px;background:#fff;border:3px solid #475467"></i>圍苓（四周粗框）</span></div>'}
 function lyrBtns(){return'<span class="lyr" role="group" aria-label="切換層">'+[1,2,3].map(function(n){var L=LY(n);return'<button data-a="lyr" data-v="'+n+'" class="'+(UI.layer===n?'on':'')+'">'+(MOB()?L.nm+'・'+PRE(n)+'T':L.nm+'<small>'+L.gl+'・預壓 '+PRE(n)+'T</small>')+'</button>'}).join('')+'</span>'}
 function ownSel(){var o=UI.own||'';return'<select class="btn" data-x="ownSel" aria-label="負責人篩選" style="font-weight:700"><option value="">全部負責人</option>'+crewNames().map(function(n){return'<option'+(o===n?' selected':'')+'>'+E(n)+'</option>'}).join('')+'</select>'}
 function mineBar(){
@@ -360,6 +395,15 @@ function mapSvg(d,big){
       '<line '+ln+' stroke="'+p.bd+'" stroke-width="'+Math.round(42+p.bw*22)+'"'+(p.dash?' stroke-dasharray="'+p.dash+'"':'')+'/>'+
       '<line class="in" '+ln+' stroke="'+p.bg+'" stroke-width="42"/><line class="hit" '+ln+' stroke-width="'+hw+'"/></g>';
   })});
+  /* 圍苓：四周粗框（外框深灰，裡面的顏色照狀態），名稱標籤點了＝整邊 */
+  WSIDES.forEach(function(sd){sd.segs.forEach(function(g){
+    var k=K(g.id),p=segStyle(k,d),dim=own&&resp(k).indexOf(own)<0?' opacity=".2"':'',W2=45,h=sd.o==='h';
+    var ln='x1="'+(h?g.x1+W2:g.x1)+'" y1="'+(h?g.y1:g.y1+W2)+'" x2="'+(h?g.x2-W2:g.x2)+'" y2="'+(h?g.y2:g.y2-W2)+'"',bd=p.bd==='#ffffff'||p.bd==='#a87b4f'?'#475467':p.bd;
+    o+='<g class="sg" data-a="seg" data-v="'+k+'"'+dim+'><title>'+E(fullName(k)+'（'+g.pos+'） '+stTxt(p.s)+(p.ins==='done'?'・已抽查':''))+'</title>'+(sel===k?'<line '+ln+' stroke="#d92d20" stroke-width="230" stroke-linecap="round" opacity=".5"/>':'')+
+      '<line '+ln+' stroke="'+bd+'" stroke-width="130"'+(p.dash?' stroke-dasharray="'+p.dash+'"':'')+'/><line class="in" '+ln+' stroke="'+p.bg+'" stroke-width="80"/><line class="hit" '+ln+' stroke-width="'+hw+'"/></g>';
+  })});
+  WSIDES.forEach(function(sd){var t=sd.name+'圍苓',w=t.length*150+120;
+    o+='<g data-a="wside" data-v="'+sd.id+'" style="cursor:pointer"><title>點這裡＝整邊'+t+'</title><rect x="'+(sd.lab[0]-w/2)+'" y="'+(sd.lab[1]-120)+'" width="'+w+'" height="240" rx="120" fill="#fff" stroke="#475467" stroke-width="22"/><text x="'+sd.lab[0]+'" y="'+(sd.lab[1]+55)+'" font-size="150" font-weight="700" fill="#344054" text-anchor="middle">'+t+'</text></g>'});
   /* 支撐名稱（點了＝選整根） */
   o+='<g font-size="'+fs+'">';
   SUPS.forEach(function(s){var on=UI.supDlg===s.id?' on':'';
@@ -372,15 +416,15 @@ function vMap(){
   var d=UI.asOf,dn=doneList(d),td=dn.filter(function(k){return R(k).date===d}),mob=MOB(),rem=reminders();
   return'<div class="bar mapbar"><span class="note">累計至</span><button class="btn" data-a="dPrev" aria-label="前一個施工日">‹</button><select class="btn" data-a="dSel" style="font-weight:700">'+dateOpts(d)+'</select><button class="btn" data-a="dNext" aria-label="下一個施工日">›</button><button class="btn" data-a="dToday">今天</button>'+
   legend()+(mob?'':ownSel()+mineBar())+'<div class="mtl" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto"><button class="btn p" data-a="exp">匯出</button></div></div>'+
-  '<div class="bar" style="margin-bottom:8px">'+lyrBtns()+(mob?'':'<span class="note">'+E(LY().spec)+'・施工圖 '+LY().dwg+'・點一段＝那一段；點支撐名稱＝整根</span>')+'</div>'+
-  '<div class="mwrap"><div class="mmain"><div class="mapbox"><div style="display:flex;justify-content:flex-end;gap:6px 26px;flex-wrap:wrap;padding:0 6px 6px" class="red"><span>今日('+md(d)+')完成數量：'+td.length+'</span>'+todayLine()+'<span style="color:#2563eb">施工中：'+curKeys().filter(function(k){return stAt(k,d)==='wip'}).length+'</span><span style="color:#0b5f66">累計完成：'+dn.length+'/'+NSEG+'</span></div>'+
+  '<div class="bar" style="margin-bottom:8px">'+lyrBtns()+(mob?'':'<span class="note">'+E(LY().spec)+'・施工圖 '+LY().dwg+'・點一段＝那一段；點支撐名稱＝整根；點四周粗框＝那一段圍苓；點「北側圍苓」等＝整邊</span>')+'</div>'+
+  '<div class="mwrap"><div class="mmain"><div class="mapbox"><div style="display:flex;justify-content:flex-end;gap:6px 26px;flex-wrap:wrap;padding:0 6px 6px" class="red"><span>今日('+md(d)+')完成數量：'+td.length+'</span>'+todayLine()+'<span style="color:#2563eb">施工中：'+curKeys().filter(function(k){return stAt(k,d)==='wip'}).length+'</span><span style="color:#0b5f66">累計完成：'+dn.length+'/'+NSEG+'</span><span style="color:#344054">圍苓完成：'+wKeys(UI.layer).filter(function(k){var s=stAt(k,d);return s==='done'||s==='today'}).length+'/'+NW+'</span></div>'+
   '<div class="map">'+mapSvg(d,!!UI.big)+'</div>'+(mob?'<button class="mzoom" data-a="mBig">'+(UI.big?'⤡ 縮回':'⤢ 放大')+'</button>':'')+'</div></div>'+sidePanel()+sideRail()+'</div>'+
-  (mob?'<div class="note" style="margin:8px 0">圖可以左右滑動・點一段＝那一段；點支撐名稱＝整根・找不到可用上方搜尋</div><div class="mmine">'+ownSel()+mineBar()+'</div><div class="mtoday">'+todayLine()+'</div>':'')+
+  (mob?'<div class="note" style="margin:8px 0">圖可以左右滑動・點一段＝那一段；點支撐名稱＝整根；點四周粗框＝圍苓・找不到可用上方搜尋</div><div class="mmine">'+ownSel()+mineBar()+'</div><div class="mtoday">'+todayLine()+'</div>':'')+
   (rem?'<div class="card" style="margin-top:12px"><h2 style="margin:0 0 8px;font-size:15px">提醒</h2><div class="grid" style="gap:8px">'+rem+'</div></div>':'');
 }
 function lnks(ks,extra){return ks.map(function(k){return'<button class="lnk" data-a="open" data-v="'+k+'">'+E(fullName(k))+'</button>'+(extra?extra(k):'')}).join('、')}
 function reminders(){
-  var t=today(),o=[],ks=allKeys();
+  var t=today(),o=[],ks=allAll();
   var ip=ks.filter(function(k){var r=R(k);return r.ip==='1'&&r.st!=='done'});
   if(ip.length)o.push('<div class="rem" style="background:#fff4e5">監造預定抽查（還沒完成）：'+lnks(ip)+'</div>');
   var ipn=ks.filter(function(k){var r=R(k);return r.ip==='1'&&r.st==='done'&&r.ins!=='y'});
@@ -459,7 +503,7 @@ function vVac(){
 
 /* ---------- 共用：排序、文字 ---------- */
 var SUPI={};SUPS.forEach(function(s,i){SUPI[s.id]=i});
-function kOrd(k){var g=SEG[kS(k)];return kL(k)*100000+SUPI[g.sup]*100+g.k}
+function kOrd(k){var g=WSEG[kS(k)];if(g)return kL(k)*100000+90000+WIDS.indexOf(g.id);g=SEG[kS(k)];return kL(k)*100000+SUPI[g.sup]*100+g.k}
 function insTxt(r){return r.st==='done'?(r.ins==='y'?'有抽查':r.ins==='n'?'沒有抽查':''):(r.ip==='1'?'預定抽查':'')}
 function prOf(k){return D.pr[KS(supOf(kS(k)).id,kL(k))]||{}}
 function lyOpts(sel,all){return(all?'<option value="0"'+(!sel?' selected':'')+'>全部層</option>':'')+[1,2,3].map(function(n){return'<option value="'+n+'"'+(+sel===n?' selected':'')+'>'+LY(n).nm+'</option>'}).join('')}
@@ -484,19 +528,32 @@ function vRec(){
   var insc=function(r){var x=insTxt(r);return'<td'+(x==='有抽查'?' style="color:#9a6a00;font-weight:700"':x==='預定抽查'?' style="color:#8b3fc6;font-weight:700"':r.ip==='1'&&x==='沒有抽查'?' class="miss"':'')+'>'+x+'</td>'};
   if(!dt){
     return top+'<div class="note" style="margin-bottom:8px">共 '+L.length+' 段。依施工日排序（未施工的依預排日）。點段名稱開啟。</div><div class="tw"><table class="tbl"><thead><tr><th>#</th><th>層</th><th>段</th><th>方向</th><th>預排日</th><th>施工日</th><th>狀態</th><th>自檢判定</th><th>監造抽查</th><th>負責人</th><th>文件編號</th><th>填寫人</th></tr></thead><tbody>'+
-    L.map(function(k,i){var r=R(k);return'<tr><td class="mu">'+(i+1)+'</td><td>'+LY(kL(k)).nm+'</td><td>'+lnk(k)+'</td><td>'+dirName(supOf(kS(k)))+'</td><td>'+md(D.pl[k]||'')+'</td><td>'+md(r.date)+'</td>'+stc(k)+ckCell(k)+insc(r)+'<td class="mu">'+E(resp(k).join('、'))+'</td><td class="mu" style="white-space:nowrap">'+E(docNo(k))+'</td><td class="mu">'+E(r.who||'')+'</td></tr>'}).join('')+'</tbody></table></div>';
+    L.map(function(k,i){var r=R(k);return'<tr><td class="mu">'+(i+1)+'</td><td>'+LY(kL(k)).nm+'</td><td>'+lnk(k)+'</td><td>'+dirName(supOf(kS(k)))+'</td><td>'+md(D.pl[k]||'')+'</td><td>'+md(r.date)+'</td>'+stc(k)+ckCell(k)+insc(r)+'<td class="mu">'+E(resp(k).join('、'))+'</td><td class="mu" style="white-space:nowrap">'+E(docNo(k))+'</td><td class="mu">'+E(r.who||'')+'</td></tr>'}).join('')+'</tbody></table></div>'+wRec();
   }
   return top+'<div class="note" style="margin-bottom:8px">共 '+L.length+' 段。加壓是整根支撐的紀錄，同一根的每一段顯示相同數字。紅底＝該補未補。</div><div class="tw"><table class="tbl"><thead><tr><th>#</th><th>層</th><th>段</th><th>施工日</th><th>狀態</th><th>自檢判定</th><th>監造抽查</th><th>50% 日期</th><th>50% 讀值</th><th>100% 日期</th><th>100% 讀值</th><th>目標</th><th>備註</th><th>文件編號</th><th>填寫人</th><th>最後修改</th></tr></thead><tbody>'+
   L.map(function(k,i){var r=R(k),p=prOf(k),P=PRE(kL(k)),full=supOf(kS(k)).segs.every(function(g){return R(K(g.id,kL(k))).st==='done'});
     var mc=function(v){return full&&!v?' class="miss"':''};
-    return'<tr><td class="mu">'+(i+1)+'</td><td>'+LY(kL(k)).nm+'</td><td>'+lnk(k)+'</td><td>'+md(r.date)+'</td>'+stc(k)+ckCell(k)+insc(r)+'<td'+mc(p.d50)+'>'+md(p.d50||'')+'</td><td'+mc(p.v50)+'>'+(p.v50?E(p.v50)+' T':full?'待填':'')+'</td><td'+mc(p.d100)+'>'+md(p.d100||'')+'</td><td'+mc(p.v100)+'>'+(p.v100?E(p.v100)+' T':full?'待填':'')+'</td><td class="mu">'+P/2+'／'+P+' T</td><td style="min-width:120px">'+E(r.note||'')+'</td><td class="mu" style="white-space:nowrap">'+E(docNo(k))+'</td><td class="mu">'+E(r.who||'')+'</td><td class="mu" style="white-space:nowrap">'+E(r.ts||'')+'</td></tr>'}).join('')+'</tbody></table></div>';
+    return'<tr><td class="mu">'+(i+1)+'</td><td>'+LY(kL(k)).nm+'</td><td>'+lnk(k)+'</td><td>'+md(r.date)+'</td>'+stc(k)+ckCell(k)+insc(r)+'<td'+mc(p.d50)+'>'+md(p.d50||'')+'</td><td'+mc(p.v50)+'>'+(p.v50?E(p.v50)+' T':full?'待填':'')+'</td><td'+mc(p.d100)+'>'+md(p.d100||'')+'</td><td'+mc(p.v100)+'>'+(p.v100?E(p.v100)+' T':full?'待填':'')+'</td><td class="mu">'+P/2+'／'+P+' T</td><td style="min-width:120px">'+E(r.note||'')+'</td><td class="mu" style="white-space:nowrap">'+E(docNo(k))+'</td><td class="mu">'+E(r.who||'')+'</td><td class="mu" style="white-space:nowrap">'+E(r.ts||'')+'</td></tr>'}).join('')+'</tbody></table></div>'+wRec();
 }
+/* 紀錄表下半：圍苓（篩選「全部／已完成／施工中」才有） */
+function wRec(){
+  var f=UI.filt,rl=+(UI.rl||0),L=rowsW('',rl).slice(1);
+  if(f==='done'||f==='wip')L=L.filter(function(x){return x[5]===(f==='done'?'已完成':'施工中')});else if(f!=='all')L=[];
+  return'<h2 style="margin:18px 0 6px;font-size:17px">圍苓（'+(rl?LY(rl).nm:'三層')+'，每層 '+NW+' 段）</h2><div class="note" style="margin-bottom:8px">共 '+L.length+' 段。點段名稱開啟。</div><div class="tw"><table class="tbl"><thead><tr><th>#</th><th>層</th><th>段</th><th>位置</th><th>施工日</th><th>狀態</th><th>圍苓安裝</th><th>背填混凝土</th><th>自檢判定</th><th>監造抽查</th><th>備註</th><th>填寫人</th></tr></thead><tbody>'+
+  L.map(function(x,i){return'<tr><td class="mu">'+(i+1)+'</td><td>'+x[0]+'</td><td><button class="lnk" data-a="open" data-v="'+x[13]+'">'+E(x[1]+' 第'+x[2]+'段')+'</button></td><td class="mu">'+E(x[3])+'</td><td>'+md(x[4])+'</td><td class="'+(x[5]==='已完成'?'ok':'mu')+'">'+x[5]+'</td><td>'+E(x[6]+(x[7]?'～'+x[7]:''))+'</td><td>'+E(x[8]+(x[9]?'～'+x[9]:''))+'</td><td class="'+(/不合格/.test(x[10])?'ng':'')+'">'+E(x[10])+'</td><td'+(x[11]==='有抽查'?' style="color:#9a6a00;font-weight:700"':'')+'>'+x[11]+'</td><td>'+E(x[12])+'</td><td class="mu">'+E(x[14])+'</td></tr>'}).join('')+'</tbody></table></div>';
+}
+/* 匯出用：圍苓（已完成或施工中；d 有值時只到那一天）。第 14 欄是資料鍵，匯出時拿掉 */
+function rowsW(d,n){
+  var L=wKeys(n).filter(function(k){var r=R(k);return d?(r.st==='done'&&r.date&&r.date<=d):r.st}).sort(function(a,b){var x=R(a).date||'9',y=R(b).date||'9';return x<y?-1:x>y?1:kOrd(a)-kOrd(b)});
+  return[['層','圍苓','段','位置','施工日期','狀態','圍苓安裝開始','圍苓安裝完成','背填開始','背填完成','自檢判定','監造抽查','備註','填寫人','最後修改']].concat(L.map(function(k){var r=R(k),g=WSEG[kS(k)];return[LY(kL(k)).nm,WS(g.sup).name+'圍苓',g.k,g.pos,r.date||'',{done:'已完成',wip:'施工中'}[r.st]||'',r.w0||'',r.w1||'',r.b0||'',r.b1||'',wkTxt(k),r.st==='done'?(r.ins==='y'?'有抽查':'沒有抽查'):'',r.note||'',k,r.who||'',r.ts||'']}));
+}
+function rowsWx(d,n){return rowsW(d,n).map(function(x,i){return i?x.slice(0,13).concat(x.slice(14)):x})}
 /* 匯出用：已完成（或施工中）的段，d 有值時只到那一天 */
 function rowsFor(d,n){
-  var hd=['層','支撐名稱','方向','段','施工日期','圍苓開始','圍苓完成','架設開始','架設完成','狀態','自檢判定','監造抽查','預定抽查','文件編號','加壓50%日期','加壓50%時刻','加壓50%讀值(T)','加壓100%日期','加壓100%時刻','加壓100%讀值(T)','預壓目標(T)','備註','填寫人','最後修改'];
+  var hd=['層','支撐名稱','方向','段','施工日期','架設開始','架設完成','狀態','自檢判定','監造抽查','預定抽查','文件編號','加壓50%日期','加壓50%時刻','加壓50%讀值(T)','加壓100%日期','加壓100%時刻','加壓100%讀值(T)','預壓目標(T)','備註','填寫人','最後修改'];
   var ks=n?SEGIDS.map(function(s){return K(s,n)}):allKeys();
   var L=ks.filter(function(k){var r=R(k);return d?(r.st==='done'&&r.date&&r.date<=d):r.st}).sort(function(a,b){var x=R(a).date||'9',y=R(b).date||'9';return x<y?-1:x>y?1:kOrd(a)-kOrd(b)});
-  return[hd].concat(L.map(function(k){var r=R(k),s=supOf(kS(k)),p=prOf(k);return[LY(kL(k)).nm,s.name,dirName(s),'第'+SEG[kS(k)].k+'段',r.date||'',r.w0||'',r.w1||'',r.e0||'',r.e1||'',{done:'已完成',wip:'施工中'}[r.st]||'',ckTxt(k),r.st==='done'?(r.ins==='y'?'有抽查':'沒有抽查'):'',r.ip==='1'?'是':'',docNo(k),p.d50||'',p.t50||'',p.v50||'',p.d100||'',p.t100||'',p.v100||'',PRE(kL(k)),r.note||'',r.who||'',r.ts||'']}));
+  return[hd].concat(L.map(function(k){var r=R(k),s=supOf(kS(k)),p=prOf(k);return[LY(kL(k)).nm,s.name,dirName(s),'第'+SEG[kS(k)].k+'段',r.date||'',r.e0||'',r.e1||'',{done:'已完成',wip:'施工中'}[r.st]||'',ckTxt(k),r.st==='done'?(r.ins==='y'?'有抽查':'沒有抽查'):'',r.ip==='1'?'是':'',docNo(k),p.d50||'',p.t50||'',p.v50||'',p.d100||'',p.t100||'',p.v100||'',PRE(kL(k)),r.note||'',r.who||'',r.ts||'']}));
 }
 function prRows(n){
   var hd=['層','支撐名稱','方向','段數','已完成段數','加壓50%日期','加壓50%時刻','加壓50%讀值(T)','加壓100%日期','加壓100%時刻','加壓100%讀值(T)','預壓目標(T)','登記人'];
@@ -513,13 +570,13 @@ function getXlsx(){return new Promise(function(ok,no){if(window.XLSX){ok(window.
 function dl(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000)}
 function dlXlsx(d,n){
   var rows=rowsFor(d,n),pr=prRows(n),nm='B基地鋼支撐紀錄_'+(n?LY(n).nm+'_':'')+(d?'累計至'+d:today());
-  getXlsx().then(function(X){var wb=X.utils.book_new(),add=function(r,t){var ws=X.utils.aoa_to_sheet(r);ws['!cols']=r[0].map(function(h){return{wch:Math.max(8,h.length*2)}});X.utils.book_append_sheet(wb,ws,t)};add(rows,'鋼支撐紀錄');add(pr,'加壓紀錄');add(rowsCk(),'自主檢查');add(rowsGr(),'預壓計讀數');var o=X.write(wb,{bookType:'xlsx',type:'array'});dl(new Blob([o],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),nm+'.xlsx');toast('已下載 '+nm+'.xlsx')})
+  getXlsx().then(function(X){var wb=X.utils.book_new(),add=function(r,t){var ws=X.utils.aoa_to_sheet(r);ws['!cols']=r[0].map(function(h){return{wch:Math.max(8,h.length*2)}});X.utils.book_append_sheet(wb,ws,t)};add(rows,'鋼支撐紀錄');add(rowsWx(d,n),'圍苓紀錄');add(pr,'加壓紀錄');add(rowsCk(),'自主檢查');add(rowsGr(),'預壓計讀數');var o=X.write(wb,{bookType:'xlsx',type:'array'});dl(new Blob([o],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),nm+'.xlsx');toast('已下載 '+nm+'.xlsx')})
   .catch(function(){dl(new Blob(['﻿'+rows.map(function(r){return r.map(function(v){return'"'+String(v).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n')],{type:'text/csv'}),nm+'.csv');toast('無法載入試算表元件，改存成 CSV（Excel 可開）',4000)});
 }
 function printTable(d,n){
   var rows=rowsFor(d||'',n),pr=prRows(n),w=window.open('','_blank');if(!w){toast('瀏覽器擋住了新視窗，請允許彈出視窗');return}
   var tb=function(r){return'<table><tr>'+r[0].map(function(h){return'<th>'+E(h)+'</th>'}).join('')+'</tr>'+r.slice(1).map(function(x){return'<tr>'+x.map(function(v){return'<td>'+E(v)+'</td>'}).join('')+'</tr>'}).join('')+'</table>'};
-  w.document.write('<html><head><meta charset="utf-8"><title>B基地鋼支撐紀錄</title><style>@page{size:A3 landscape;margin:8mm}body{font:11px "Microsoft JhengHei",sans-serif}table{border-collapse:collapse;width:100%;margin-bottom:14px}td,th{border:1px solid #999;padding:2px 4px;white-space:nowrap}th{background:#eee}h3{margin:6px 0}</style></head><body><h3>B基地 安全支撐-鋼支撐 施工紀錄'+(n?'（'+LY(n).nm+'）':'')+'（'+(d?'累計至 '+roc(d):roc(today()))+'）</h3>'+tb(rows)+'<h3>加壓紀錄（整根）</h3>'+tb(pr)+'<script>setTimeout(function(){print()},300)<\/script></body></html>');w.document.close();
+  w.document.write('<html><head><meta charset="utf-8"><title>B基地鋼支撐紀錄</title><style>@page{size:A3 landscape;margin:8mm}body{font:11px "Microsoft JhengHei",sans-serif}table{border-collapse:collapse;width:100%;margin-bottom:14px}td,th{border:1px solid #999;padding:2px 4px;white-space:nowrap}th{background:#eee}h3{margin:6px 0}</style></head><body><h3>B基地 安全支撐-鋼支撐 施工紀錄'+(n?'（'+LY(n).nm+'）':'')+'（'+(d?'累計至 '+roc(d):roc(today()))+'）</h3>'+tb(rows)+'<h3>圍苓紀錄</h3>'+tb(rowsWx(d||'',n))+'<h3>加壓紀錄（整根）</h3>'+tb(pr)+'<script>setTimeout(function(){print()},300)<\/script></body></html>');w.document.close();
 }
 
 /* ---------- 查驗 ---------- */
@@ -532,7 +589,7 @@ function vInsp(){
 function vInspIp(){
   var n=UI.layer,ks=curKeys(),dn=ks.filter(function(k){return R(k).st==='done'}),y=dn.filter(function(k){return R(k).ins==='y'}),ipw=ks.filter(function(k){var r=R(k);return r.ip==='1'&&r.st!=='done'}),ipn=dn.filter(function(k){var r=R(k);return r.ip==='1'&&r.ins!=='y'});
   var cards=[['已完成（'+LY().nm+'）',dn.length+' 段','共 '+NSEG+' 段'],['監造有抽查',y.length+' 段',dn.length?Math.round(y.length/dn.length*100)+'% 的已完成段':'—'],['監造沒有抽查',(dn.length-y.length)+' 段','完成時登記'],['預定抽查・還沒完成',ipw.length+' 段','紫框'],['預定抽查・但登記沒有抽查',ipn.length+' 段',ipn.length?'請確認是否登記錯':'無']];
-  var L=allKeys().filter(function(k){var r=R(k);return r.ip==='1'||(r.st==='done'&&r.ins==='y')}).sort(function(a,b){var x=R(a).date||D.pl[a]||'9',y=R(b).date||D.pl[b]||'9';return x<y?-1:x>y?1:kOrd(a)-kOrd(b)});
+  var L=allAll().filter(function(k){var r=R(k);return r.ip==='1'||(r.st==='done'&&r.ins==='y')}).sort(function(a,b){var x=R(a).date||D.pl[a]||'9',y=R(b).date||D.pl[b]||'9';return x<y?-1:x>y?1:kOrd(a)-kOrd(b)});
   return'<div class="bar">'+lyrBtns()+'</div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:12px">'+cards.map(function(c,i){return'<div class="card"'+(i===4&&ipn.length?' style="border-color:#c9a5e8;background:#f6eefc"':'')+'><div class="note">'+c[0]+'</div><div style="font-size:24px;font-weight:700">'+c[1]+'</div><div class="note" style="font-size:12px">'+c[2]+'</div></div>'}).join('')+'</div>'+
   '<h2 style="margin:18px 0 6px;font-size:17px">預定抽查與已抽查的段・監造查驗項目（三層）</h2><div class="note" style="margin-bottom:8px">「預定抽查但登記沒有抽查」標紅；如果其實有抽查，點段名稱改成「有抽查」（不用密碼）。已抽查但還沒勾「監造查驗項目」的也標紅，點段名稱打開補勾。</div>'+
   (L.length?'<div class="tw"><table class="tbl"><thead><tr><th>層</th><th>段</th><th>預定抽查</th><th>狀態</th><th>施工日</th><th>完成時登記</th><th>監造查驗項目</th><th>填寫人</th></tr></thead><tbody>'+
@@ -562,22 +619,22 @@ function weekStat(s){
   var e=addD(s,6),ks=allKeys(),L=ks.filter(function(k){var r=R(k);return r.st==='done'&&r.date>=s&&r.date<=e});
   var ins=L.filter(function(k){return R(k).ins==='y'}).length,pr=0,pr50=0;
   Object.keys(D.pr).forEach(function(x){var p=D.pr[x];if(p.d100&&p.d100>=s&&p.d100<=e)pr++;if(p.d50&&p.d50>=s&&p.d50<=e)pr50++});
-  var cs=ckWeek(s,e);
-  return{s:s,e:e,L:L,ins:ins,pr:pr,pr50:pr50,ckN:cs.n,ckNg:cs.ng,cum:ks.filter(function(k){var r=R(k);return r.st==='done'&&r.date<=e}).length,by:[1,2,3].map(function(n){return L.filter(function(k){return kL(k)===n}).length})};
+  var cs=ckWeek(s,e),wL=wKeys().filter(function(k){var r=R(k);return r.st==='done'&&r.date>=s&&r.date<=e});
+  return{wL:wL.length,wcum:wKeys().filter(function(k){var r=R(k);return r.st==='done'&&r.date<=e}).length,s:s,e:e,L:L,ins:ins,pr:pr,pr50:pr50,ckN:cs.n,ckNg:cs.ng,cum:ks.filter(function(k){var r=R(k);return r.st==='done'&&r.date<=e}).length,by:[1,2,3].map(function(n){return L.filter(function(k){return kL(k)===n}).length})};
 }
 function vStat(){
   var s=addD(mon(today()),UI.swk*7),w=weekStat(s);
-  var cards=[['本週完成',w.L.length+' 段',md(w.s)+'–'+md(w.e)],['各層本週完成',w.by.join('／')+' 段','第一／二／三層'],['監造有抽查',w.ins+' 段',w.L.length?Math.round(w.ins/w.L.length*100)+'% 的本週完成段':'—'],['加壓 50%',w.pr50+' 根','本週登記'],['加壓 100%',w.pr+' 根','本週登記'],['累計完成（三層）',w.cum+' 段',Math.round(w.cum/(NSEG*3)*100)+'% / '+(NSEG*3)+' 段'],['自主檢查份數',w.ckN+' 份','本週整根完成・一根一份'],['自檢合格率',w.ckN?Math.round((w.ckN-w.ckNg)/w.ckN*100)+'%':'—','不合格 '+w.ckNg+' 件']];
+  var cards=[['本週完成',w.L.length+' 段',md(w.s)+'–'+md(w.e)],['各層本週完成',w.by.join('／')+' 段','第一／二／三層'],['監造有抽查',w.ins+' 段',w.L.length?Math.round(w.ins/w.L.length*100)+'% 的本週完成段':'—'],['加壓 50%',w.pr50+' 根','本週登記'],['加壓 100%',w.pr+' 根','本週登記'],['累計完成（三層）',w.cum+' 段',Math.round(w.cum/(NSEG*3)*100)+'% / '+(NSEG*3)+' 段'],['自主檢查份數',w.ckN+' 份','本週整根完成・一根一份'],['自檢合格率',w.ckN?Math.round((w.ckN-w.ckNg)/w.ckN*100)+'%':'—','不合格 '+w.ckNg+' 件'],['圍苓本週完成',w.wL+' 段','累計 '+w.wcum+' / '+(NW*3)+' 段（三層）']];
   var days=[0,1,2,3,4,5,6].map(function(i){var d=addD(s,i);return{d:d,v:w.L.filter(function(k){return R(k).date===d}).length}});
   var mx=Math.max(1,Math.max.apply(null,days.map(function(x){return x.v})));
-  var lay=[1,2,3].map(function(n){var dn=SEGIDS.filter(function(x){return R(K(x,n)).st==='done'}).length,full=SUPS.filter(function(x){return supCnt(x,n).dn===x.segs.length}).length,p100=SUPS.filter(function(x){return(D.pr[KS(x.id,n)]||{}).v100}).length;
-    return'<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><b>'+LY(n).nm+' '+LY(n).gl+'</b><span class="note">完成 '+dn+' / '+NSEG+' 段・整根完成 '+full+' / '+SUPS.length+' 根・加壓 100% '+p100+' 根</span></div><div style="height:12px;background:#eef0ee;border-radius:6px;overflow:hidden;margin-top:4px"><div style="height:100%;width:'+Math.round(dn/NSEG*100)+'%;background:#0f7c86"></div></div></div>'}).join('');
+  var lay=[1,2,3].map(function(n){var dn=SEGIDS.filter(function(x){return R(K(x,n)).st==='done'}).length,full=SUPS.filter(function(x){return supCnt(x,n).dn===x.segs.length}).length,p100=SUPS.filter(function(x){return(D.pr[KS(x.id,n)]||{}).v100}).length,wd2=wKeys(n).filter(function(k){return R(k).st==='done'}).length;
+    return'<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><b>'+LY(n).nm+' '+LY(n).gl+'</b><span class="note">完成 '+dn+' / '+NSEG+' 段・整根完成 '+full+' / '+SUPS.length+' 根・加壓 100% '+p100+' 根・圍苓完成 '+wd2+' / '+NW+' 段</span></div><div style="height:12px;background:#eef0ee;border-radius:6px;overflow:hidden;margin-top:4px"><div style="height:100%;width:'+Math.round(dn/NSEG*100)+'%;background:#0f7c86"></div></div><div style="height:6px;background:#eef0ee;border-radius:6px;overflow:hidden;margin-top:3px" title="圍苓"><div style="height:100%;width:'+Math.round(wd2/NW*100)+'%;background:#475467"></div></div></div>'}).join('');
   return'<div class="bar"><button class="btn" data-a="swk" data-v="-1">上週</button><b style="font-size:17px;padding:0 6px">'+md(w.s)+' – '+md(w.e)+'</b><button class="btn" data-a="swk" data-v="1">下週</button><button class="btn" data-a="swk" data-v="0">本週</button><div style="flex:1"></div><button class="btn p" data-a="wcopy">複製週報數字</button></div>'+
   '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">'+cards.map(function(c){return'<div class="card"><div class="note">'+c[0]+'</div><div style="font-size:24px;font-weight:700">'+c[1]+'</div><div class="note" style="font-size:12px">'+c[2]+'</div></div>'}).join('')+'</div>'+
   '<div class="card" style="margin-top:12px"><h2 style="margin:0 0 10px;font-size:15px">每日完成段數（三層合計）</h2><div style="display:flex;gap:12px;align-items:flex-end;height:170px">'+days.map(function(x){return'<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><b style="font-size:13px">'+x.v+'</b><div style="width:100%;max-width:56px;height:'+Math.round(x.v/mx*120)+'px;background:#0f7c86;border-radius:4px 4px 0 0"></div><span class="note" style="font-size:12px">'+md(x.d)+'（'+wd(x.d)+'）</span></div>'}).join('')+'</div></div>'+
-  '<div class="card" style="margin-top:12px"><h2 style="margin:0 0 10px;font-size:15px">各層進度</h2>'+lay+'</div>';
+  '<div class="card" style="margin-top:12px"><h2 style="margin:0 0 10px;font-size:15px">各層進度</h2><div class="note" style="margin:-4px 0 8px">粗條＝支撐，細的深灰條＝圍苓</div>'+lay+'</div>';
 }
-function weekText(){var w=weekStat(addD(mon(today()),UI.swk*7));return'B基地 安全支撐-鋼支撐（'+roc(w.s)+'–'+md(w.e)+'）\n本週完成：'+w.L.length+' 段（第一層 '+w.by[0]+'、第二層 '+w.by[1]+'、第三層 '+w.by[2]+'）\n監造有抽查：'+w.ins+' 段\n加壓：50% '+w.pr50+' 根、100% '+w.pr+' 根\n累計完成：'+w.cum+' / '+(NSEG*3)+' 段\n自主檢查：'+w.ckN+' 份（不合格 '+w.ckNg+' 件）'}
+function weekText(){var w=weekStat(addD(mon(today()),UI.swk*7));return'B基地 安全支撐-鋼支撐（'+roc(w.s)+'–'+md(w.e)+'）\n本週完成：'+w.L.length+' 段（第一層 '+w.by[0]+'、第二層 '+w.by[1]+'、第三層 '+w.by[2]+'）\n監造有抽查：'+w.ins+' 段\n加壓：50% '+w.pr50+' 根、100% '+w.pr+' 根\n累計完成：'+w.cum+' / '+(NSEG*3)+' 段\n自主檢查：'+w.ckN+' 份（不合格 '+w.ckNg+' 件）\n圍苓：本週完成 '+w.wL+' 段，累計 '+w.wcum+' / '+(NW*3)+' 段'}
 
 /* ---------- 管理 ---------- */
 function histCard(){
@@ -611,6 +668,10 @@ function vAdm(){
   '<label class="lb">自主檢查照片項目<span class="note" style="font-size:12px">一行一項；送審資料的「自主檢查照片」每項一頁</span><textarea class="in" id="phSelf" style="min-height:190px">'+E(PHS().join('\n'))+'</textarea></label>'+
   '<label class="lb">監造查驗項目<span class="note" style="font-size:12px">一行一項；填寫時勾選監造這次查驗了哪些項目</span><textarea class="in" id="phIns" style="min-height:190px">'+E(PHI().join('\n'))+'</textarea></label></div>'+
   '<div class="note" style="margin-top:6px">送審資料的「查驗照片」只放填寫時有勾的監造查驗項目。</div><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn p" data-a="savePh">儲存</button></div></div>'+
+  '<div class="card"><h2 style="margin:0 0 8px;font-size:16px">圍苓檢查項目（暫定）</h2><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">'+
+  '<label class="lb">自主檢查項目<span class="note" style="font-size:12px">一行一項；「項目：標準」用全形冒號分開</span><textarea class="in" id="wck" style="min-height:150px">'+E(WCK().join('\n'))+'</textarea></label>'+
+  '<label class="lb">監造查驗項目<span class="note" style="font-size:12px">一行一項；填寫圍苓時勾選</span><textarea class="in" id="wphi" style="min-height:150px">'+E(WPHI().join('\n'))+'</textarea></label></div>'+
+  '<div class="note" style="margin-top:6px">等確認圍苓怎麼查驗後在這裡修改。改了項目名稱，舊的勾選結果不會跟著改名。</div><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn p" data-a="saveW">儲存</button></div></div>'+
   '<div class="card"><h2 style="margin:0 0 8px;font-size:16px">自主檢查標準值</h2><div class="note" style="margin-bottom:8px">填寫視窗「③ 自主檢查」的高程照這裡判定，改了立即用新標準。設計高程：'+[1,2,3].map(function(n){return LY(n).nm+' '+glTxt(n)}).join('、')+'。</div><label class="lb">高程容許誤差（±mm）<input class="in" id="gltol" value="'+GLT()+'" inputmode="decimal"></label><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn p" data-a="saveTol">儲存標準值</button></div></div>'+
   lkCard()+bgCard()+repCard()+
   ipCard()+
@@ -650,7 +711,7 @@ function drawExp(d,n){
     [[TEAL,'#fff','完成'],[GOLD,NAVY,'完成（含抽查驗）'],[RED,'#fff','今日完成'],[GOLD,RED,'今日完成（含抽查驗）'],['#fff','#a87b4f','未施工']].forEach(function(l){x.fillStyle=l[1];x.fillRect(lx,ly+6*v,48*v,18*v);x.fillStyle=l[0];x.fillRect(lx+3*v,ly+9*v,42*v,12*v);x.fillStyle=NAVY;x.fillText(l[2],lx+58*v,ly);lx+=58*v+x.measureText(l[2]).width+34*v});
     x.font='bold '+Math.round(34*v)+'px '+FN;x.fillStyle=RED;x.fillText('今日('+md(d)+')完成：'+td.length+' 段',22*v,132*v);
     x.fillStyle=TD;var cum='累計完成：'+dn.length+' / '+NSEG+' 段';x.fillText(cum,W-22*v-x.measureText(cum).width,24*v);
-    var full=SUPS.filter(function(sp){return sp.segs.every(function(g){var t=stAt(K(g.id,n),d);return t==='done'||t==='today'})}).length,ft='整根完成：'+full+' / '+SUPS.length+' 根';x.fillText(ft,W-22*v-x.measureText(ft).width,78*v);
+    var full=SUPS.filter(function(sp){return sp.segs.every(function(g){var t=stAt(K(g.id,n),d);return t==='done'||t==='today'})}).length,ft='整根完成：'+full+' / '+SUPS.length+' 根';x.fillText(ft,W-22*v-x.measureText(ft).width,78*v);var wt2='圍苓完成：'+wKeys(n).filter(function(k){var t=stAt(k,d);return t==='done'||t==='today'}).length+' / '+NW+' 段';x.fillStyle='#344054';x.fillText(wt2,W-22*v-x.measureText(wt2).width,132*v);x.fillStyle=TD;
     var tlist=function(ks){var by={},od=[];ks.forEach(function(k){var sp=supOf(kS(k));if(!by[sp.id]){by[sp.id]={s:sp,k:[]};od.push(sp.id)}by[sp.id].k.push(SEG[kS(k)].k+(inspAt(k,d)==='done'?'（抽查）':''))});return od.map(function(q){return by[q].s.name+' 第'+by[q].k.join('、')+'段'})};var tt='今日的段：'+(td.length?tlist(td.sort(function(a,b){return kOrd(a)-kOrd(b)})).join('；'):'無'),tf=28*v;x.font='bold '+Math.round(tf)+'px '+FN;var tw=x.measureText(tt).width,mw=W-44*v;if(tw>mw){tf=tf*mw/tw;x.font='bold '+Math.floor(tf)+'px '+FN}x.fillStyle=RED;x.fillText(tt,22*v,186*v);
     /* 底圖（淡化） */
     if(im){x.globalAlpha=.55;x.drawImage(im,X(B.x0),Y(B.y0),B.w*s,B.h*s);x.globalAlpha=1}
@@ -665,6 +726,9 @@ function drawExp(d,n){
       var ln=function(col,w){x.beginPath();x.moveTo(X(x1),Y(y1));x.lineTo(X(x2),Y(y2));x.strokeStyle=col;x.lineWidth=w*s;x.stroke()};
       if(done){var tin=p.s==='today'&&p.ins==='done';ln(tin?RED:p.ins==='done'?NAVY:'#fff',tin?130:p.ins==='done'?110:96);ln(p.bg,70)}else{ln('#a87b4f',60);ln('#fff',34)}
     })});
+    /* 圍苓：外框深灰，完成的照狀態填色 */
+    WSIDES.forEach(function(sd){sd.segs.forEach(function(g){var p=segStyle(K(g.id,n),d),done=p.s==='done'||p.s==='today',h=sd.o==='h';
+      x.beginPath();x.moveTo(X(h?g.x1+45:g.x1),Y(h?g.y1:g.y1+45));x.lineTo(X(h?g.x2-45:g.x2),Y(h?g.y2:g.y2-45));x.strokeStyle='#475467';x.lineWidth=130*s;x.stroke();x.strokeStyle=done?p.bg:'#fff';x.lineWidth=80*s;x.stroke()})});
     /* 今日完成的段：段號小標籤（白底紅框紅字，照中間樁） */
     var TG=[];SUPS.forEach(function(sp){sp.segs.forEach(function(g){var p=segStyle(K(g.id,n),d);if(p.s==='today')TG.push({x:X((g.x1+g.x2)/2),y:Y((g.y1+g.y2)/2),t:String(g.k)})})});
     var tfs=Math.round(125*s);x.font='bold '+tfs+'px Consolas,"Courier New",monospace';x.textAlign='center';x.textBaseline='middle';
@@ -712,9 +776,11 @@ function expCopy(){
 
 /* ---------- 點一段：填寫視窗（樣式照中間樁） ---------- */
 function openForm(k){
-  var r=R(k),sp=supOf(kS(k)),pk=KS(sp.id,kL(k)),p=D.pr[pk]||{};
+  var r=R(k);
+  if(isW(k)){F={k:k,w:1,who:WHO,date:r.date||today(),st:r.st||'',ins:r.ins||'',note:r.note||'',phA:phTxt(r),wk:clone(r.wk||{}),open:'tm',_o:JSON.stringify(r)};WTK.forEach(function(x){F[x]=r[x]||''})}
+  else{var sp=supOf(kS(k)),pk=KS(sp.id,kL(k)),p=D.pr[pk]||{};
   F={k:k,pk:pk,who:WHO,date:r.date||today(),st:r.st||'',ins:r.ins||'',note:r.note||'',phA:phTxt(r),_ph:r.ph||'',pr:{d50:p.d50||'',t50:p.t50||'',v50:p.v50||'',d100:p.d100||'',t100:p.t100||'',v100:p.v100||'',c1:p.c1||'',c2:p.c2||'',c3:p.c3||''},ck:ckGet(pk),open:'tm',_o:JSON.stringify(r),_p:JSON.stringify(p)};F._c=JSON.stringify(F.ck);
-  TK.forEach(function(x){F[x]=r[x]||''});
+  TK.forEach(function(x){F[x]=r[x]||''})}
   if(!r.st&&!r.date)F.date=today();
   F._s0=JSON.stringify(draftSnap(F));
   var dr=MOB()?draftGet(k):null;
@@ -731,6 +797,7 @@ function prFields(pr,n){var P=PRE(n),row=function(lv,dk,vk,tg){var tk='t'+vk.sli
   return'<div class="note" style="margin-bottom:4px">依施工計畫：同排同步預壓，分兩階段（先 50%，檢查無異常後再加到 100%）。預壓值 '+LY(n).nm+' '+P+'T／支。</div>'+row('50%','d50','v50',P/2)+row('100%','d100','v100',P)+'<div id="prWarn">'+prWarn(pr,n)+'</div><div style="display:grid;gap:4px;margin-top:6px">'+cb('c1','千斤頂無漏油、固定牢靠')+cb('c2','同步同向分段加壓')+cb('c3','千斤頂錯開配置、保護匣螺栓鎖固')+'</div><div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff4e5;font-size:13px">'+calTxt()+'</div>'}
 function prWarn(pr,n){var P=PRE(n),o=[],a=num(pr.v50),b=num(pr.v100);if(a!=null&&a<P/2)o.push('50% 讀值 '+a+'T 比目標 '+P/2+'T 少 '+(Math.round((P/2-a)*10)/10)+'T');if(b!=null&&b<P)o.push('100% 讀值 '+b+'T 比預壓值 '+P+'T 少 '+(Math.round((P-b)*10)/10)+'T');return o.length?'<div style="margin:6px 0;padding:8px 10px;border-radius:8px;background:#fef2f2;color:#b42318;font-weight:700;font-size:14px">⚠ '+o.join('；')+'，請確認是否壓力不足或填錯（還是可以儲存）</div>':''}
 function drawForm(){
+  if(F&&F.w)return drawWForm();
   var o=F,k=o.k,n=kL(k),r=R(k),sp=supOf(kS(k)),stx=stTxt(segStyle(k,today()).s),done=o.st==='done';
   var sec=function(id,t,sum,body){var on=o.open===id;return'<div class="sb"><button type="button" class="sec" data-a="fsec" data-v="'+id+'" aria-expanded="'+on+'"><span style="flex:1">'+t+'</span><span id="sum_'+id+'" style="font-size:13px">'+sum+'</span><span aria-hidden="true">'+(on?'▴':'▾')+'</span></button>'+(on?'<div style="padding:8px 12px 12px">'+body+'</div>':'')+'</div>'};
   var nT=TK.filter(function(x){return o[x]}).length;
@@ -756,8 +823,29 @@ function drawForm(){
     '<div class="note" style="text-align:center;font-size:12px">時間沒填完可先「暫存」，這一段會標「施工中」・加壓、自主檢查以「整根支撐」記錄・每次修改都會記在歷程</div></div>';
   dlg(html,'f');
 }
+/* 圍苓一段的填寫視窗（v0.2；外觀照模擬圖：深灰色頂部） */
+function drawWForm(){
+  var o=F,k=o.k,n=kL(k),r=R(k),g=WSEG[kS(k)],sd=WS(g.sup),stx=stTxt(segStyle(k,today()).s);
+  var sec=function(id,t,sum,body){var on=o.open===id;return'<div class="sb"><button type="button" class="sec" data-a="fsec" data-v="'+id+'" aria-expanded="'+on+'"><span style="flex:1">'+t+'</span><span id="sum_'+id+'" style="font-size:13px">'+sum+'</span><span aria-hidden="true">'+(on?'▴':'▾')+'</span></button>'+(on?'<div style="padding:8px 12px 12px">'+body+'</div>':'')+'</div>'};
+  var tmBody=WTS.map(function(x){return(x[2]?'<div style="font-size:13px;font-weight:700;color:#0b5f66;margin:10px 0 2px;display:flex;justify-content:space-between"><span>'+x[2]+'</span><span id="tot_'+x[0]+'">'+tot(o,x[3])+'</span></div>':'')+
+    '<div class="trow" style="grid-template-columns:40px minmax(0,1fr) 52px 52px;gap:5px"><label for="f_'+x[0]+'" style="font-size:14px;color:#4a5a6b">'+x[1]+'</label><input id="f_'+x[0]+'" class="in" type="time" data-k="'+x[0]+'" value="'+E(o[x[0]])+'"><button type="button" class="now" data-a="tnow" data-v="'+x[0]+'">現在</button><button type="button" class="now clr" data-a="tclr" data-v="'+x[0]+'">清除</button></div>'}).join('')+
+    '<div class="note" style="font-size:12px;margin-top:6px">按「現在」帶入目前時間；時間沒填完可以先「暫存」</div>';
+  var stBody='<div class="ynbox'+(o.ins?' ok':'')+'" id="ynBox"><b style="font-size:16px">監造有沒有抽查這一段圍苓？</b>'+(o.ins?'':'<span style="color:#b42318;font-weight:700">（送出時必選）</span>')+'<div class="ynq"><button type="button" class="y'+(o.ins==='y'?' on':'')+'" data-a="fins" data-v="y">有抽查</button><button type="button" class="n'+(o.ins==='n'?' on':'')+'" data-a="fins" data-v="n">沒有抽查</button></div></div>'+(o.ins==='y'?phBox():'');
+  var html='<div style="background:#344054;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px"><div style="flex:1"><div style="font-size:13px">B基地・安全支撐-鋼支撐・'+LY(n).nm+'・<b>圍苓</b></div><div style="font-size:22px;font-weight:700;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'+E(segName(kS(k)))+' <span style="font-size:14px;color:#344054;background:#fff;border-radius:999px;padding:2px 10px">'+E(g.pos)+'・'+stx+'</span></div></div><button type="button" class="hb" data-a="hist1" style="min-height:40px">歷程</button><button type="button" data-a="x" aria-label="關閉" class="hb" style="width:44px;justify-content:center">✕</button></div>'+
+    '<div style="padding:8px 16px;background:#f2f4f7;font-size:13px;color:#1f3a55">'+LY(n).nm+' '+LY(n).gl+'・'+E(LY(n).spec.split('・')[1]||'')+'・<b style="color:#b42318">背填混凝土 140 kgf/cm²</b>・<button class="lnk" data-a="wside" data-v="'+sd.id+'">整邊 '+E(sd.name)+'圍苓（'+sd.segs.length+' 段）</button></div>'+
+    (r.st==='done'?'<div style="margin:10px 16px 0;padding:8px 12px;background:#fff4e5;border-radius:8px;font-size:13px">已完成：修改施工日期、狀態、已填的施工時刻、已填的自主檢查需要管理者密碼（監造抽查、備註、空白的欄位隨時可填）</div>':'')+
+    '<div style="padding:12px 16px 0;display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="lb">施工日期<input class="in" type="date" data-k="date" value="'+E(o.date)+'"></label><label class="lb">填寫人<input class="in" id="fWho" data-k="who" value="'+E(o.who)+'" list="nml2"><datalist id="nml2">'+(D.nm||[]).map(function(x){return'<option value="'+E(x)+'">'}).join('')+'</datalist></label></div>'+
+    '<div style="padding:12px 16px;display:flex;flex-direction:column;gap:10px">'+
+    sec('tm','① 施工時刻（這一段圍苓）','<span class="mu">已填 '+WTK.filter(function(x){return o[x]}).length+' / '+WTK.length+'</span>',tmBody)+
+    sec('wk','② 自主檢查（這一段圍苓）',wkSum(o.wk),wkFields(o.wk))+
+    sec('st','③ 監造查驗',o.ins?'<span class="ok">'+(o.ins==='y'?'有抽查':'沒有抽查')+'</span>':'<span class="mu">送出時必選</span>',stBody)+
+    '<label class="lb">備註<textarea class="in" data-k="note">'+E(o.note)+'</textarea></label>'+
+    '<div class="fbar">'+(MOB()?'<div class="note" id="autoS" style="font-size:12px;margin-bottom:6px;color:#0b5f66">'+(o._dr?'✓ 已自動暫存在這支手機':'填的內容會自動暫存在這支手機')+'</div>':'')+'<div class="grid" style="grid-template-columns:1fr 1fr 1.4fr;gap:8px"><button type="button" class="btn" style="min-height:48px" data-a="x">取消</button><button type="button" class="btn" style="min-height:48px" data-a="fsave" data-v="wip">暫存（施工中）</button><button type="button" class="btn p" style="min-height:48px" data-a="fsave" data-v="done">'+(r.st==='done'?'儲存':'送出（完成）')+'</button></div></div>'+
+    '<div class="note" style="text-align:center;font-size:12px">'+E(sd.name)+'圍苓第 1 段在'+sd.first+'・時間沒填完可先「暫存」・每次修改都會記在歷程</div></div>';
+  dlg(html,'f');
+}
 function segHist(k,H){
-  var n=kL(k),sp=supOf(kS(k)),nm=fullName(k),sn=LY(n).nm+' '+sp.name+'：',LS=['預排','取消預排','預定抽查','取消預定抽查'];
+  var n=kL(k),sp=isW(k)?null:supOf(kS(k)),nm=fullName(k),sn=sp?LY(n).nm+' '+sp.name+'：':'\u0000',LS=['預排','取消預排','預定抽查','取消預定抽查'];
   var inList=function(t){var s=String(t).split(' → ')[0];return s.split('、').indexOf(nm)>=0};
   return H.filter(function(x){if(x[2]===nm)return true;if(x[2])return false;
     if(LS.indexOf(x[3])>=0)return inList(x[4]);
@@ -775,8 +863,8 @@ function histSeg(k){
 /* ---------- 文件編號、自檢判定（紀錄表、總表共用） ---------- */
 function docNo(k){return((D.dn||{})[k]||{}).no||''}
 function ckRes(k){var n=kL(k),pk=KS(supOf(kS(k)).id,n),c=(D.ck||{})[pk];if(!c||ckEmpty(c))return{t:'',pk:pk};var j=ckJudge(c,D.pr[pk]||{},n);return j.ng.length?{t:'ng',ng:j.ng,pk:pk}:j.pend.length?{t:'pend',pk:pk}:{t:'ok',pk:pk}}
-function ckTxt(k){var c=ckRes(k);return c.t==='ng'?'不合格（'+c.ng.join('、')+'）':c.t==='ok'?'合格':c.t==='pend'?'未填完':''}
-function ckCell(k){if(R(k).st!=='done')return'<td></td>';var c=ckRes(k);return c.t==='ng'?'<td><button class="lnk" style="color:#b42318;font-weight:700" data-a="ckDef" data-v="'+c.pk+'" title="'+E(c.ng.join('、'))+'">╳ 不合格</button></td>':c.t==='ok'?'<td class="ok">○ 合格</td>':c.t==='pend'?'<td class="mu">未填完</td>':'<td class="mu">未填</td>'}
+function ckTxt(k){if(isW(k))return wkTxt(k);var c=ckRes(k);return c.t==='ng'?'不合格（'+c.ng.join('、')+'）':c.t==='ok'?'合格':c.t==='pend'?'未填完':''}
+function ckCell(k){if(R(k).st!=='done')return'<td></td>';if(isW(k)){var t=wkTxt(k);return t?'<td class="'+(/不合格/.test(t)?'ng':t==='合格'?'ok':'mu')+'">'+E(t)+'</td>':'<td class="mu">未填</td>'}var c=ckRes(k);return c.t==='ng'?'<td><button class="lnk" style="color:#b42318;font-weight:700" data-a="ckDef" data-v="'+c.pk+'" title="'+E(c.ng.join('、'))+'">╳ 不合格</button></td>':c.t==='ok'?'<td class="ok">○ 合格</td>':c.t==='pend'?'<td class="mu">未填完</td>':'<td class="mu">未填</td>'}
 
 /* ---------- 複製鋼支撐段落（貼日報） ---------- */
 function segGroup(ks){var g={},ord=[];ks.sort(function(a,b){return kOrd(a)-kOrd(b)}).forEach(function(k){var id=kL(k)+':'+supOf(kS(k)).id;if(!g[id]){g[id]={n:kL(k),s:supOf(kS(k)),L:[]};ord.push(id)}g[id].L.push(SEG[kS(k)].k)});return ord.map(function(id){var x=g[id];return LY(x.n).nm+' '+x.s.name+' 第'+x.L.join('、')+'段'})}
@@ -799,7 +887,7 @@ function openSeg2(d){
 /* ---------- 總表／回報表（給主管看） ---------- */
 function totBtn(){var pub=(D.s||{}).pub;return pub?'<a class="hb on" href="'+E(pub)+'" target="_blank" rel="noopener">傳送總表</a>':'<button class="hb on" data-a="tot">傳送總表</button>'}
 var REP_HD=['層','支撐名稱','方向','段','狀態','施工日期','自檢判定','監造抽查','查驗日期','加壓50%(T)','加壓100%(T)','負責人','填寫人','最後更新','文件編號'];
-function repTot(){return[REP_HD].concat(allKeys().sort(function(a,b){return kOrd(a)-kOrd(b)}).map(function(k){var r=R(k),s=supOf(kS(k)),p=prOf(k),dn=r.st==='done';return[LY(kL(k)).nm,s.name,dirName(s),'第'+SEG[kS(k)].k+'段',{done:'已完成',wip:'施工中'}[r.st]||(r.ip==='1'?'預定抽查':'未施工'),r.date||'',dn?ckTxt(k):'',dn?(r.ins==='y'?'有抽查':'沒有抽查'):'',dn&&r.ins==='y'?r.date||'':'',p.v50||'',p.v100||'',resp(k).join('、'),r.who||'',r.ts||'',docNo(k)]}))}
+function repTot(){return[REP_HD].concat(allKeys().sort(function(a,b){return kOrd(a)-kOrd(b)}).map(function(k){var r=R(k),s=supOf(kS(k)),p=prOf(k),dn=r.st==='done';return[LY(kL(k)).nm,s.name,dirName(s),'第'+SEG[kS(k)].k+'段',{done:'已完成',wip:'施工中'}[r.st]||(r.ip==='1'?'預定抽查':'未施工'),r.date||'',dn?ckTxt(k):'',dn?(r.ins==='y'?'有抽查':'沒有抽查'):'',dn&&r.ins==='y'?r.date||'':'',p.v50||'',p.v100||'',resp(k).join('、'),r.who||'',r.ts||'',docNo(k)]})).concat(wKeys().sort(function(a,b){return kOrd(a)-kOrd(b)}).map(function(k){var r=R(k),g=WSEG[kS(k)],dn=r.st==='done';return[LY(kL(k)).nm,WS(g.sup).name+'圍苓','圍苓','第'+g.k+'段',{done:'已完成',wip:'施工中'}[r.st]||'未施工',r.date||'',dn?wkTxt(k):'',dn?(r.ins==='y'?'有抽查':'沒有抽查'):'',dn&&r.ins==='y'?r.date||'':'','','',resp(k).join('、'),r.who||'',r.ts||'','']}))}
 function repSups(){var o=[];[1,2,3].forEach(function(n){SUPS.forEach(function(s){if(supCnt(s,n).dn)o.push({n:n,s:s})})});return o}
 function repSheet(n,s){
   var pk=KS(s.id,n),p=D.pr[pk]||{},c=(D.ck||{})[pk],j=c&&!ckEmpty(c)?ckJudge(c,p,n):null,P=PRE(n),cn=supCnt(s,n);
@@ -807,8 +895,8 @@ function repSheet(n,s){
     ['加壓 50%','日期',p.d50||'','時刻',p.t50||'','讀值(T)',p.v50||'','目標(T)',P/2],
     ['加壓 100%','日期',p.d100||'','時刻',p.t100||'','讀值(T)',p.v100||'','目標(T)',P],
     ['自主檢查','實測高程 GL(M)',c?c.gl||'':'','判定',j?(j.ng.length?'不合格':j.pend.length?'未填完':'合格'):'未填','不合格項目',j?j.ng.join('、'):''],[],
-    ['段','施工日期','圍苓開始','圍苓完成','架設開始','架設完成','狀態','負責人','監造抽查','查驗日期','文件編號','備註','填寫人','最後更新']];
-  s.segs.forEach(function(g){var k=K(g.id,n),r=R(k),dn=r.st==='done';rows.push(['第'+g.k+'段',r.date||'',r.w0||'',r.w1||'',r.e0||'',r.e1||'',{done:'已完成',wip:'施工中'}[r.st]||(r.ip==='1'?'預定抽查':'未施工'),resp(k).join('、'),dn?(r.ins==='y'?'有抽查':'沒有抽查'):'',dn&&r.ins==='y'?r.date||'':'',docNo(k),r.note||'',r.who||'',r.ts||''])});
+    ['段','施工日期','架設開始','架設完成','狀態','負責人','監造抽查','查驗日期','文件編號','備註','填寫人','最後更新']];
+  s.segs.forEach(function(g){var k=K(g.id,n),r=R(k),dn=r.st==='done';rows.push(['第'+g.k+'段',r.date||'',r.e0||'',r.e1||'',{done:'已完成',wip:'施工中'}[r.st]||(r.ip==='1'?'預定抽查':'未施工'),resp(k).join('、'),dn?(r.ins==='y'?'有抽查':'沒有抽查'):'',dn&&r.ins==='y'?r.date||'':'',docNo(k),r.note||'',r.who||'',r.ts||''])});
   return rows;
 }
 function repName(n,s){return('L'+n+' '+s.name).replace(/[\\\/?*\[\]:]/g,'').slice(0,31)}
@@ -850,8 +938,8 @@ function bgReplace(n){
 /* ---------- 手機自動暫存草稿 ---------- */
 function draftK(k){return'steel_draft_'+k}
 function draftGet(k){try{return JSON.parse(ls(draftK(k))||'null')}catch(e){return null}}
-function draftSnap(o){var s={date:o.date,who:o.who,ins:o.ins,note:o.note,phA:o.phA,pr:o.pr,ck:o.ck};TK.forEach(function(x){s[x]=o[x]||''});return s}
-function draftApply(d){if(!d||!d.s)return;var s=d.s;['date','who','ins','note'].forEach(function(x){if(s[x]!==undefined)F[x]=s[x]});TK.forEach(function(x){if(s[x]!==undefined)F[x]=s[x]});if(s.phA)F.phA=s.phA;if(s.pr)F.pr=s.pr;if(s.ck)F.ck=s.ck}
+function draftSnap(o){var s={date:o.date,who:o.who,ins:o.ins,note:o.note,phA:o.phA,pr:o.pr,ck:o.ck,wk:o.wk};tkOf(o).forEach(function(x){s[x]=o[x]||''});return s}
+function draftApply(d){if(!d||!d.s)return;var s=d.s;['date','who','ins','note'].forEach(function(x){if(s[x]!==undefined)F[x]=s[x]});tkOf(F).forEach(function(x){if(s[x]!==undefined)F[x]=s[x]});if(s.phA)F.phA=s.phA;if(s.pr)F.pr=s.pr;if(s.ck)F.ck=s.ck;if(s.wk)F.wk=s.wk}
 function draftSave(){if(!F||!F.k||F.sup||!MOB()||!document.querySelector('.dlg.f'))return;var w=document.getElementById('fWho');if(w)F.who=w.value;var s=draftSnap(F),j=JSON.stringify(s);if(j===F._s0){ls(draftK(F.k),null);return}ls(draftK(F.k),JSON.stringify({t:Date.now(),s:s}));var e=document.getElementById('autoS');if(e)e.textContent='✓ 已自動暫存在這支手機 '+nowHM()}
 ['input','change'].forEach(function(ev){document.addEventListener(ev,function(){setTimeout(draftSave,0)})});
 document.addEventListener('click',function(ev){if(ev.target.closest&&ev.target.closest('.dlg.f'))setTimeout(draftSave,0)});
@@ -863,13 +951,13 @@ function saveForm(mode){
   if(!o.date){toast('請填施工日期');return}
   if(o.st==='done'&&!o.ins){o.open='st';drawForm();toast('請選擇監造有沒有抽查',3500);var b=document.getElementById('ynBox');if(b)b.scrollIntoView({block:'center'});return}
   WHO=w;ls('steel_who',w);
-  var oldP=JSON.parse(o._p||'{}'),prCh=['d50','t50','v50','d100','t100','v100','c1','c2','c3'].some(function(x){return String(oldP[x]||'')!==String(o.pr[x]||'')});
+  var oldP=JSON.parse(o._p||'{}'),prCh=!o.w&&['d50','t50','v50','d100','t100','v100','c1','c2','c3'].some(function(x){return String(oldP[x]||'')!==String(o.pr[x]||'')});
   var k=o.k,dn={},go=function(key){
     /* 已經存成功的部分（dn）重試時不再送，避免歷程同一次修改記兩筆 */
-    var sd={date:o.date,st:o.st,ins:o.st==='done'?o.ins:'',note:o.note,ph:o.phA.join('、')};TK.forEach(function(x){sd[x]=o[x]||''});var p=Promise.resolve();
+    var sd={date:o.date,st:o.st,ins:o.st==='done'?o.ins:'',note:o.note,ph:o.phA.join('、')};tkOf(o).forEach(function(x){sd[x]=o[x]||''});if(o.w)sd.wk=o.wk;var p=Promise.resolve();
     if(!dn.s)p=p.then(function(){return send({a:'save',k:k,d:sd,key:key}).then(function(){dn.s=1})});
     if(prCh&&!dn.p)p=p.then(function(){return send({a:'pr',k:o.pk,d:o.pr,key:key}).then(function(){dn.p=1})});
-    if(JSON.stringify(o.ck)!==o._c&&!dn.c)p=p.then(function(){return send({a:'ck',k:o.pk,d:o.ck,key:key}).then(function(){dn.c=1})});
+    if(!o.w&&JSON.stringify(o.ck)!==o._c&&!dn.c)p=p.then(function(){return send({a:'ck',k:o.pk,d:o.ck,key:key}).then(function(){dn.c=1})});
     p.then(function(){ls(draftK(k),null);UI.sheet=null;closeDlg();toast(segName(kS(k))+(o.st==='wip'?' 已暫存（施工中）':' 已儲存'))}).catch(function(e){
       if(/管理密碼/.test(e.message)&&!key){UI.adm='';var keep=F;withAdm(function(kk){F=keep;go(kk)});return}
       toast(e.message,4000);if(F&&!document.querySelector('.dlg.f'))drawForm();
@@ -897,20 +985,34 @@ function drawSup(){
     '<div class="bar" style="margin:8px 0 0">'+(todo?'<button class="btn" data-a="sgAll">勾選未完成的 '+todo+' 段</button>':'<span class="ok" style="align-self:center">✓ 全部段已完成</span>')+'<button class="btn" data-a="sgNone">全部取消</button>'+(o.sel.length===1?'<button class="btn" data-a="open" data-v="'+o.sel[0]+'">打開第 '+SEG[kS(o.sel[0])].k+' 段</button>':'')+'</div></div></div>'+
     '<div class="sb"><div class="sec" style="cursor:default"><span style="flex:1">加壓（整根）</span><span style="font-size:13px">'+prSum(o.pr,UI.layer)+'</span></div><div style="padding:8px 12px 12px">'+prFields(o.pr,UI.layer)+'<div class="bar" style="justify-content:flex-end;margin:6px 0 0"><button class="btn p" data-a="prsave">儲存加壓</button></div></div></div>'+
     '<div class="sb"><div class="sec" style="cursor:default"><span style="flex:1">自主檢查（整根）</span><span style="font-size:13px" id="sum_ck">'+ckSum(o.ck,o.pr,UI.layer)+'</span></div><div style="padding:8px 12px 12px">'+ckFields(o.ck,o.pr,UI.layer)+'<div class="bar" style="justify-content:flex-end;margin:6px 0 0"><button class="btn p" data-a="cksave">儲存自主檢查</button></div></div></div>'+
-    (o.sel.length?'<div class="sb"><div class="sec" style="cursor:default"><span style="flex:1">一起登記 '+o.sel.length+' 段</span></div><div style="padding:8px 12px 12px"><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px"><label class="lb">施工日期<input class="in" type="date" id="bDate" value="'+E(o.date)+'"></label><label class="lb">填寫人<input class="in" id="bWho" data-k="who" value="'+E(o.who)+'"></label></div>'+
-      '<div class="stb" style="margin-top:10px"><button type="button" class="wip'+(o.st==='wip'?' on':'')+'" data-a="bst" data-v="wip">施工中</button><button type="button" class="done'+(o.st==='done'?' on':'')+'" data-a="bst" data-v="done">完成</button></div>'+
-      (o.st==='done'?'<div class="ynbox'+(o.ins?' ok':'')+'" id="ynBox" style="margin-top:10px"><b style="font-size:16px">監造有沒有抽查這 '+o.sel.length+' 段？</b>'+(o.ins?'':'<span style="color:#b42318;font-weight:700">（必選）</span>')+'<div class="ynq"><button type="button" class="y'+(o.ins==='y'?' on':'')+'" data-a="bins" data-v="y">有抽查</button><button type="button" class="n'+(o.ins==='n'?' on':'')+'" data-a="bins" data-v="n">沒有抽查</button></div></div>':'')+
-      '<div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn p" data-a="bsave">登記這 '+o.sel.length+' 段</button></div></div></div>':'')+
+    (o.sel.length?bulkBox():'')+
     segDocList(s)+
     '<div class="bar" style="justify-content:flex-end"><button class="btn" data-a="x">關閉</button></div></div>';
   dlg(html,'f');
 }
+/* 點「北側圍苓」等名稱：整邊（各段狀態、一起登記；照整根支撐的做法） */
+function openWSide(id){UI.sheet=null;F={side:id,sel:[],who:WHO,date:today(),st:'done',ins:''};drawWSide()}
+function drawWSide(){
+  var o=F,sd=WS(o.side),t=today(),dn=sd.segs.filter(function(g){return R(K(g.id)).st==='done'}).length;
+  var chips=sd.segs.map(function(g){var k=K(g.id),p=segStyle(k,t),on=o.sel.indexOf(k)>=0;
+    return'<button type="button" class="sgc" data-a="sgPick" data-v="'+k+'" title="'+E(g.pos+'・'+stTxt(p.s))+'" style="background:'+p.bg+';border:2.5px solid '+(p.s==='wip'?'#2563eb':'#475467')+';color:'+(p.s==='done'||p.s==='today'?'#fff':'#1b2a3a')+(on?';outline:3px solid #d92d20;outline-offset:2px':'')+'">'+g.k+'</button>'}).join('');
+  var todo=sd.segs.length-dn;
+  dlg('<div style="background:#344054;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px"><div style="flex:1"><div style="font-size:13px">B基地・安全支撐-鋼支撐・'+LY().nm+'・整邊圍苓</div><div style="font-size:22px;font-weight:700">'+E(sd.name)+'圍苓 <span style="font-size:14px;color:#344054;background:#fff;border-radius:999px;padding:2px 10px">'+sd.segs.length+' 段・完成 '+dn+'</span></div></div><button type="button" data-a="x" aria-label="關閉" class="hb" style="width:44px;justify-content:center">✕</button></div>'+
+    '<div style="padding:12px 16px;display:flex;flex-direction:column;gap:10px"><div class="sb"><div class="sec" style="cursor:default"><span style="flex:1">各段狀態</span><span style="font-size:13px" class="mu">第 1 段在'+sd.first+'</span></div><div style="padding:8px 12px 12px"><div class="note" style="margin-bottom:6px">點數字＝勾選要一起登記的段（紅框）；要填時刻、自主檢查，用「打開」單一段。</div><div class="chips">'+chips+'</div>'+
+    '<div class="bar" style="margin:8px 0 0">'+(todo?'<button class="btn" data-a="sgAll">勾選未完成的 '+todo+' 段</button>':'<span class="ok" style="align-self:center">✓ 全部段已完成</span>')+'<button class="btn" data-a="sgNone">全部取消</button>'+(o.sel.length===1?'<button class="btn" data-a="open" data-v="'+o.sel[0]+'">打開第 '+WSEG[kS(o.sel[0])].k+' 段</button>':'')+'</div></div></div>'+
+    (o.sel.length?bulkBox():'')+'<div class="bar" style="justify-content:flex-end"><button class="btn" data-a="x">關閉</button></div></div>','f');
+}
+function bulkBox(){var o=F;return '<div class="sb"><div class="sec" style="cursor:default"><span style="flex:1">一起登記 '+o.sel.length+' 段</span></div><div style="padding:8px 12px 12px"><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px"><label class="lb">施工日期<input class="in" type="date" id="bDate" value="'+E(o.date)+'"></label><label class="lb">填寫人<input class="in" id="bWho" data-k="who" value="'+E(o.who)+'"></label></div>'+
+      '<div class="stb" style="margin-top:10px"><button type="button" class="wip'+(o.st==='wip'?' on':'')+'" data-a="bst" data-v="wip">施工中</button><button type="button" class="done'+(o.st==='done'?' on':'')+'" data-a="bst" data-v="done">完成</button></div>'+
+      (o.st==='done'?'<div class="ynbox'+(o.ins?' ok':'')+'" id="ynBox" style="margin-top:10px"><b style="font-size:16px">監造有沒有抽查這 '+o.sel.length+' 段？</b>'+(o.ins?'':'<span style="color:#b42318;font-weight:700">（必選）</span>')+'<div class="ynq"><button type="button" class="y'+(o.ins==='y'?' on':'')+'" data-a="bins" data-v="y">有抽查</button><button type="button" class="n'+(o.ins==='n'?' on':'')+'" data-a="bins" data-v="n">沒有抽查</button></div></div>':'')+
+      '<div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn p" data-a="bsave">登記這 '+o.sel.length+' 段</button></div></div></div>'}
+function reSup(){if(F&&F.side)drawWSide();else drawSup()}
 function bulkSave(){
   var o=F,w=(document.getElementById('bWho').value||'').trim().slice(0,20);o.date=document.getElementById('bDate').value;
   if(!w){toast('請填「填寫人」');return}if(!o.date){toast('請填施工日期');return}
-  if(o.st==='done'&&!o.ins){drawSup();toast('請選擇監造有沒有抽查',3500);return}
+  if(o.st==='done'&&!o.ins){reSup();toast('請選擇監造有沒有抽查',3500);return}
   WHO=w;ls('steel_who',w);var ks=o.sel.slice();
-  var go=function(key){send({a:'save',ks:ks,d:{date:o.date,st:o.st,ins:o.st==='done'?o.ins:''},key:key},'已登記 '+ks.length+' 段').then(function(){if(F&&F.sup){F.sel=[];F.ins='';drawSup()}}).catch(function(e){
+  var go=function(key){send({a:'save',ks:ks,d:{date:o.date,st:o.st,ins:o.st==='done'?o.ins:''},key:key},'已登記 '+ks.length+' 段').then(function(){if(F&&(F.sup||F.side)){F.sel=[];F.ins='';reSup()}}).catch(function(e){
     if(/管理密碼/.test(e.message)&&!key){var keep=F;withAdm(function(kk){F=keep;go(kk)});return}toast(e.message,4000)})};
   go(UI.adm||'');
 }
@@ -978,7 +1080,7 @@ function pgPos(g){return g.n&&SUP(g.sup)?LY(g.n).nm+' '+SUP(g.sup).name:'<span c
 
 /* --- 自主檢查（照中間樁：放在填寫視窗，只填現場能給的項目，自動判定；整根一份） --- */
 /* [代號, 項目, 標準, 可以勾「／」（沒有這項）] */
-var CKI=[['wal','圍苓安裝','安裝尺寸、位置正確',0],['fix','支撐型鋼安裝','與中間樁固定',0],['jp','接合板','孔位與圖面一致',0],['jk','千斤頂','無漏油、固定牢靠',0],['bfv','圍苓背填','確實背填無空隙',0],['bt','螺栓','螺栓鎖固',0],['ap','支撐系統外觀','完整無變形或脫落',0],['tri','三角托架','與支撐接續後水平一致（沒有可勾／）',1],['br','斜撐','架設正確及牢固（沒有可勾／）',1]];
+var CKI=[['fix','支撐型鋼安裝','與中間樁固定',0],['jp','接合板','孔位與圖面一致',0],['jk','千斤頂','無漏油、固定牢靠',0],['bt','螺栓','螺栓鎖固',0],['ap','支撐系統外觀','完整無變形或脫落',0],['tri','三角托架','與支撐接續後水平一致（沒有可勾／）',1],['br','斜撐','架設正確及牢固（沒有可勾／）',1]];
 function GLT(){return+((D&&D.s&&D.s.gltol)||GLTOL)}
 function ckGet(pk){var c=(D&&D.ck&&D.ck[pk])||{};return{gl:c.gl||'',it:clone(c.it||{})}}
 function ckEmpty(ck){return!ck.gl&&!CKI.some(function(c){return(ck.it||{})[c[0]]})}
@@ -1039,10 +1141,20 @@ function segDocList(s){var rows=s.segs.map(function(g){var k=K(g.id),r=R(k),dn=(
       (done?'<a class="btn" style="min-height:36px;padding:0 8px;white-space:nowrap;text-decoration:none;color:#0b5f66;border-color:#0f7c86;font-weight:700" href="'+E(docUrl(k))+'" target="_blank" rel="noopener">📄 產生 ↗</a>':'<span class="mu" style="font-size:12px">完成後才能產生</span>')+'</td></tr>'}).join('');
   return'<div class="sb"><div class="sec" style="cursor:default"><span style="flex:1">送審資料（每段一個 Word）</span></div><div style="padding:8px 12px 12px"><div class="note" style="margin-bottom:6px">每段的施工日期、抽查不一定相同，所以一段產生一個 Word。按「產生」會開新分頁。</div><div class="tw"><table class="tbl"><thead><tr><th style="padding:6px 5px">段</th><th style="padding:6px 5px">日期</th><th style="padding:6px 5px">抽查</th><th style="padding:6px 5px">文件編號</th><th style="padding:6px 5px"></th></tr></thead><tbody>'+rows+'</tbody></table></div></div></div>'}
 /* 監造查驗項目勾選（勾的是「監造這次查驗了哪些項目」） */
-function phList(){var L=PHI().slice();(F.phA||[]).forEach(function(x){if(L.indexOf(x)<0)L.push(x)});return L}
-function phCnt(){var L=PHI();return'（已勾 '+(F.phA||[]).filter(function(x){return L.indexOf(x)>=0}).length+' / '+L.length+'）'}
+function phList(){var L=phI().slice();(F.phA||[]).forEach(function(x){if(L.indexOf(x)<0)L.push(x)});return L}
+function phCnt(){var L=phI();return'（已勾 '+(F.phA||[]).filter(function(x){return L.indexOf(x)>=0}).length+' / '+L.length+'）'}
 function phBox(){var L=phList();return'<div style="margin-top:10px;border:1.5px solid #c9a5e8;background:#faf5ff;border-radius:10px;padding:8px 10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap"><b style="font-size:16px">監造查驗項目</b><span class="mu" id="phCnt">'+phCnt()+'</span></div><div class="note" style="font-size:12px;margin:2px 0 4px">勾選監造這次查驗了哪些項目；送審資料的「查驗照片」只放有勾的項目。</div>'+
-  L.map(function(x,i){return'<label class="ck" style="display:flex;gap:8px;align-items:center;min-height:38px;font-size:15px"><input type="checkbox" data-ph="'+i+'" style="width:22px;height:22px"'+(F.phA.indexOf(x)>=0?' checked':'')+'> '+E(x)+(PHI().indexOf(x)<0?' <span class="mu" style="font-size:12px">（已從清單移除）</span>':'')+'</label>'}).join('')+'</div>'}
+  L.map(function(x,i){return'<label class="ck" style="display:flex;gap:8px;align-items:center;min-height:38px;font-size:15px"><input type="checkbox" data-ph="'+i+'" style="width:22px;height:22px"'+(F.phA.indexOf(x)>=0?' checked':'')+'> '+E(x)+(phI().indexOf(x)<0?' <span class="mu" style="font-size:12px">（已從清單移除）</span>':'')+'</label>'}).join('')+'</div>'}
+/* --- 圍苓的自主檢查、監造查驗項目（v0.2，暫定；管理頁一行一項可改）。自檢結果存在每段的 wk：{項目:'o'／'x'} --- */
+var WCKDEF=['圍苓安裝：安裝尺寸、位置正確','圍苓背填：確實背填無空隙','背填混凝土：強度 140 kgf/cm²'],WPHDEF=['圍苓安裝','圍苓背填','背填混凝土 140 kgf/cm²'];
+function WCK(){var a=D&&D.s&&D.s.wck;return a&&a.length?a:WCKDEF.slice()}
+function WPHI(){var a=D&&D.s&&D.s.wphi;return a&&a.length?a:WPHDEF.slice()}
+function phI(){return F&&F.w?WPHI():PHI()}
+function wkJ(wk){var ng=[],pend=[];wk=wk||{};WCK().forEach(function(c){var v=wk[c];if(!v)pend.push(c);else if(v==='x')ng.push(c.split('：')[0])});return{ng:ng,pend:pend,empty:pend.length===WCK().length}}
+function wkTxt(k){var j=wkJ(R(k).wk);return j.empty?'':j.ng.length?'不合格（'+j.ng.join('、')+'）':j.pend.length?'未填完':'合格'}
+function wkSum(wk){var j=wkJ(wk);return j.ng.length?'<span class="ng">'+j.ng.length+' 項不合格</span>':j.empty?'<span class="mu">尚未填寫</span>':j.pend.length?'<span class="mu">未填完</span>':'<span class="ok">目前合格</span>'}
+function wkFields(wk){return'<div class="note" style="margin-bottom:6px">○ 合格・╳ 不合格。項目是暫定的，品管後台可在管理頁修改（一行一項）。</div>'+WCK().map(function(c,i){var v=(wk||{})[c],p=c.split('：'),b=function(t,val,col){var on=v===val;return'<button type="button" data-a="wkOx" data-v="'+i+'|'+val+'" aria-pressed="'+on+'" style="min-width:44px;min-height:42px;border-radius:8px;border:2px solid '+col+';background:'+(on?col:'#fff')+';color:'+(on?'#fff':col)+';font-size:18px;font-weight:700;cursor:pointer">'+t+'</button>'};
+  return'<div style="'+ckBad(v==='x')+';display:flex;align-items:center;gap:8px"><div style="flex:1"><b>'+E(p[0])+'</b>'+(p[1]?'<div class="note" style="font-size:12px">標準：'+E(p.slice(1).join('：'))+'</div>':'')+'</div><div style="display:flex;gap:6px">'+b('○','o','#15803d')+b('╳','x','#b42318')+'</div></div>'}).join('')}
 function phTxt(r){return(r.ph||'').split('、').filter(Boolean)}
 function phSave(){var a=function(id){return(document.getElementById(id).value||'').split('\n').map(function(x){return x.trim()}).filter(function(x,i,arr){return x&&arr.indexOf(x)===i}).slice(0,30)};
   var ps=a('phSelf'),pi=a('phIns');if(!ps.length||!pi.length){toast('兩份清單都至少要有一項');return}
@@ -1098,6 +1210,7 @@ document.addEventListener('click',function(ev){
     case'ckOx':if(!F||!F.ck)break;var cp=v.split('|');F.ck.it[cp[0]]=F.ck.it[cp[0]]===cp[1]?'':cp[1];ckOxUpd(cp[0]);break;
     case'cksave':ckSave();break;
     case'savePh':phSave();break;
+    case'saveW':var wa=function(id){return(document.getElementById(id).value||'').split('\n').map(function(x){return x.trim()}).filter(function(x,i,arr){return x&&arr.indexOf(x)===i}).slice(0,30)},w1=wa('wck'),w2=wa('wphi');if(!w1.length||!w2.length){toast('兩份清單都至少要有一項');break}withQ(function(kk){needWho(function(){send({a:'cfg',key:kk,s:{wck:w1,wphi:w2}},'圍苓檢查項目已儲存').catch(function(e){toast(e.message,4000)})})});break;
     case'ckDef':ckDef(v);break;
     case'ckCopy':var dt=document.getElementById('defT');if(dt)copyText(dt.value);break;
     case'saveTol':var tv=num((document.getElementById('gltol')||{}).value);if(!tv||tv<=0){toast('容許誤差要填大於 0 的數字');break}withQ(function(kk){needWho(function(){send({a:'cfg',key:kk,s:{gltol:tv}},'已儲存標準值').catch(function(e){toast(e.message,4000)})})});break;
@@ -1121,7 +1234,7 @@ document.addEventListener('change',function(ev){
 });
 
 /* ---------- 事件 ---------- */
-function stepDate(dir){var t=today(),set={};set[t]=1;allKeys().forEach(function(k){var r=R(k);if(r.st==='done'&&r.date)set[r.date]=1});var L=Object.keys(set).sort(),i=L.indexOf(UI.asOf);if(i<0){L.push(UI.asOf);L.sort();i=L.indexOf(UI.asOf)}var j=Math.max(0,Math.min(L.length-1,i+dir));UI.asOf=L[j];render()}
+function stepDate(dir){var t=today(),set={};set[t]=1;allAll().forEach(function(k){var r=R(k);if(r.st==='done'&&r.date)set[r.date]=1});var L=Object.keys(set).sort(),i=L.indexOf(UI.asOf);if(i<0){L.push(UI.asOf);L.sort();i=L.indexOf(UI.asOf)}var j=Math.max(0,Math.min(L.length-1,i+dir));UI.asOf=L[j];render()}
 document.addEventListener('click',function(ev){
   var el=ev.target.closest('[data-a]');if(!el)return;
   var a=el.getAttribute('data-a'),v=el.getAttribute('data-v');
@@ -1133,7 +1246,9 @@ document.addEventListener('click',function(ev){
     case'zi':UI.zoom=Math.min(1.5,Math.round((UI.zoom+.1)*10)/10);ls('steel_zoom',UI.zoom);render();break;
     case'who':WHO='';needWho(function(){});break;
     case'lyr':UI.layer=+v;ls('steel_layer',v);UI.sheet=null;render();break;
-    case'seg':if(MOB()){UI.sheet=v;render()}else openForm(v);break;
+    case'seg':if(MOB()&&!isW(v)){UI.sheet=v;render()}else openForm(v);break;
+    case'wside':closeDlg();openWSide(v);break;
+    case'wkOx':if(!F||!F.wk)break;var wp=v.split('|'),wc=WCK()[+wp[0]];F.wk[wc]=F.wk[wc]===wp[1]?'':wp[1];drawForm();break;
     case'sup':closeDlg();openSup(v,+el.getAttribute('data-l')||0);break;
     case'open':closeDlg();openForm(v);break;
     case'hist1':histSeg(F&&F.k&&!v?F.k:v);break;
@@ -1168,11 +1283,11 @@ document.addEventListener('click',function(ev){
     case'tnow':F[v]=nowHM();drawForm();break;
     case'tclr':F[v]='';drawForm();toast('已清除，按「送出」或「暫存」才會儲存');break;
     case'pnow':var pd=v==='t50'?'d50':'d100';F.pr[v]=nowHM();if(!F.pr[pd])F.pr[pd]=today();if(F.sup)drawSup();else drawForm();break;
-    case'sgPick':var i=F.sel.indexOf(v);if(i>=0)F.sel.splice(i,1);else F.sel.push(v);drawSup();break;
-    case'sgAll':F.sel=SUP(F.sup).segs.map(function(g){return K(g.id)}).filter(function(k){return R(k).st!=='done'});drawSup();break;
-    case'sgNone':F.sel=[];drawSup();break;
-    case'bst':F.date=document.getElementById('bDate').value;F.st=v;if(v!=='done')F.ins='';drawSup();break;
-    case'bins':F.date=document.getElementById('bDate').value;F.ins=v;drawSup();break;
+    case'sgPick':var i=F.sel.indexOf(v);if(i>=0)F.sel.splice(i,1);else F.sel.push(v);reSup();break;
+    case'sgAll':F.sel=(F.side?WS(F.side):SUP(F.sup)).segs.map(function(g){return K(g.id)}).filter(function(k){return R(k).st!=='done'});reSup();break;
+    case'sgNone':F.sel=[];reSup();break;
+    case'bst':F.date=document.getElementById('bDate').value;F.st=v;if(v!=='done')F.ins='';reSup();break;
+    case'bins':F.date=document.getElementById('bDate').value;F.ins=v;reSup();break;
     case'bsave':bulkSave();break;
     case'prsave':prSave();break;
     case'recm':UI.rec=v;render();break;
@@ -1235,7 +1350,7 @@ document.addEventListener('input',function(ev){
   if(!F)return;
   var k=t.getAttribute&&t.getAttribute('data-k'),pp=t.getAttribute&&t.getAttribute('data-p');
   if(k)F[k]=t.value;
-  if(k&&TK.indexOf(k)>=0&&F.k){TS.forEach(function(x){if(x[3]){var e=document.getElementById('tot_'+x[0]);if(e)e.textContent=tot(F,x[3])}});var st=document.getElementById('sum_tm');if(st)st.innerHTML='<span class="mu">已填 '+TK.filter(function(x){return F[x]}).length+' / '+TK.length+'</span>'}
+  if(k&&tkOf(F).indexOf(k)>=0&&F.k){tsOf(F).forEach(function(x){if(x[3]){var e=document.getElementById('tot_'+x[0]);if(e)e.textContent=tot(F,x[3])}});var st=document.getElementById('sum_tm');if(st)st.innerHTML='<span class="mu">已填 '+tkOf(F).filter(function(x){return F[x]}).length+' / '+tkOf(F).length+'</span>'}
   if(pp){F.pr[pp]=t.value;var sm=document.getElementById('sum_pr');if(sm)sm.innerHTML=prSum(F.pr,F.k?kL(F.k):UI.layer);var pw=document.getElementById('prWarn');if(pw)pw.innerHTML=prWarn(F.pr,F.k?kL(F.k):UI.layer);if(F.ck){var sc=document.getElementById('sum_ck');if(sc)sc.innerHTML=ckSum(F.ck,F.pr,F.k?kL(F.k):UI.layer);var pj=document.getElementById('ck_pr');if(pj)pj.innerHTML=ckPrJ(F.pr,F.k?kL(F.k):UI.layer)}t.style.borderColor=t.style.background='';var nv=num(t.value),tg=pp.indexOf('v')===0?PRE(F.k?kL(F.k):UI.layer)*(pp==='v50'?.5:1):null;if(tg&&nv!=null&&nv<tg){t.style.borderColor='#b42318';t.style.background='#fef2f2'}}
 });
 document.addEventListener('mouseover',function(ev){var c=ev.target.closest&&ev.target.closest('[data-oh]');if(c&&!MOB())hiOwner(c.getAttribute('data-oh'))});
