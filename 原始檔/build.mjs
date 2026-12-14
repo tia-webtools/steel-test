@@ -1,6 +1,6 @@
 // 產生網頁：把「原始檔」資料夾裡的零件組合成上一層的兩個網頁檔
 //   鋼支撐網頁-測試版.html     ← app.html + pile_style.css + bg_full.js + app.js + topbar.html + anim.html + tour.html
-//   鋼支撐送審資料-測試版.html ← pdoc.html + bg_full.js + app.js 的幾何段落 + pdoc_lib.js + pdoc_app.js
+//   鋼支撐送審資料-測試版.html ← pdoc.html + bg_full.js + app.js 的幾何段落（含圍苓）+ pdoc_lib.js + pdoc_app.js
 // 用法（在任何位置都可以）：node 原始檔/build.mjs
 import fs from 'fs';
 import path from 'path';
@@ -31,7 +31,7 @@ write('鋼支撐網頁-測試版.html', main);
 const app = appJs.split('\n');
 const pick = (start, end) => { const a = app.findIndex(l => l.startsWith(start)); if (a < 0) throw new Error('找不到 ' + start); if (!end) return app[a]; const b = app.findIndex((l, i) => i >= a && l.startsWith(end)); if (b < 0) throw new Error('找不到 ' + end); return app.slice(a, b + 1).join('\n') };
 const shared = '/* ===== 鋼支撐幾何與標準（取自鋼支撐網頁 app.js，兩頁一致） ===== */\n' +
-  pick('var WX=', 'function supOf(sid)') + '\n' + pick('var VB=') + '\n' + pick('var GLV=') + '\n' + pick('function glTxt(') + '\n' + pick('var CKI=') + '\n';
+  pick('var WX=', 'function isW(k)') + '\n' + pick('var VB=') + '\n' + pick('var GLV=') + '\n' + pick('function glTxt(') + '\n' + pick('var CKI=') + '\n' + pick('var WCKDEF=') + '\n';
 let pdoc = rd('pdoc.html');
 pdoc = pdoc.replace('/*__BG__*/', () => bg).replace('/*__SHARED__*/', () => shared)
   .replace('/*__LIB__*/', () => rd('pdoc_lib.js')).replace('/*__APP__*/', () => rd('pdoc_app.js'));

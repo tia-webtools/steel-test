@@ -7,6 +7,8 @@
    測試版：資料存在瀏覽器（localStorage）。網頁不存照片（照片在「送審資料」頁放；這裡只勾「監造查驗項目」）。
    組員、休假、代理、填寫人名單的格式與中間樁相同（crew／sub／vac／crewNames／nm）。
    更新紀錄：
+   v0.3 · 2026/12/14  圍苓也有「產生這段的送審資料 ↗」：申請單、位置圖、自主檢查表（表 6-8.5）、自主檢查照片、查驗照片。
+                      支撐的照片項目預設拿掉「圍苓安裝」「圍苓背填」（移到圍苓）。
    v0.2 · 2026/12/14  加「圍苓」：支撐圖四周粗框，每層 58 段（在支撐接到圍苓的位置切段），點名稱＝整邊。
                       圍苓有自己的填寫視窗：圍苓安裝、背填混凝土（140 kgf/cm²）開始／完成、自主檢查、監造查驗。
                       支撐視窗拿掉「圍苓安裝」時刻；支撐自主檢查拿掉圍苓安裝、圍苓背填（搬到圍苓）。
@@ -19,7 +21,7 @@
                       照中間樁：「產生這根的送審資料 ↗」開送審資料頁（照片、Word 在那邊做）；拿掉直接出 Word。
                       管理頁：自主檢查照片項目、監造查驗項目（一行一項）；填寫視窗勾選監造查驗項目，查驗表列出勾了哪些項目。
    ========================================================================== */
-var VER='v0.2 · 2026/12/14';
+var VER='v0.3 · 2026/12/14';
 
 /* ---------- 支撐幾何（單位 cm；原點＝連續壁內側西北角，x 向東、y 向南）----------
    依施工圖 B2-1～B2-3 尺寸線：直向 17 根、橫向 9 根，三層位置相同。
@@ -667,7 +669,7 @@ function vAdm(){
   '<div class="card"><h2 style="margin:0 0 8px;font-size:16px">照片項目</h2><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">'+
   '<label class="lb">自主檢查照片項目<span class="note" style="font-size:12px">一行一項；送審資料的「自主檢查照片」每項一頁</span><textarea class="in" id="phSelf" style="min-height:190px">'+E(PHS().join('\n'))+'</textarea></label>'+
   '<label class="lb">監造查驗項目<span class="note" style="font-size:12px">一行一項；填寫時勾選監造這次查驗了哪些項目</span><textarea class="in" id="phIns" style="min-height:190px">'+E(PHI().join('\n'))+'</textarea></label></div>'+
-  '<div class="note" style="margin-top:6px">送審資料的「查驗照片」只放填寫時有勾的監造查驗項目。</div><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn p" data-a="savePh">儲存</button></div></div>'+
+  '<div class="note" style="margin-top:6px">送審資料的「查驗照片」只放填寫時有勾的監造查驗項目。這兩份是支撐用的；圍苓的項目在下面「圍苓檢查項目」（v0.3 起圍苓有自己的送審資料，清單裡如果還有「圍苓安裝」「圍苓背填」可以自己刪掉）。</div><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn p" data-a="savePh">儲存</button></div></div>'+
   '<div class="card"><h2 style="margin:0 0 8px;font-size:16px">圍苓檢查項目（暫定）</h2><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">'+
   '<label class="lb">自主檢查項目<span class="note" style="font-size:12px">一行一項；「項目：標準」用全形冒號分開</span><textarea class="in" id="wck" style="min-height:150px">'+E(WCK().join('\n'))+'</textarea></label>'+
   '<label class="lb">監造查驗項目<span class="note" style="font-size:12px">一行一項；填寫圍苓時勾選</span><textarea class="in" id="wphi" style="min-height:150px">'+E(WPHI().join('\n'))+'</textarea></label></div>'+
@@ -839,6 +841,7 @@ function drawWForm(){
     sec('tm','① 施工時刻（這一段圍苓）','<span class="mu">已填 '+WTK.filter(function(x){return o[x]}).length+' / '+WTK.length+'</span>',tmBody)+
     sec('wk','② 自主檢查（這一段圍苓）',wkSum(o.wk),wkFields(o.wk))+
     sec('st','③ 監造查驗',o.ins?'<span class="ok">'+(o.ins==='y'?'有抽查':'沒有抽查')+'</span>':'<span class="mu">送出時必選</span>',stBody)+
+    pdocBtn(o.k)+
     '<label class="lb">備註<textarea class="in" data-k="note">'+E(o.note)+'</textarea></label>'+
     '<div class="fbar">'+(MOB()?'<div class="note" id="autoS" style="font-size:12px;margin-bottom:6px;color:#0b5f66">'+(o._dr?'✓ 已自動暫存在這支手機':'填的內容會自動暫存在這支手機')+'</div>':'')+'<div class="grid" style="grid-template-columns:1fr 1fr 1.4fr;gap:8px"><button type="button" class="btn" style="min-height:48px" data-a="x">取消</button><button type="button" class="btn" style="min-height:48px" data-a="fsave" data-v="wip">暫存（施工中）</button><button type="button" class="btn p" style="min-height:48px" data-a="fsave" data-v="done">'+(r.st==='done'?'儲存':'送出（完成）')+'</button></div></div>'+
     '<div class="note" style="text-align:center;font-size:12px">'+E(sd.name)+'圍苓第 1 段在'+sd.first+'・時間沒填完可先「暫存」・每次修改都會記在歷程</div></div>';
@@ -1129,7 +1132,7 @@ function rowsCk(){var rs=[['層','支撐名稱','方向','實測高程 GL(M)','�
   [1,2,3].forEach(function(n){SUPS.forEach(function(s){var pk=KS(s.id,n),c=(D.ck||{})[pk];if(!c||ckEmpty(c))return;var pr=D.pr[pk]||{},j=ckJudge(c,pr,n),d=glDiff(n,c.gl);
     rs.push([LY(n).nm,s.name,dirName(s),c.gl||'',d==null?'':d].concat(CKI.map(function(q){return res((c.it||{})[q[0]])}),[pr.v100||'',j.ng.length?'不合格':'合格',j.ng.join('、'),c.who||'',c.ts||'']))})});return rs}
 /* --- 送審資料（照中間樁：開新分頁，照片和 Word 都在送審資料頁做） --- */
-var PHDEF=['安全支撐高程','圍苓安裝','支撐型鋼安裝','接合板','安全支撐加壓','千斤頂','圍苓背填','螺栓'];
+var PHDEF=['安全支撐高程','支撐型鋼安裝','接合板','安全支撐加壓','千斤頂','螺栓'];
 function PHS(){var a=D&&D.s&&D.s.phSelf;return a&&a.length?a:PHDEF.slice()}
 function PHI(){var a=D&&D.s&&D.s.phIns;return a&&a.length?a:PHDEF.slice()}
 function docUrl(k){return'鋼支撐送審資料-測試版.html?k='+encodeURIComponent(k)}
