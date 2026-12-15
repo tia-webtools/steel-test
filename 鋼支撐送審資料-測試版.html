@@ -381,13 +381,15 @@ function ckNg(pk){if(isW(pk))return wkNg(pk);var c=CK(pk),it=c.it||{},n=pkN(pk),
   CKI.forEach(function(q){if(it[q[0]]==='x')ng.push(q[1])});var b=num(PR(pk).v100);if(b!=null&&b<PRE(n))ng.push('安全支撐加壓');return ng}
 
 /* ---------- 照片頁右欄「說明」（照中間樁：設計／實際） ---------- */
-function oxTxt(v){return v==='o'?'符合':v==='x'?'不符合':v==='/'?'無此項目':'（待補）'}
+/* 自主檢查照片「實際」欄：合格寫實際狀況（管理頁自訂的項目寫「符合」）、╳ 寫待改善 */
+var OKT={'支撐型鋼安裝':'已與中間樁固定','接合板':'孔位與圖面一致','千斤頂':'無漏油、已固定','螺栓':'已鎖固','支撐系統外觀':'完整無變形','三角托架':'水平一致','斜撐':'架設牢固','圍苓安裝':'尺寸、位置正確','圍苓背填':'背填確實無空隙','背填混凝土':'140 kgf/cm² 已澆置'};
+function oxTxt(v,h){return v==='o'?(OKT[h]||'符合'):v==='x'?'不符合，待改善':v==='/'?'無此項目':'（待補）'}
 function descOf(pk,name,ins){var n=pkN(pk),c=CK(pk),it=c.it||{},q=function(v,f){return v?f(v):'（待補）'};
   if(name==='安全支撐高程'){var g=ins?IV(pk,'gl'):c.gl;return{d:22,L:['設計：','安全支撐高程：'+glTxt(n)+'±'+GLT()+'mm','實際：','安全支撐高程：'+q(g,function(v){return'GL'+v+'M'})]}}
   if(name==='安全支撐加壓'){var a=ins?IV(pk,'v50'):PR(pk).v50,b=ins?IV(pk,'v100'):PR(pk).v100;return{d:22,L:['設計：','預壓值：'+PRE(n)+'T／支','實際：','50%：'+q(a,function(v){return v+'T'}),'100%：'+q(b,function(v){return v+'T'})]}}
-  if(isW(pk)){var wi=wItem(name);return wi?{d:22,L:['設計：',wi,'實際：',wi.split('：')[0]+'：'+oxTxt((RR(pk).wk||{})[wi])]}:{d:22,L:['設計：','','實際：','']}}
+  if(isW(pk)){var wi=wItem(name);return wi?{d:22,L:['設計：',wi,'實際：',wi.split('：')[0]+'：'+oxTxt((RR(pk).wk||{})[wi],wi.split('：')[0])]}:{d:22,L:['設計：','','實際：','']}}
   var ci=CKI.filter(function(x){return x[1]===name})[0];
-  if(ci)return{d:22,L:['設計：',name+'：'+ci[2].replace(/（沒有可勾／）/,''),'實際：',name+'：'+oxTxt(it[ci[0]])]};
+  if(ci)return{d:22,L:['設計：',name+'：'+ci[2].replace(/（沒有可勾／）/,''),'實際：',name+'：'+oxTxt(it[ci[0]],name)]};
   return{d:22,L:['設計：','','實際：','']}}
 
 /* ---------- 這台裝置的進度 ---------- */
