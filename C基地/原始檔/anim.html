@@ -1,0 +1,32 @@
+<style id="pa-anim">
+/* 中間樁頁按鈕動畫（v2.5）：參考首頁做法，只加「滑過」與「按下」的回饋，不改功能。
+   時間 0.12～0.2 秒，曲線與首頁相同。頁面會定時整頁重畫，所以不做「出現時淡入」，避免畫面一直閃。 */
+:root{--pa-eo:cubic-bezier(.23,1,.32,1)}
+.btn,.hb,.eyeb,.chip,.seg,.now,.mh .tl,.mzoom,.msheet .bt button,.msheet .bt a,.mmore button,.pt-btn{transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .2s ease,transform .18s var(--pa-eo)}
+.tab{transition:color .15s ease,border-bottom-color .2s ease}
+.sec{transition:background-color .15s ease}
+.pin{transition:transform .15s var(--pa-eo)}
+.mnav button{transition:color .15s ease}
+.mnav .ic{transition:background-color .2s ease,transform .18s var(--pa-eo)}
+
+/* 滑過：只給有滑鼠的電腦（手機點一下不會卡在浮起來的樣子） */
+@media(hover:hover) and (pointer:fine){
+.btn:not(.p):not(.d):not(:disabled):hover,.hb:not(.on):not(.g):hover,.seg:not(.on):hover{border-color:#0f7c86;color:#0b5f66}
+.btn.d:not(:disabled):hover{border-color:#b42318}
+.btn.p:not(:disabled):hover,.hb.on:hover,.hb.g:hover,.seg.on:hover{background-color:#0b5f66;border-color:#0b5f66}
+.btn:not(:disabled):hover,.hb:hover,.eyeb:hover,.chip:hover,.now:hover,.pt-btn:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.12)}
+.tab:not(.on):hover{color:#0b5f66;border-bottom-color:#cfe5e6}
+.sec:hover{background-color:#e3f1ef}
+}
+
+/* 按下：「壓下去」的感覺（電腦、手機都有） */
+.btn:not(:disabled):active,.hb:active,.eyeb:active,.chip:active,.seg:active,.now:active,.mh .tl:active,.mzoom:active,.msheet .bt button:active,.msheet .bt a:active,.mmore button:active,.pt-btn:active{transform:scale(.97);box-shadow:none;transition-duration:.12s}
+.mnav button:active .ic{transform:scale(.9);transition-duration:.12s}
+.sec:active{background-color:#dcefef}
+
+/* 使用者開了「減少動態效果」：不移動、不縮放，只保留顏色變化 */
+@media(prefers-reduced-motion:reduce){
+.btn,.hb,.eyeb,.chip,.seg,.now,.mh .tl,.mzoom,.msheet .bt button,.msheet .bt a,.mmore button,.pt-btn,.tab,.sec,.pin,.mnav button,.mnav .ic{transition:none!important}
+.btn:hover,.hb:hover,.eyeb:hover,.chip:hover,.now:hover,.pt-btn:hover,.btn:active,.hb:active,.eyeb:active,.chip:active,.seg:active,.now:active,.mh .tl:active,.mzoom:active,.msheet .bt button:active,.msheet .bt a:active,.mmore button:active,.pt-btn:active,.mnav button:active .ic{transform:none!important}
+}
+</style>
