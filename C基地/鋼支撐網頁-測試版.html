@@ -282,6 +282,7 @@ var BGF={"L1":{"x0":-1407.6,"y0":-1737.0,"w":12879.7,"h":9064.9},"L2":{"x0":-139
    組員、休假、代理、填寫人名單的格式與中間樁相同（crew／sub／vac／crewNames／nm）。
    本網頁是 C基地版，從 B基地 v0.3 複製後改成 C基地的支撐位置、規格與資料存放位置（和 B基地網頁的資料分開）。
    更新紀錄：
+   v0.5 · 2026/12/16  自主檢查加「自主檢查照片項目」勾選（圍苓每項前面、支撐在 ③ 最上面），預設不勾；送審資料的自主檢查照片只放有勾的項目。
    v0.4 · 2026/12/16  監造抽查加「等整層完成後抽查」選項（首頁提醒、預定查驗日期自己選）；送審申請單填依據、查驗說明改「C基地鋼支撐架設」、查驗地點加「-」。
    v0.3 · 2026/12/16  支撐圖、匯出圖加斜撐、角撐：斜撐跟著支撐靠牆那一段變色，角撐跟著旁邊的圍苓段變色（只顯示，不能點）。
    v0.2 · 2026/12/15  送審 Word 自主檢查照片「實際」欄：合格項目改寫實際狀況（例：已與中間樁固定），不再只寫「符合」。
@@ -290,7 +291,7 @@ var BGF={"L1":{"x0":-1407.6,"y0":-1737.0,"w":12879.7,"h":9064.9},"L2":{"x0":-139
                       自主檢查表改為表 6-8.4；功能同 B基地 v0.3。
                       支撐圖和匯出圖加「施工構台」淡紫色斜線（照支撐施工圖第 5 張；只顯示，不能點；Word 位置圖不畫）。
    ========================================================================== */
-var VER='v0.4 · 2026/12/16';
+var VER='v0.5 · 2026/12/16';
 
 /* ---------- 支撐幾何（單位 cm；原點＝連續壁內側西北角，x 向東、y 向南）----------
    依 C基地支撐施工圖第 2～4 張尺寸線：內淨 9550×4630，直向 16 根、橫向 7 根，三層位置相同，長方形沒有缺角。
@@ -432,7 +433,7 @@ function api(p){
     case'verify':if(!role)throw new Error('密碼不正確');out.role=role;break;
     case'save':(p.ks||[p.k]).forEach(function(k){
       var o=S.r[k]||{},d=p.d,n={};Object.keys(o).forEach(function(x){n[x]=o[x]});
-      ['date','st','ins','note','ph','wk'].concat(TALL).forEach(function(x){if(d[x]!==undefined)n[x]=d[x]});
+      ['date','st','ins','note','ph','sp','wk'].concat(TALL).forEach(function(x){if(d[x]!==undefined)n[x]=d[x]});
       if(d.wk&&!role){var ow=o.wk||{};if(Object.keys(ow).some(function(x){return ow[x]&&ow[x]!==d.wk[x]}))throw new Error('自主檢查已填過，修改需要管理密碼')}
       if(o.st==='done'&&!role&&TALL.some(function(x){return o[x]&&String(n[x]||'')!==String(o[x])}))throw new Error('這一段已完成，修改已填的施工時刻需要管理密碼');
       if(o.st==='done'&&(n.date!==o.date||n.st!==o.st)&&!role)throw new Error('這一段已完成，修改施工日期或狀態需要管理密碼');
@@ -501,10 +502,11 @@ function demoData(){
   var nw=ri(2,4);for(j=0;j<nw&&idx<order.length;j++,idx++){var rw={date:t,st:'wip',who:pick(names),ts:t+' '+hm(ri(780,960))};times(rw,ri(1,3));S.r['L1:'+order[idx]]=rw}
   days.filter(function(d){return d>t}).slice(0,5).forEach(function(d){var n=ri(10,15);for(var j=0;j<n&&idx<order.length;j++,idx++){S.pl['L1:'+order[idx]]=d;if(rnd()<.08)S.r['L1:'+order[idx]]={ip:'1'}}});
   /* 監造查驗項目：有抽查的段隨機勾 1～3 項；少數故意沒勾（查驗表會顯示紅字「還沒勾」） */
+  Object.keys(S.r).forEach(function(k){var r=S.r[k];if(r.st==='done'&&!isW(k)&&rnd()<.9)r.sp=PHS().join('、')});
   Object.keys(S.r).forEach(function(k){var r=S.r[k];if(r.st==='done'&&r.ins==='y'&&rnd()<.85){var L=PHDEF.slice().sort(function(){return rnd()-.5}).slice(0,ri(1,3));r.ph=PHDEF.filter(function(x){return L.indexOf(x)>=0}).join('、')}});
   /* 圍苓（第一層）：比支撐先做；大部分已完成，今天完成 2 段、施工中 2 段；偶爾自主檢查打 ╳ */
   var wo=WIDS.slice(),wi=0,wt=function(r,all){var w0=ri(450,540),w1=w0+ri(40,120),b0=w1+ri(10,30);r.w0=hm(w0);r.w1=hm(w1);if(all){r.b0=hm(b0);r.b1=hm(b0+ri(30,90))}};
-  var wdone=function(d,who){var r={date:d,st:'done',who:who,ins:rnd()<.3?'y':'n',ts:d+' '+hm(ri(960,1080)),wk:{}};wt(r,1);WCKDEF.forEach(function(c){r.wk[c]=rnd()<.05?'x':'o'});if(r.ins==='y')r.ph=WPHDEF.slice(0,ri(1,3)).join('、');if(rnd()<.06)r.note='圍苓背填補強';S.r['L1:'+wo[wi++]]=r};
+  var wdone=function(d,who){var r={date:d,st:'done',who:who,ins:rnd()<.3?'y':'n',ts:d+' '+hm(ri(960,1080)),wk:{}};wt(r,1);WCKDEF.forEach(function(c){r.wk[c]=rnd()<.05?'x':'o'});if(r.ins==='y')r.ph=WPHDEF.slice(0,ri(1,3)).join('、');if(rnd()<.9)r.sp=WCKDEF.map(function(c){return c.split('：')[0]}).join('、');if(rnd()<.06)r.note='圍苓背填補強';S.r['L1:'+wo[wi++]]=r};
   past.forEach(function(d){for(var j=ri(3,5);j>0&&wi<wo.length-8;j--)wdone(d,S.crew[d][j%3])});
   for(j=0;j<2;j++)wdone(t,S.crew[t]?pick(S.crew[t]):names[0]);
   for(j=0;j<2&&wi<wo.length;j++){var rw2={date:t,st:'wip',who:pick(names),ts:t+' '+hm(ri(780,960))};wt(rw2,0);S.r['L1:'+wo[wi++]]=rw2}
@@ -1099,9 +1101,9 @@ function expCopy(){
 /* ---------- 點一段：填寫視窗（樣式照中間樁） ---------- */
 function openForm(k){
   var r=R(k);
-  if(isW(k)){F={k:k,w:1,who:WHO,date:r.date||today(),st:r.st||'',ins:r.ins||'',note:r.note||'',phA:phTxt(r),wk:clone(r.wk||{}),open:'tm',_o:JSON.stringify(r)};WTK.forEach(function(x){F[x]=r[x]||''})}
+  if(isW(k)){F={k:k,w:1,who:WHO,date:r.date||today(),st:r.st||'',ins:r.ins||'',note:r.note||'',phA:phTxt(r),spA:spTxt(r),wk:clone(r.wk||{}),open:'tm',_o:JSON.stringify(r)};WTK.forEach(function(x){F[x]=r[x]||''})}
   else{var sp=supOf(kS(k)),pk=KS(sp.id,kL(k)),p=D.pr[pk]||{};
-  F={k:k,pk:pk,who:WHO,date:r.date||today(),st:r.st||'',ins:r.ins||'',note:r.note||'',phA:phTxt(r),_ph:r.ph||'',pr:{d50:p.d50||'',t50:p.t50||'',v50:p.v50||'',d100:p.d100||'',t100:p.t100||'',v100:p.v100||'',c1:p.c1||'',c2:p.c2||'',c3:p.c3||''},ck:ckGet(pk),open:'tm',_o:JSON.stringify(r),_p:JSON.stringify(p)};F._c=JSON.stringify(F.ck);
+  F={k:k,pk:pk,who:WHO,date:r.date||today(),st:r.st||'',ins:r.ins||'',note:r.note||'',phA:phTxt(r),spA:spTxt(r),_ph:r.ph||'',pr:{d50:p.d50||'',t50:p.t50||'',v50:p.v50||'',d100:p.d100||'',t100:p.t100||'',v100:p.v100||'',c1:p.c1||'',c2:p.c2||'',c3:p.c3||''},ck:ckGet(pk),open:'tm',_o:JSON.stringify(r),_p:JSON.stringify(p)};F._c=JSON.stringify(F.ck);
   TK.forEach(function(x){F[x]=r[x]||''})}
   if(!r.st&&!r.date)F.date=today();
   F._s0=JSON.stringify(draftSnap(F));
@@ -1137,7 +1139,7 @@ function drawForm(){
     '<div style="padding:12px 16px;display:flex;flex-direction:column;gap:10px">'+
     sec('tm','① 施工時刻（這一段）','<span class="mu">已填 '+nT+' / '+TK.length+'</span>',tmBody)+
     sec('pr','② 加壓（整根：'+E(sp.name)+'）',prSum(o.pr,n),prFields(o.pr,n))+
-    sec('ck','③ 自主檢查（整根：'+E(sp.name)+'）',ckSum(o.ck,o.pr,n),ckFields(o.ck,o.pr,n))+
+    sec('ck','③ 自主檢查（整根：'+E(sp.name)+'）',ckSum(o.ck,o.pr,n),spBox()+ckFields(o.ck,o.pr,n))+
     sec('st','④ 監造查驗',o.ins?'<span class="ok">'+insN(o)+'</span>':'<span class="mu">送出時必選</span>',stBody)+
     pdocBtn(o.k)+
     '<label class="lb">備註<textarea class="in" data-k="note">'+E(o.note)+'</textarea></label>'+
@@ -1261,8 +1263,8 @@ function bgReplace(n){
 /* ---------- 手機自動暫存草稿 ---------- */
 function draftK(k){return'steelC_draft_'+k}
 function draftGet(k){try{return JSON.parse(ls(draftK(k))||'null')}catch(e){return null}}
-function draftSnap(o){var s={date:o.date,who:o.who,ins:o.ins,note:o.note,phA:o.phA,pr:o.pr,ck:o.ck,wk:o.wk};tkOf(o).forEach(function(x){s[x]=o[x]||''});return s}
-function draftApply(d){if(!d||!d.s)return;var s=d.s;['date','who','ins','note'].forEach(function(x){if(s[x]!==undefined)F[x]=s[x]});tkOf(F).forEach(function(x){if(s[x]!==undefined)F[x]=s[x]});if(s.phA)F.phA=s.phA;if(s.pr)F.pr=s.pr;if(s.ck)F.ck=s.ck;if(s.wk)F.wk=s.wk}
+function draftSnap(o){var s={date:o.date,who:o.who,ins:o.ins,note:o.note,phA:o.phA,spA:o.spA,pr:o.pr,ck:o.ck,wk:o.wk};tkOf(o).forEach(function(x){s[x]=o[x]||''});return s}
+function draftApply(d){if(!d||!d.s)return;var s=d.s;['date','who','ins','note'].forEach(function(x){if(s[x]!==undefined)F[x]=s[x]});tkOf(F).forEach(function(x){if(s[x]!==undefined)F[x]=s[x]});if(s.phA)F.phA=s.phA;if(s.spA)F.spA=s.spA;if(s.pr)F.pr=s.pr;if(s.ck)F.ck=s.ck;if(s.wk)F.wk=s.wk}
 function draftSave(){if(!F||!F.k||F.sup||!MOB()||!document.querySelector('.dlg.f'))return;var w=document.getElementById('fWho');if(w)F.who=w.value;var s=draftSnap(F),j=JSON.stringify(s);if(j===F._s0){ls(draftK(F.k),null);return}ls(draftK(F.k),JSON.stringify({t:Date.now(),s:s}));var e=document.getElementById('autoS');if(e)e.textContent='✓ 已自動暫存在這支手機 '+nowHM()}
 ['input','change'].forEach(function(ev){document.addEventListener(ev,function(){setTimeout(draftSave,0)})});
 document.addEventListener('click',function(ev){if(ev.target.closest&&ev.target.closest('.dlg.f'))setTimeout(draftSave,0)});
@@ -1277,7 +1279,7 @@ function saveForm(mode){
   var oldP=JSON.parse(o._p||'{}'),prCh=!o.w&&['d50','t50','v50','d100','t100','v100','c1','c2','c3'].some(function(x){return String(oldP[x]||'')!==String(o.pr[x]||'')});
   var k=o.k,dn={},go=function(key){
     /* 已經存成功的部分（dn）重試時不再送，避免歷程同一次修改記兩筆 */
-    var sd={date:o.date,st:o.st,ins:o.st==='done'?o.ins:'',note:o.note,ph:o.phA.join('、')};tkOf(o).forEach(function(x){sd[x]=o[x]||''});if(o.w)sd.wk=o.wk;var p=Promise.resolve();
+    var sd={date:o.date,st:o.st,ins:o.st==='done'?o.ins:'',note:o.note,ph:o.phA.join('、'),sp:(o.spA||[]).join('、')};tkOf(o).forEach(function(x){sd[x]=o[x]||''});if(o.w)sd.wk=o.wk;var p=Promise.resolve();
     if(!dn.s)p=p.then(function(){return send({a:'save',k:k,d:sd,key:key}).then(function(){dn.s=1})});
     if(prCh&&!dn.p)p=p.then(function(){return send({a:'pr',k:o.pk,d:o.pr,key:key}).then(function(){dn.p=1})});
     if(!o.w&&JSON.stringify(o.ck)!==o._c&&!dn.c)p=p.then(function(){return send({a:'ck',k:o.pk,d:o.ck,key:key}).then(function(){dn.c=1})});
@@ -1477,7 +1479,15 @@ function wkJ(wk){var ng=[],pend=[];wk=wk||{};WCK().forEach(function(c){var v=wk[
 function wkTxt(k){var j=wkJ(R(k).wk);return j.empty?'':j.ng.length?'不合格（'+j.ng.join('、')+'）':j.pend.length?'未填完':'合格'}
 function wkSum(wk){var j=wkJ(wk);return j.ng.length?'<span class="ng">'+j.ng.length+' 項不合格</span>':j.empty?'<span class="mu">尚未填寫</span>':j.pend.length?'<span class="mu">未填完</span>':'<span class="ok">目前合格</span>'}
 function wkFields(wk){return'<div class="note" style="margin-bottom:6px">○ 合格・╳ 不合格。項目是暫定的，品管後台可在管理頁修改（一行一項）。</div>'+WCK().map(function(c,i){var v=(wk||{})[c],p=c.split('：'),b=function(t,val,col){var on=v===val;return'<button type="button" data-a="wkOx" data-v="'+i+'|'+val+'" aria-pressed="'+on+'" style="min-width:44px;min-height:42px;border-radius:8px;border:2px solid '+col+';background:'+(on?col:'#fff')+';color:'+(on?'#fff':col)+';font-size:18px;font-weight:700;cursor:pointer">'+t+'</button>'};
-  return'<div style="'+ckBad(v==='x')+';display:flex;align-items:center;gap:8px"><div style="flex:1"><b>'+E(p[0])+'</b>'+(p[1]?'<div class="note" style="font-size:12px">標準：'+E(p.slice(1).join('：'))+'</div>':'')+'</div><div style="display:flex;gap:6px">'+b('○','o','#15803d')+b('╳','x','#b42318')+'</div></div>'}).join('')}
+  return'<div style="'+ckBad(v==='x')+';display:flex;align-items:center;gap:8px">'+spCk(i,p[0])+'<div style="flex:1"><b>'+E(p[0])+'</b>'+(p[1]?'<div class="note" style="font-size:12px">標準：'+E(p.slice(1).join('：'))+'</div>':'')+'</div><div style="display:flex;gap:6px">'+b('○','o','#15803d')+b('╳','x','#b42318')+'</div></div>'}).join('')+'<div class="note" style="font-size:12px;margin-top:4px">☑＝要拍自主檢查照片 <span id="spCnt">'+spCnt()+'</span>：送審資料的「自主檢查照片」只放有勾的項目</div>'}
+/* 自主檢查照片項目（v0.8）：每段存在 sp（用「、」接），預設都不勾 */
+function spI(){return F&&F.w?WCK().map(function(c){return c.split('：')[0]}):PHS()}
+function spList(){var L=spI().slice();(F.spA||[]).forEach(function(x){if(L.indexOf(x)<0)L.push(x)});return L}
+function spCnt(){var L=spI();return'（已勾 '+(F.spA||[]).filter(function(x){return L.indexOf(x)>=0}).length+' / '+L.length+'）'}
+function spCk(i,x){return'<input type="checkbox" data-sp="'+i+'" aria-label="'+E(x)+' 要拍自主檢查照片" style="width:22px;height:22px;flex:none;accent-color:#15803d"'+((F.spA||[]).indexOf(x)>=0?' checked':'')+'>'}
+function spBox(){return'<div style="margin-bottom:10px;border:1.5px solid #86c79a;background:#f0faf3;border-radius:10px;padding:8px 10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap"><b style="font-size:16px">這一段的自主檢查照片項目</b><span class="mu" id="spCnt">'+spCnt()+'</span></div><div class="note" style="font-size:12px;margin:2px 0 4px">勾選這一段要拍哪些項目；送審資料的「自主檢查照片」只放有勾的項目。</div>'+
+  spList().map(function(x,i){return'<label class="ck" style="display:flex;gap:8px;align-items:center;min-height:38px;font-size:15px">'+spCk(i,x)+' '+E(x)+(spI().indexOf(x)<0?' <span class="mu" style="font-size:12px">（已從清單移除）</span>':'')+'</label>'}).join('')+'</div>'}
+function spTxt(r){return(r.sp||'').split('、').filter(Boolean)}
 function phTxt(r){return(r.ph||'').split('、').filter(Boolean)}
 function phSave(){var a=function(id){return(document.getElementById(id).value||'').split('\n').map(function(x){return x.trim()}).filter(function(x,i,arr){return x&&arr.indexOf(x)===i}).slice(0,30)};
   var ps=a('phSelf'),pi=a('phIns');if(!ps.length||!pi.length){toast('兩份清單都至少要有一項');return}
@@ -1549,6 +1559,7 @@ document.addEventListener('input',function(ev){
 document.addEventListener('change',function(ev){
   var t=ev.target;if(!t.getAttribute||!D)return;
   if(F&&F.pr&&t.getAttribute('data-pc')){F.pr[t.getAttribute('data-pc')]=t.checked?'1':'';return}
+  if(F&&F.spA&&t.getAttribute('data-sp')!=null){var sn=spList()[+t.getAttribute('data-sp')],sj=F.spA.indexOf(sn);if(t.checked&&sj<0)F.spA.push(sn);if(!t.checked&&sj>=0)F.spA.splice(sj,1);var sc=document.getElementById('spCnt');if(sc)sc.textContent=spCnt();return}
   if(F&&F.phA&&t.getAttribute('data-ph')!=null){var pn=phList()[+t.getAttribute('data-ph')],pj=F.phA.indexOf(pn);if(t.checked&&pj<0)F.phA.push(pn);if(!t.checked&&pj>=0)F.phA.splice(pj,1);var pc=document.getElementById('phCnt');if(pc)pc.textContent=phCnt();return}
   var dx=t.getAttribute('data-x');
   if(dx==='grd'){UI.grd=t.value;render();return}

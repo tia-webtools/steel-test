@@ -30,7 +30,9 @@ function isWt(pk){return RR(pk).st==='done'&&RR(pk).ins==='w'}
 function WORK(pk){return isW(pk)?'圍苓架設':'鋼支撐架設'}
 function PRE(n){var p=D&&D.s&&D.s.pre;return(p&&p[n])||[0,60,75,50][n]}
 function GLT(){return+((D&&D.s&&D.s.gltol)||GLTOL)}
-function PHS(k){if(isW(k||(S&&S.cur)))return WCK().map(function(c){return c.split('：')[0]});var a=D&&D.s&&D.s.phSelf;return a&&a.length?a:PHDEF.slice()}
+/* 自主檢查照片：只放這段填寫時有勾的項目（v0.8） */
+function PHS(k){k=k||(S&&S.cur);var a=D&&D.s&&D.s.phSelf,L=isW(k)?WCK().map(function(c){return c.split('：')[0]}):a&&a.length?a:PHDEF.slice(),s=(RR(k).sp||'').split('、').filter(Boolean);
+  return L.filter(function(x){return s.indexOf(x)>=0}).concat(s.filter(function(x){return L.indexOf(x)<0}))}
 function PHI(){var a=D&&D.s&&D.s.phIns;return a&&a.length?a:PHDEF.slice()}
 function RR(k){return(D&&D.r&&D.r[k])||{}}
 function segKeys(k){return[k]}
@@ -202,7 +204,7 @@ function vInfo(){if(!S.cur)return noSup()+nextCard();var pk=S.cur,n=pkN(pk),sp=p
   if(r.st!=='done')h+='<div class="banner">'+esc(supTxt(pk))+' 還沒完成（'+(r.st==='wip'?'施工中':'未施工')+'）。資料可能不完整，完成後按「重新讀取」就會更新。</div>';
   h+='<div class="card"><h3>這次的段：'+esc(supTxt(pk))+'（'+(sp.w?'圍苓・這一邊共 ':(sp.dir==='v'?'直向':'橫向')+'・這根共 ')+sp.segs.length+' 段）</h3><p class="hint">一次只做這一段，產生 1 個 Word。</p>'+
     '<div class="tw"><table class="kv"><tbody>'+row('位置',locOf(pk),1)+row('施工日期',rocOf(r.date||''),1)+(sp.w?row('圍苓安裝',tm('w0','w1'))+row('背填混凝土',tm('b0','b1')):row('支撐架設',tm('e0','e1')))+row('填寫人',r.who||'')+
-    row('監造抽查',r.st==='done'&&r.ins==='y'?'有抽查':isWt(pk)?'等整層完成後抽查':r.ip==='1'?'預定抽查':r.st==='done'?'沒有抽查':'')+row('監造查驗項目（這段有勾的）',hasIns(pk)?(insItems(pk).join('、')||''):'',hasIns(pk))+
+    row('監造抽查',r.st==='done'&&r.ins==='y'?'有抽查':isWt(pk)?'等整層完成後抽查':r.ip==='1'?'預定抽查':r.st==='done'?'沒有抽查':'')+row('自主檢查照片項目（這段有勾的）',PHS(pk).join('、'),1)+row('監造查驗項目（這段有勾的）',hasIns(pk)?(insItems(pk).join('、')||''):'',hasIns(pk))+
     (sp.w?row('自主檢查（這一段）',WCK().map(function(q){return q.split('：')[0]+' '+({o:'○',x:'╳'}[(r.wk||{})[q]]||'未填')}).join('、'),1):
     row('安全支撐高程（整根）',c.gl?'GL'+c.gl+'M（設計 '+glTxt(n)+'）':'',1)+row('加壓（整根）','50% '+(pr.v50?pr.v50+'T':'—')+'、100% '+(pr.v100?pr.v100+'T':'—')+'（預壓值 '+PRE(n)+'T）',1)+
     row('自主檢查（整根）',c.ts?('填寫人 '+(c.who||'')+'・'+String(c.ts).slice(0,10)):'',1))+row('上次文件編號',((D.dn||{})[pk]||{}).no||'')+'</tbody></table></div>'+
@@ -212,7 +214,7 @@ function vInfo(){if(!S.cur)return noSup()+nextCard();var pk=S.cur,n=pkN(pk),sp=p
 function nextCard(){return'<div class="card warnc"><h3>開始下一次</h3><p class="hint">清空這台裝置上的照片、照片庫、所有支撐的進度（鋼支撐資料不受影響）。建議先匯出並確認 Word 已存好。</p><button class="btn danger" data-act="nextRound">開始下一次</button></div>'}
 function vPho(){if(!S.cur)return noSup();var pk=S.cur,p=cp(),h='';if(p.aslot>2)p.aslot=0;if(!hasIns(pk))p.pk='self';var ins=isIns(p),IT=curIt(p),st=photoStats(),IS=insItems(pk);
   if(hasIns(pk))h+='<div class="kseg"><button class="'+(ins?'':'on')+'" data-act="pkind" data-v="self">自主檢查照片　'+nDone(p,0,PHS())+'/'+PHS().length+' 項</button><button class="'+(ins?'on':'')+'" data-act="pkind" data-v="insp">查驗照片　'+nDone(p,1,IS)+'/'+IS.length+' 項</button><span class="hint">這段有監造抽查，多一份「查驗照片」，只放這段填寫時有勾的監造查驗項目。照片庫兩邊共用。</span></div>';
-  if(!IT.length){return h+'<div class="card"><h3>查驗照片</h3><p class="warn">這段還沒有勾「監造查驗項目」，所以沒有查驗照片要放。</p><p class="hint">回鋼支撐網頁，打開這一段，在「④ 監造查驗」勾選監造查驗了哪些項目並儲存，再按「1 確認資料」的「重新讀取」。</p></div>'+libPanel(false)}
+  if(!IT.length){return h+'<div class="card"><h3>'+(ins?'查驗照片':'自主檢查照片')+'</h3><p class="warn">這段還沒有勾「'+(ins?'監造查驗項目':'自主檢查照片項目')+'」，所以沒有'+(ins?'查驗':'自主檢查')+'照片要放。</p><p class="hint">回鋼支撐網頁，打開這一段，在「'+(ins?'監造查驗」勾選監造查驗了哪些項目':'自主檢查」勾選要拍照的項目')+'並儲存，再按「1 確認資料」的「重新讀取」。</p></div>'+libPanel(false)}
   h+='<div class="cbar"><span>應有 <b>'+st.need+'</b> 張 <small class="hint">（'+(ins?'查驗照片':'自主檢查')+' '+IT.length+' 項 × 3）</small></span><span>已放入 <b class="'+(st.put<st.need?'warn':'ok')+'">'+st.put+'</b></span>'+
     '<span>照片庫 <b>'+st.lib+'</b> 張，未使用 <b class="'+(st.unused.length?'warn':'')+'">'+st.unused.length+'</b></span>'+(st.dupN?'<span class="warn">可能重複 '+st.dupN+' 張</span>':'')+
     (st.miss.length?'<button class="lnk" data-act="showMiss">看缺哪些（'+st.miss.length+'）</button>':'<span class="ok">✔ 全部放好</span>')+'</div>'+
@@ -249,7 +251,7 @@ function libGrid(f,mode){var st=photoStats(),u=st.u,dm=st.dm,L=S.lib.slice();if(
   return h}
 /* 3 送審資料 */
 function docState(pk){var p=S.sups[pk],ps=PHS(),IS=insItems(pk),d4=nDone(p,0,ps)===ps.length,d5=IS.length&&nDone(p,1,IS)===IS.length;
-  return[{ok:!!p.no,t:p.no?'✔':'缺'},{ok:true,t:'✔'},{ok:!!p.no,t:p.no?'✔':'缺'},{ok:d4,t:d4?'✔':'缺'},{na:!hasIns(pk),ok:d5,t:hasIns(pk)?(d5?'✔':'缺'):'—'}]}
+  return[{ok:!!p.no,t:p.no?'✔':'缺'},{ok:true,t:'✔'},{ok:!!p.no,t:p.no?'✔':'缺'},{na:!ps.length,ok:d4,t:ps.length?(d4?'✔':'缺'):'—'},{na:!hasIns(pk),ok:d5,t:hasIns(pk)?(d5?'✔':'缺'):'—'}]}
 function vDoc(){if(!S.cur)return noSup();var pk=S.cur,p=cp(),ds=docState(pk),dup=dupNo(pk),h='',IS=insItems(pk);
   var hrs=function(v){return'<option value="">（不填）</option>'+Array.from({length:24},function(_,i){return'<option value="'+i+'"'+(String(v)===String(i)?' selected':'')+'>'+p2(i)+' 時</option>'}).join('')};
   h+='<div class="card"><h3>'+esc(supTxt(pk))+' 送審資料（'+esc(locOf(pk))+'）</h3><div class="grid2">'+
@@ -286,6 +288,7 @@ function exportIssues(pk){var p=S.sups[pk],out=[],st=photoStats(),sp=pkS(pk),dn=
   if(apHour(pk)==='')out.push('① 申請時間沒有填（時間欄會空白）');
   if(PHS().indexOf('安全支撐高程')>=0&&!c.gl)out.push('照片頁 安全支撐高程 的實際值是空的（回鋼支撐網頁填 ③ 自主檢查）');
   if(PHS().indexOf('安全支撐加壓')>=0&&!PR(pk).v100)out.push('照片頁 安全支撐加壓 的 100% 讀值是空的（回鋼支撐網頁填 ② 加壓）');
+  if(!PHS().length)out.push('這段還沒勾「自主檢查照片項目」，不會產生自主檢查照片');
   PHS().forEach(function(nm){var m=3-nPh(p,0,nm);if(m)out.push(nm+' 缺 '+m+' 張照片')});
   if(isWt(pk)&&!iDate(pk))out.push('① 預定查驗日期還沒填（等整層完成後抽查）');
   if(hasIns(pk)){if(!IS.length)out.push('⑤ 這段還沒勾「監造查驗項目」，不會產生查驗照片');if(!iDate(pk))out.push('⑤ 查驗日期沒有填（查驗照片頁的日期會空白）');if(iHour(pk)==='')out.push('① 預定查驗時間沒有填（時間欄會空白）');
