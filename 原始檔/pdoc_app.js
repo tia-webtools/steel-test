@@ -25,6 +25,8 @@ function pkS(k){var g=segOf(k),w=WS(g.sup);return w?{name:w.name+'圍苓',segs:w
 function WCK(){var a=D&&D.s&&D.s.wck;return a&&a.length?a:WCKDEF.slice()}
 function wItem(name){return WCK().filter(function(c){var h=c.split('：')[0];return h&&String(name).indexOf(h)===0})[0]}
 function wkNg(pk){var wk=RR(pk).wk||{};return WCK().filter(function(c){return wk[c]==='x'}).map(function(c){return c.split('：')[0]})}
+var BASIS=['2.1.12','2.1.13','2.1.14'];function basis(pk){var b='初核詳細契約價金單價分析表 壹.一.'+BASIS[pkN(pk)-1];return isW(pk)?b+'、壹.一.2.1.16':b}
+function isWt(pk){return RR(pk).st==='done'&&RR(pk).ins==='w'}
 function WORK(pk){return isW(pk)?'圍苓架設':'鋼支撐架設'}
 function PRE(n){var p=D&&D.s&&D.s.pre;return(p&&p[n])||[0,60,75,50][n]}
 function GLT(){return+((D&&D.s&&D.s.gltol)||GLTOL)}
@@ -109,17 +111,17 @@ function photoStats(){var p=cp(),u=usageMap(),put=0,miss=[],need=0;if(p){var IT=
 function rocZh(iso,h){if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||''))return'  年  月  日  時';return(+iso.slice(0,4)-1911)+'年'+iso.slice(5,7)+'月'+iso.slice(8,10)+'日'+(h===''||h==null?'  ':p2(+h))+'時'}
 function headLines(t){return wP('國家住宅及都市更新中心',{sz:32,al:'center'})+t.map(function(x){return wP(x,{sz:32,al:'center'})}).join('')}
 function form1(pk){var p=S.sups[pk]||{},C=[542,1097,1355,1742,581,1807,555,2219],P=function(t,o){return wP(t,o)},PC=function(t,o){return wP(t,Object.assign({al:'center'},o||{}))};
-  var insp=hasIns(pk)?(iDate(pk)?rocZh(iDate(pk),iHour(pk)):'監造抽查'):'自檢無查驗';
+  var insp=hasIns(pk)?(iDate(pk)?rocZh(iDate(pk),iHour(pk)):'監造抽查'):isWt(pk)?(iDate(pk)?rocZh(iDate(pk),iHour(pk)):''):'自檢無查驗';
   var box=function(on,t){return[{t:on?'■':'□'},{t:t}]};
   var left=P('施工查驗節點：')+P(box(1,'施工查驗停留點'))+P(box(0,'其他'))+P('')+P('')+P('')+P('檢附資料：')+P(box(1,'自主檢查表'))+P(box(1,'圖說'))+P(box(0,'缺失改善紀錄'))+P(box(0,'其他'));
-  var desc=P([{t:'一、 ',b:1},{t:'查驗說明',b:1}])+P(locOf(pk)+' '+WORK(pk),{ind:400,sp:80})+P([{t:'二、 ',b:1},{t:'依據',b:1}],{sp:80})+P('',{ind:400,sp:80});
+  var desc=P([{t:'一、 ',b:1},{t:'查驗說明',b:1}])+P(locOf(pk).split(' ')[0]+WORK(pk),{ind:400,sp:80})+P([{t:'二、 ',b:1},{t:'依據',b:1}],{sp:80})+P(basis(pk),{ind:400,sp:80});
   var res=P('查驗日期：     年     月     日     時')+P(box(0,'免審驗。'))+P(box(0,'抽查合格，惟仍應依契約相關規定辦理，且不能免除統包廠商應盡之義務與責任。'))+P(box(0,'部分改善後重送，其餘抽查合格。(詳備註暨請於    年    月    日前將改善結果報請複查)'))+P(box(0,'不合格，請於    年    月    日前改善完成並將改善結果報請複查。'))+
     P('查驗意見：',{sp:120})+P('')+P('')+P('合格日期：',{sp:120})+P('監造現場人員簽名：                    耐震特別監督人員：',{sp:200});
   var vert=['查','驗','結','果'].map(function(c){return PC(c)}).join('');
   var rows=[
     {h:620,cells:[{w:2,c:PC('統包廠商')},{w:3,c:P('豐譽營造股份有限公司')},{w:1,c:PC('申請日期')},{w:2,c:PC(rocZh(apDate(pk),apHour(pk)))}]},
     {h:520,cells:[{w:2,c:PC('查驗項目')},{w:6,c:P('安全支撐工程-'+WORK(pk))}]},
-    {h:520,cells:[{w:2,c:PC('查驗地點')},{w:3,c:PC(locOf(pk))},{w:1,c:PC('預定查驗日期')},{w:2,c:PC(insp)}]},
+    {h:520,cells:[{w:2,c:PC('查驗地點')},{w:3,c:PC(locOf(pk).replace(' ','-'))},{w:1,c:PC('預定查驗日期')},{w:2,c:PC(insp)}]},
     {h:520,cells:[{w:3,vm:'restart',va:'top',c:left},{w:5,c:PC('查驗說明及依據')}]},
     {h:2300,cells:[{w:3,vm:'cont'},{w:5,va:'top',c:desc}]},
     {h:520,cells:[{w:3,vm:'cont'},{w:2,c:PC('工地品管人員',{b:1})},{w:2,c:PC('工地主任',{b:1})},{w:1,c:PC('統包廠商授權章',{b:1})}]},
@@ -202,7 +204,7 @@ function vInfo(){if(!S.cur)return noSup()+nextCard();var pk=S.cur,n=pkN(pk),sp=p
   if(r.st!=='done')h+='<div class="banner">'+esc(supTxt(pk))+' 還沒完成（'+(r.st==='wip'?'施工中':'未施工')+'）。資料可能不完整，完成後按「重新讀取」就會更新。</div>';
   h+='<div class="card"><h3>這次的段：'+esc(supTxt(pk))+'（'+(sp.w?'圍苓・這一邊共 ':(sp.dir==='v'?'直向':'橫向')+'・這根共 ')+sp.segs.length+' 段）</h3><p class="hint">一次只做這一段，產生 1 個 Word。</p>'+
     '<div class="tw"><table class="kv"><tbody>'+row('位置',locOf(pk),1)+row('施工日期',rocOf(r.date||''),1)+(sp.w?row('圍苓安裝',tm('w0','w1'))+row('背填混凝土',tm('b0','b1')):row('支撐架設',tm('e0','e1')))+row('填寫人',r.who||'')+
-    row('監造抽查',r.st==='done'&&r.ins==='y'?'有抽查':r.ip==='1'?'預定抽查':r.st==='done'?'沒有抽查':'')+row('監造查驗項目（這段有勾的）',hasIns(pk)?(insItems(pk).join('、')||''):'',hasIns(pk))+
+    row('監造抽查',r.st==='done'&&r.ins==='y'?'有抽查':isWt(pk)?'等整層完成後抽查':r.ip==='1'?'預定抽查':r.st==='done'?'沒有抽查':'')+row('監造查驗項目（這段有勾的）',hasIns(pk)?(insItems(pk).join('、')||''):'',hasIns(pk))+
     (sp.w?row('自主檢查（這一段）',WCK().map(function(q){return q.split('：')[0]+' '+({o:'○',x:'╳'}[(r.wk||{})[q]]||'未填')}).join('、'),1):
     row('安全支撐高程（整根）',c.gl?'GL'+c.gl+'M（設計 '+glTxt(n)+'）':'',1)+row('加壓（整根）','50% '+(pr.v50?pr.v50+'T':'—')+'、100% '+(pr.v100?pr.v100+'T':'—')+'（預壓值 '+PRE(n)+'T）',1)+
     row('自主檢查（整根）',c.ts?('填寫人 '+(c.who||'')+'・'+String(c.ts).slice(0,10)):'',1))+row('上次文件編號',((D.dn||{})[pk]||{}).no||'')+'</tbody></table></div>'+
@@ -262,13 +264,14 @@ function vDoc(){if(!S.cur)return noSup();var pk=S.cur,p=cp(),ds=docState(pk),dup
     '<p class="hint">文件編號會在產生 Word 時寫回鋼支撐資料（填寫視窗會顯示「上次產生的文件編號」）。</p>'+
     '<div class="row"><button class="btn" data-act="cpCtl">複製管制表資料</button><span class="hint">貼到「自主檢查統計表」的「自檢日期」那一格（一次貼 8 格：自檢日期～自檢人員）</span></div></div>';
   h+='<div class="card"><h3>內容（照範本產生）</h3>';
-  var body=['照範本產生：申請日期 '+rocZh(apDate(pk),apHour(pk))+'、查驗地點 '+locOf(pk)+'、預定查驗日期「'+(hasIns(pk)?(iDate(pk)?rocZh(iDate(pk),iHour(pk)):'監造抽查'):'自檢無查驗')+'」。簽名、章留白；「依據」的契約條號留白。',
+  var body=['照範本產生：申請日期 '+rocZh(apDate(pk),apHour(pk))+'、查驗地點 '+locOf(pk).replace(' ','-')+'、預定查驗日期「'+(hasIns(pk)?(iDate(pk)?rocZh(iDate(pk),iHour(pk)):'監造抽查'):isWt(pk)?(iDate(pk)?rocZh(iDate(pk),iHour(pk)):'（待填）'):'自檢無查驗')+'」、依據 '+basis(pk)+'。簽名、章留白。',
     '用施工圖完整一頁（含尺寸、材料說明、圖框），轉 90 度放滿直式 A4，'+supTxt(pk)+' 自動加黃框。',
     '只填表頭：文件編號、工程名稱、分項工程名稱、協力廠商、檢查位置、檢查日期。施工流程不勾，其他全部空白手寫（看「5 填寫範例」）。',
     nDone(p,0,PHS())+'/'+PHS().length+' 項照片完成（項目在鋼支撐網頁管理頁的「'+(isW(pk)?'圍苓檢查項目」的自主檢查項目':'自主檢查照片項目」')+'）。',
     hasIns(pk)?(IS.length?'這段有監造抽查：只放這段有勾的監造查驗項目（'+IS.join('、')+'），'+nDone(p,1,IS)+'/'+IS.length+' 項查驗照片完成。日期用查驗日期，說明欄的「實際」用'+(isW(pk)?'這一段自主檢查的 ○／╳。':'下面的查驗實測。'):'這段有監造抽查，但還沒勾「監造查驗項目」，所以不會產生。'):'這段沒有抽查，不產生。'];
   DOCS.forEach(function(d,i){var s=ds[i];h+='<div class="dsec"><div class="dh"><span class="dn">'+d+'</span> '+DOCN[i]+' <span class="docst '+(s.na?'hint':s.ok?'ok':'warn')+'">'+s.t+'</span></div><div class="hint">'+esc(body[i])+'</div></div>'});
   h+='<p class="hint">① 申請單、③ 自主檢查表照範本自動產生。匯出後印出來手寫 ③ 的實測值、結果、簽名、蓋章，再把掃描檔換進 Word。</p></div>';
+  if(isWt(pk))h+='<div class="card"><h3>① 預定查驗日期（等整層完成後抽查）</h3><div class="grid2"><label class="fld"><span class="t">預定查驗日期</span><span class="h">自己選</span><input type="date" data-fld="iD" value="'+esc(iDate(pk))+'"></label><label class="fld"><span class="t">預定查驗時間</span><span class="h"></span><select data-fld="iH">'+hrs(iHour(pk))+'</select></label></div></div>';
   if(hasIns(pk)){var ivf=function(k,lb){return'<label class="fld"><span class="t">'+lb+'</span><span class="h"></span><input data-fld="iv.'+k+'" value="'+esc(IV(pk,k))+'" inputmode="decimal" autocomplete="off"></label>'};
     h+='<div class="card" id="inspCard"><h3>⑤ 查驗照片要填的</h3><div class="grid2">'+
       '<label class="fld"><span class="t">查驗日期</span><span class="h">預設＝這段的施工日期</span><input type="date" data-fld="iD" value="'+esc(iDate(pk))+'"></label>'+
@@ -286,6 +289,7 @@ function exportIssues(pk){var p=S.sups[pk],out=[],st=photoStats(),sp=pkS(pk),dn=
   if(PHS().indexOf('安全支撐高程')>=0&&!c.gl)out.push('照片頁 安全支撐高程 的實際值是空的（回鋼支撐網頁填 ③ 自主檢查）');
   if(PHS().indexOf('安全支撐加壓')>=0&&!PR(pk).v100)out.push('照片頁 安全支撐加壓 的 100% 讀值是空的（回鋼支撐網頁填 ② 加壓）');
   PHS().forEach(function(nm){var m=3-nPh(p,0,nm);if(m)out.push(nm+' 缺 '+m+' 張照片')});
+  if(isWt(pk)&&!iDate(pk))out.push('① 預定查驗日期還沒填（等整層完成後抽查）');
   if(hasIns(pk)){if(!IS.length)out.push('⑤ 這段還沒勾「監造查驗項目」，不會產生查驗照片');if(!iDate(pk))out.push('⑤ 查驗日期沒有填（查驗照片頁的日期會空白）');if(iHour(pk)==='')out.push('① 預定查驗時間沒有填（時間欄會空白）');
     IS.forEach(function(nm){var m=3-nPh(p,1,nm);if(m)out.push('查驗照片 '+nm+' 缺 '+m+' 張照片')})}
   if(st.unused.length)out.push('照片庫有 '+st.unused.length+' 張照片沒有用到（多傳？）');
