@@ -7,6 +7,7 @@
    測試版：資料存在瀏覽器（localStorage）。網頁不存照片（照片在「送審資料」頁放；這裡只勾「監造查驗項目」）。
    組員、休假、代理、填寫人名單的格式與中間樁相同（crew／sub／vac／crewNames／nm）。
    更新紀錄：
+   v0.9 · 2026/12/16  施工順序點某一天＝圖上只亮那天排的段（其他變淡、紅色號碼＝清單順序、上方提示條可取消；手機自動捲到圖）。
    v0.8 · 2026/12/16  自主檢查加「自主檢查照片項目」勾選（圍苓每項前面、支撐在 ③ 最上面），預設不勾；送審資料的自主檢查照片只放有勾的項目。
    v0.7 · 2026/12/16  支撐圖和匯出圖加「施工構台」淡紫色斜線（照施工構台平面圖；只顯示，不能點；Word 位置圖不畫）。
    v0.6 · 2026/12/16  監造抽查加「等整層完成後抽查」選項（首頁提醒、預定查驗日期自己選）；送審申請單填依據、查驗說明改「B基地鋼支撐架設」、查驗地點加「-」。
@@ -26,7 +27,7 @@
                       照中間樁：「產生這根的送審資料 ↗」開送審資料頁（照片、Word 在那邊做）；拿掉直接出 Word。
                       管理頁：自主檢查照片項目、監造查驗項目（一行一項）；填寫視窗勾選監造查驗項目，查驗表列出勾了哪些項目。
    ========================================================================== */
-var VER='v0.8 · 2026/12/16';
+var VER='v0.9 · 2026/12/16';
 
 /* ---------- 支撐幾何（單位 cm；原點＝連續壁內側西北角，x 向東、y 向南）----------
    依施工圖 B2-1～B2-3 尺寸線：直向 17 根、橫向 9 根，三層位置相同。
@@ -407,7 +408,7 @@ function todayLine(){
   return'<span class="tdl" style="color:#1b2a3a">今天組員：'+(m.length?E(m.join('、')):'未排')+'｜今天的段：'+(ps.length?E(nm(ps)):'無')+(wp.length?'｜施工中：'+E(nm(wp)):'')+'</span>';
 }
 function mapSvg(d,big){
-  var mob=MOB(),hw=mob?280:170,own=curOwn(),sel=UI.sheet||'',fs=mob?(big?150:210):150;
+  var mob=MOB(),hw=mob?280:170,own=curOwn(),sel=UI.sheet||'',fs=mob?(big?150:210):150,DO=dayOrd(),dk=function(k){return(own&&resp(k).indexOf(own)<0)||(UI.dayF&&!DO[k])};
   var o='<svg class="smap" id="map" viewBox="'+VB.x+' '+VB.y+' '+VB.w+' '+VB.h+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+LY().nm+'水平支撐平面圖">';
   var BB=BGF['L'+UI.layer];o+='<image href="'+BGU(UI.layer)+'" x="'+BB.x0+'" y="'+BB.y0+'" width="'+BB.w+'" height="'+BB.h+'" opacity=".42" preserveAspectRatio="none"/>';
   /* 施工構台：淡紫色斜線＋虛線外框（只顯示，不能點） */
@@ -424,22 +425,22 @@ function mapSvg(d,big){
   o+='</g>';
   /* 斜撐、角撐（跟著支撐／圍苓變色，不能點） */
   o+='<g pointer-events="none">';
-  BRACES.forEach(function(b){var k=K(b.k),p=segStyle(k,d),c=brStyle(p),dim=own&&resp(k).indexOf(own)<0?' opacity=".2"':'',ln='x1="'+b.a[0]+'" y1="'+b.a[1]+'" x2="'+b.a[2]+'" y2="'+b.a[3]+'" stroke-linecap="round"';
+  BRACES.forEach(function(b){var k=K(b.k),p=segStyle(k,d),c=brStyle(p),dim=dk(k)?' opacity=".2"':'',ln='x1="'+b.a[0]+'" y1="'+b.a[1]+'" x2="'+b.a[2]+'" y2="'+b.a[3]+'" stroke-linecap="round"';
     o+='<g'+dim+'><line '+ln+' stroke="'+c.bd+'" stroke-width="52"/><line '+ln+' stroke="'+c.bg+'" stroke-width="30"/></g>'});
   o+='</g>';
   /* 段 */
   var G=60;
   SUPS.forEach(function(s){s.segs.forEach(function(g){
-    var k=K(g.id),p=segStyle(k,d),dim=own&&resp(k).indexOf(own)<0?' opacity=".2"':'';
+    var k=K(g.id),p=segStyle(k,d),dim=dk(k)?' opacity=".2"':'';
     var x1=g.x1,y1=g.y1,x2=g.x2,y2=g.y2;if(s.dir==='v'){y1+=G;y2-=G}else{x1+=G;x2-=G}
     var ln='x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"',lab=fullName(k)+' '+stTxt(p.s)+(p.s==='plan'?' '+md(D.pl[k]):'')+(p.ins==='plan'?'・監造預定抽查':'')+(p.ins==='done'?'・已抽查':'')+(resp(k).length?'・負責：'+resp(k).join('、'):'');
-    o+='<g class="sg" data-a="seg" data-v="'+k+'"'+dim+'><title>'+E(lab)+'</title>'+(sel===k?'<line '+ln+' stroke="#d92d20" stroke-width="150" stroke-linecap="round" opacity=".55"/>':'')+
+    o+='<g class="sg" data-a="seg" data-v="'+k+'"'+dim+'><title>'+E(lab)+'</title>'+(UI.dayF&&DO[k]?'<line '+ln+' stroke="#fbbf24" stroke-width="190" stroke-linecap="round" opacity=".75"/>':'')+(sel===k?'<line '+ln+' stroke="#d92d20" stroke-width="150" stroke-linecap="round" opacity=".55"/>':'')+
       '<line '+ln+' stroke="'+p.bd+'" stroke-width="'+Math.round(42+p.bw*22)+'"'+(p.dash?' stroke-dasharray="'+p.dash+'"':'')+'/>'+
       '<line class="in" '+ln+' stroke="'+p.bg+'" stroke-width="42"/><line class="hit" '+ln+' stroke-width="'+hw+'"/></g>';
   })});
   /* 圍苓：四周粗框（外框深灰，裡面的顏色照狀態），名稱標籤點了＝整邊 */
   WSIDES.forEach(function(sd){sd.segs.forEach(function(g){
-    var k=K(g.id),p=segStyle(k,d),dim=own&&resp(k).indexOf(own)<0?' opacity=".2"':'',W2=45,h=sd.o==='h';
+    var k=K(g.id),p=segStyle(k,d),dim=dk(k)?' opacity=".2"':'',W2=45,h=sd.o==='h';
     var ln='x1="'+(h?g.x1+W2:g.x1)+'" y1="'+(h?g.y1:g.y1+W2)+'" x2="'+(h?g.x2-W2:g.x2)+'" y2="'+(h?g.y2:g.y2-W2)+'"',bd=p.bd==='#ffffff'||p.bd==='#a87b4f'?'#475467':p.bd;
     o+='<g class="sg" data-a="seg" data-v="'+k+'"'+dim+'><title>'+E(fullName(k)+'（'+g.pos+'） '+stTxt(p.s)+(p.ins==='done'?'・已抽查':''))+'</title>'+(sel===k?'<line '+ln+' stroke="#d92d20" stroke-width="230" stroke-linecap="round" opacity=".5"/>':'')+
       '<line '+ln+' stroke="'+bd+'" stroke-width="130"'+(p.dash?' stroke-dasharray="'+p.dash+'"':'')+'/><line class="in" '+ln+' stroke="'+p.bg+'" stroke-width="80"/><line class="hit" '+ln+' stroke-width="'+hw+'"/></g>';
@@ -449,6 +450,8 @@ function mapSvg(d,big){
   o+='<g pointer-events="none" font-size="170" font-weight="700" fill="#6d28d9" text-anchor="middle">';
   KTP.forEach(function(q){o+='<rect x="'+(q.lab[0]-400)+'" y="'+(q.lab[1]-115)+'" width="800" height="230" rx="115" fill="#fff" stroke="#7c3aed" stroke-width="18" opacity=".92"/><text x="'+q.lab[0]+'" y="'+(q.lab[1]+60)+'">'+q.nm+'</text>'});
   o+='</g>';
+  /* 施工順序：選的那一天標號碼（同一根同一號，跟右邊清單一樣） */
+  if(UI.dayF){var gp={};Object.keys(DO).forEach(function(k){if(kL(k)===UI.layer&&SEG[kS(k)])(gp[DO[k]]=gp[DO[k]]||[]).push(SEG[kS(k)])});o+='<g pointer-events="none" font-size="170" font-weight="700" text-anchor="middle">';Object.keys(gp).forEach(function(n){var L=gp[n].sort(function(a,b){return a.k-b.k}),g=L[(L.length-1)>>1],cx=(g.x1+g.x2)/2,cy=(g.y1+g.y2)/2;o+='<circle data-dn="'+n+'" cx="'+cx+'" cy="'+cy+'" r="150" fill="#d92d20" stroke="#fff" stroke-width="30"/><text x="'+cx+'" y="'+(cy+60)+'" fill="#fff">'+n+'</text>'});o+='</g>'}
   /* 支撐名稱（點了＝選整根） */
   o+='<g font-size="'+fs+'">';
   SUPS.forEach(function(s){var on=UI.supDlg===s.id?' on':'';
@@ -462,7 +465,7 @@ function vMap(){
   return'<div class="bar mapbar"><span class="note">累計至</span><button class="btn" data-a="dPrev" aria-label="前一個施工日">‹</button><select class="btn" data-a="dSel" style="font-weight:700">'+dateOpts(d)+'</select><button class="btn" data-a="dNext" aria-label="下一個施工日">›</button><button class="btn" data-a="dToday">今天</button>'+
   legend()+(mob?'':ownSel()+mineBar())+'<div class="mtl" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto"><button class="btn p" data-a="exp">匯出</button></div></div>'+
   '<div class="bar" style="margin-bottom:8px">'+lyrBtns()+(mob?'':'<span class="note">'+E(LY().spec)+'・施工圖 '+LY().dwg+'・點一段＝那一段；點支撐名稱＝整根；點四周粗框＝那一段圍苓；點「北側圍苓」等＝整邊</span>')+'</div>'+
-  '<div class="mwrap"><div class="mmain"><div class="mapbox"><div style="display:flex;justify-content:flex-end;gap:6px 26px;flex-wrap:wrap;padding:0 6px 6px" class="red"><span>今日('+md(d)+')完成數量：'+td.length+'</span>'+todayLine()+'<span style="color:#2563eb">施工中：'+curKeys().filter(function(k){return stAt(k,d)==='wip'}).length+'</span><span style="color:#0b5f66">累計完成：'+dn.length+'/'+NSEG+'</span><span style="color:#344054">圍苓完成：'+wKeys(UI.layer).filter(function(k){var s=stAt(k,d);return s==='done'||s==='today'}).length+'/'+NW+'</span></div>'+
+  dayBar()+'<div class="mwrap"><div class="mmain"><div class="mapbox"><div style="display:flex;justify-content:flex-end;gap:6px 26px;flex-wrap:wrap;padding:0 6px 6px" class="red"><span>今日('+md(d)+')完成數量：'+td.length+'</span>'+todayLine()+'<span style="color:#2563eb">施工中：'+curKeys().filter(function(k){return stAt(k,d)==='wip'}).length+'</span><span style="color:#0b5f66">累計完成：'+dn.length+'/'+NSEG+'</span><span style="color:#344054">圍苓完成：'+wKeys(UI.layer).filter(function(k){var s=stAt(k,d);return s==='done'||s==='today'}).length+'/'+NW+'</span></div>'+
   '<div class="map">'+mapSvg(d,!!UI.big)+'</div>'+(mob?'<button class="mzoom" data-a="mBig">'+(UI.big?'⤡ 縮回':'⤢ 放大')+'</button>':'')+'</div></div>'+sidePanel()+sideRail()+'</div>'+
   (mob?'<div class="note" style="margin:8px 0">圖可以左右滑動・點一段＝那一段；點支撐名稱＝整根；點四周粗框＝圍苓・找不到可用上方搜尋</div><div class="mmine">'+ownSel()+mineBar()+'</div><div class="mtoday">'+todayLine()+'</div>':'')+
   (rem?'<div class="card" style="margin-top:12px"><h2 style="margin:0 0 8px;font-size:15px">提醒</h2><div class="grid" style="gap:8px">'+rem+'</div></div>':'');
@@ -513,10 +516,15 @@ function rpList(){
     return'<button class="rpr" style="grid-template-columns:44px 1fr 74px" data-a="sup" data-v="'+s.id+'"><b class="mu">'+(s.dir==='v'?'直':'橫')+s.no+'</b><span><b>'+E(s.name)+'</b><br><span class="rpd">'+c.tot+' 段・完成 '+c.dn+(c.wp?'・施工中 '+c.wp:'')+'</span></span><span class="rps'+(c.dn===c.tot?' done':c.dn||c.wp?' wip':'')+'">'+(p.v100?'加壓 100%':p.v50?'加壓 50%':c.dn===c.tot?'待加壓':c.dn+'/'+c.tot)+'</span></button>'}).join('');
 }
 function segListTxt(ks){var by={},od=[];ks.forEach(function(k){var s=supOf(kS(k)),key=kL(k)+s.id;if(!by[key]){by[key]={n:kL(k),s:s,k:[]};od.push(key)}by[key].k.push(SEG[kS(k)].k)});return od.map(function(x){var b=by[x];return(b.n!==UI.layer?LY(b.n).nm+' ':'')+b.s.name+' 第'+b.k.join('、')+'段'})}
+/* 施工順序：點某一天＝圖上只亮那天排的段（v0.9）；號碼＝右邊清單第幾項 */
+function dayOrd(){var m={},gi={},n=0;if(UI.dayF)dayList(UI.dayF,0).forEach(function(k){var key=kL(k)+supOf(kS(k)).id;if(!gi[key])gi[key]=++n;m[k]=gi[key]});return m}
+function dayAttr(d){return' data-x="dayF" data-v="'+d+'" role="button" tabindex="0" title="點一下＝圖上只看這天排的段" style="cursor:pointer'+(UI.dayF===d?';outline:3px solid #d92d20;outline-offset:-1px;background:#fff5f4':'')+'"'}
+function dayBar(){if(!UI.dayF)return'';var n=Object.keys(dayOrd()).filter(function(k){return kL(k)===UI.layer}).length;return'<div id="dayBar" style="position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:4px 8px;border-radius:8px;background:#fff5f4;border:1.5px solid #d92d20;color:#b42318;font-weight:700;font-size:14px">只看 '+md(UI.dayF)+'（'+wd(UI.dayF)+'）排的 '+n+' 段・'+LY().nm+'・紅色號碼＝順序<button class="btn" data-x="dayF" data-v="'+UI.dayF+'" style="margin-left:auto;min-height:34px;padding:2px 12px">✕ 取消</button></div>'}
+function dayGo(){var m=document.querySelector('.mapbox'),c=document.querySelector('#map circle[data-dn]');if(!m)return;var bh=document.getElementById('dayBar').offsetHeight;window.scrollTo(0,m.getBoundingClientRect().top+window.scrollY-bh-8);if(c){var r=c.getBoundingClientRect(),q=m.getBoundingClientRect();m.scrollLeft+=r.left-q.left-q.width/2}}
 function rpOrder(){
   var s=mon(today()),t=today(),h='';
   [0,7].forEach(function(o){h+='<div class="rph">'+(o?'下週':'本週')+'施工順序</div>';[0,1,2,3,4,5].forEach(function(i){var d=addD(s,i+o),ps=dayList(d,0);
-    h+='<div class="rpday'+(d===t?' td':'')+'"><b>'+md(d)+'（'+wd(d)+'）'+(d===t?' 今天':'')+'</b><div class="rpc">'+crewTxt(d)+'</div>'+(ps.length?'<ol>'+segListTxt(ps).map(function(x){return'<li>'+E(x)+'</li>'}).join('')+'</ol>':'<div class="mu">尚無安排</div>')+'</div>'})});
+    h+='<div class="rpday'+(d===t?' td':'')+'"'+(ps.length?dayAttr(d):'')+'><b>'+md(d)+'（'+wd(d)+'）'+(d===t?' 今天':'')+'</b><div class="rpc">'+crewTxt(d)+'</div>'+(ps.length?'<ol>'+segListTxt(ps).map(function(x){return'<li>'+E(x)+'</li>'}).join('')+'</ol>':'<div class="mu">尚無安排</div>')+'</div>'})});
   return h;
 }
 function rpOwners(){
@@ -528,7 +536,7 @@ function rpMonth(){
   var b=new Date(),m0=new Date(b.getFullYear(),b.getMonth()+(UI.rm||0),1),y=m0.getFullYear(),m=m0.getMonth(),pre=y+'-'+pad(m+1)+'-',t=today(),ds={};
   Object.keys(CREW()).concat(Object.keys(D.pl).map(function(k){return D.pl[k]})).concat(allKeys().map(function(k){return R(k).date||''})).forEach(function(d){if(d&&d.slice(0,8)===pre)ds[d]=1});
   return'<div class="rph"><button class="btn" data-x="rm" data-v="-1">‹</button> '+y+' 年 '+(m+1)+' 月排班 <button class="btn" data-x="rm" data-v="1">›</button></div>'+Object.keys(ds).sort().map(function(d){var ps=dayList(d,0);
-    return'<div class="rpday'+(d===t?' td':'')+'"><b>'+md(d)+'（'+wd(d)+'）'+(d===t?' 今天':'')+'</b><div class="rpc">'+crewTxt(d)+'</div><div style="font-size:12.5px">'+(ps.length?E(segListTxt(ps).join(' → ')):'<span class="mu">未排段</span>')+'</div></div>'}).join('')||'<div class="mu">本月尚無排班資料</div>';
+    return'<div class="rpday'+(d===t?' td':'')+'"'+(ps.length?dayAttr(d):'')+'><b>'+md(d)+'（'+wd(d)+'）'+(d===t?' 今天':'')+'</b><div class="rpc">'+crewTxt(d)+'</div><div style="font-size:12.5px">'+(ps.length?E(segListTxt(ps).join(' → ')):'<span class="mu">未排段</span>')+'</div></div>'}).join('')||'<div class="mu">本月尚無排班資料</div>';
 }
 function rpPlan(){
   var b=new Date(),m0=new Date(b.getFullYear(),b.getMonth()+(UI.pm||0),1),y=m0.getFullYear(),m=m0.getMonth(),t=today(),cells='';
@@ -1309,7 +1317,7 @@ document.addEventListener('click',function(ev){
   if(a==='mask'){if(ev.target===el&&!F)closeDlg();return}
   switch(a){
     case'x':closeDlg();render();break;
-    case'tab':UI.tab=v;UI.sheet=null;render();if(MOB())window.scrollTo(0,0);break;
+    case'tab':UI.tab=v;UI.sheet=null;UI.dayF='';render();if(MOB())window.scrollTo(0,0);break;
     case'zo':UI.zoom=Math.max(.8,Math.round((UI.zoom-.1)*10)/10);ls('steel_zoom',UI.zoom);render();break;
     case'zi':UI.zoom=Math.min(1.5,Math.round((UI.zoom+.1)*10)/10);ls('steel_zoom',UI.zoom);render();break;
     case'who':WHO='';needWho(function(){});break;
@@ -1392,6 +1400,7 @@ document.addEventListener('click',function(ev){
   else if(x==='vw'){UI.vw=v==='0'?0:(UI.vw||0)+(+v);render()}
   else if(x==='planDay')withAdm(function(){planDlg(v)});
   else if(x==='ownCard'){UI.own=UI.own===v?'':v;render()}
+  else if(x==='dayF'){UI.dayF=UI.dayF===v?'':v;if(UI.dayF){var c={};dayList(v,0).forEach(function(k){c[kL(k)]=(c[kL(k)]||0)+1});var b=UI.layer;[1,2,3].forEach(function(n){if((c[n]||0)>(c[b]||0))b=n});UI.layer=b}render();if(UI.dayF)setTimeout(dayGo,60)}
   else if(x==='mine'){UI.mine=!UI.mine;render()}
   else if(x==='prevC')fillPrev(v,el.getAttribute('data-p'));
   else if(x==='ipPick'){var s0=UI.ipSel=UI.ipSel||[],j=s0.indexOf(v);if(j>=0)s0.splice(j,1);else s0.push(v);render()}
