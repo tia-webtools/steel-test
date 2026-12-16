@@ -154,6 +154,8 @@ var WSIDES=[],WSEG={},WIDS=[];
     WSIDES.push(s)});
 })();
 var NW=WIDS.length; /* 58 */
+/* 施工構台（只顯示，不能點）：照「施工構台平面圖」（B3-1）；橫條＝Y6～Y7下 支撐到 Y4 線（整個寬度）；直條＝X5～X6右 到 X8～X9 支撐之間，往南到牆，三層同位置 */
+var KTP=[{nm:'施工構台',pts:[[0,1930],[WX,1930],[WX,3510],[6190,3510],[6190,WY],[4240,WY],[4240,3510],[NX,3510],[NX,NY],[0,NY]],lab:[2700,2720]}];
 function WS(id){for(var i=0;i<WSIDES.length;i++)if(WSIDES[i].id===id)return WSIDES[i];return null}
 function isW(k){return String(k).replace(/^L\d:/,'').charAt(0)==='W'}
 var VB={x:-1000,y:-1050,w:12350,h:7650};

@@ -7,6 +7,7 @@
    測試版：資料存在瀏覽器（localStorage）。網頁不存照片（照片在「送審資料」頁放；這裡只勾「監造查驗項目」）。
    組員、休假、代理、填寫人名單的格式與中間樁相同（crew／sub／vac／crewNames／nm）。
    更新紀錄：
+   v0.7 · 2026/12/16  支撐圖和匯出圖加「施工構台」淡紫色斜線（照施工構台平面圖；只顯示，不能點；Word 位置圖不畫）。
    v0.6 · 2026/12/16  監造抽查加「等整層完成後抽查」選項（首頁提醒、預定查驗日期自己選）；送審申請單填依據、查驗說明改「B基地鋼支撐架設」、查驗地點加「-」。
    v0.5 · 2026/12/16  支撐圖、匯出圖加斜撐、角撐：斜撐跟著支撐靠牆那一段變色，角撐跟著旁邊的圍苓段變色（只顯示，不能點）。
    v0.4 · 2026/12/15  送審 Word 自主檢查照片「實際」欄：合格項目改寫實際狀況（例：已與中間樁固定），不再只寫「符合」。
@@ -24,7 +25,7 @@
                       照中間樁：「產生這根的送審資料 ↗」開送審資料頁（照片、Word 在那邊做）；拿掉直接出 Word。
                       管理頁：自主檢查照片項目、監造查驗項目（一行一項）；填寫視窗勾選監造查驗項目，查驗表列出勾了哪些項目。
    ========================================================================== */
-var VER='v0.6 · 2026/12/16';
+var VER='v0.7 · 2026/12/16';
 
 /* ---------- 支撐幾何（單位 cm；原點＝連續壁內側西北角，x 向東、y 向南）----------
    依施工圖 B2-1～B2-3 尺寸線：直向 17 根、橫向 9 根，三層位置相同。
@@ -73,6 +74,8 @@ var WSIDES=[],WSEG={},WIDS=[];
     WSIDES.push(s)});
 })();
 var NW=WIDS.length; /* 58 */
+/* 施工構台（只顯示，不能點）：照「施工構台平面圖」（B3-1）；橫條＝Y6～Y7下 支撐到 Y4 線（整個寬度）；直條＝X5～X6右 到 X8～X9 支撐之間，往南到牆，三層同位置 */
+var KTP=[{nm:'施工構台',pts:[[0,1930],[WX,1930],[WX,3510],[6190,3510],[6190,WY],[4240,WY],[4240,3510],[NX,3510],[NX,NY],[0,NY]],lab:[2700,2720]}];
 function WS(id){for(var i=0;i<WSIDES.length;i++)if(WSIDES[i].id===id)return WSIDES[i];return null}
 function isW(k){return String(k).replace(/^L\d:/,'').charAt(0)==='W'}
 /* ---------- 斜撐、角撐（只顯示，不能點）：斜撐跟著支撐靠牆那一段變色；角撐跟著旁邊的圍苓段變色 ----------
@@ -350,7 +353,7 @@ function mHead(dn){
   var tools=UI.tools?'<div class="tools"><div class="row st" style="gap:18px">'+hStats(dn,t)+'</div><div class="row">'+zoomBox()+'<button class="hb" data-a="who">填寫人：'+E(WHO||'（未設定）')+'</button></div><div class="row"><button class="hb g" data-a="seg2">複製鋼支撐段落</button>'+totBtn()+'<button class="btn p" data-a="exp">匯出進度圖</button></div></div>':'';
   return'<div class="mh"><div class="mt"><span class="bd">B基地</span><span class="tt">鋼支撐 施工紀錄</span><button class="tl'+(UI.tools?' on':'')+'" data-a="mTools">'+(UI.tools?'收起 ▴':'工具 ⋯')+'</button></div>'+tools+
     (UI.tab==='map'?'<form class="msr" id="mSr"><input id="mQ" enterkeyhint="go" placeholder="🔍 支撐名稱，例：X3～X4、Y2" autocomplete="off"><div class="cnt">已完成<b>'+dn.length+'</b>/'+NSEG+'</div></form>'+
-    '<div class="mlg"><span><i style="background:#fff;border:2px solid #6b4a2b"></i>未施工</span><span><i style="background:#cfe2ff;border:2px solid #2563eb"></i>施工中</span><span><i style="background:#0f7c86"></i>完成</span><span><i style="background:#d92d20"></i>今日</span><span><i style="background:#fff;border:2.5px solid #475467;border-radius:2px"></i>圍苓</span><button data-a="mLg">圖例▾</button></div>':'')+'</div>';
+    '<div class="mlg"><span><i style="background:#fff;border:2px solid #6b4a2b"></i>未施工</span><span><i style="background:#cfe2ff;border:2px solid #2563eb"></i>施工中</span><span><i style="background:#0f7c86"></i>完成</span><span><i style="background:#d92d20"></i>今日</span><span><i style="background:#fff;border:2.5px solid #475467;border-radius:2px"></i>圍苓</span><span><i style="background:repeating-linear-gradient(45deg,#c4b5fd 0 3px,#f5f3ff 3px 7px);border:1.5px dashed #7c3aed"></i>構台</span><button data-a="mLg">圖例▾</button></div>':'')+'</div>';
 }
 var ICON={map:'<path d="M3 7l6-3l6 3l6-3v13l-6 3l-6-3l-6 3z"/><path d="M9 4v13M15 7v13"/>',rec:'<path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M11 3h2a2 2 0 0 1 0 4h-2a2 2 0 0 1 0 -4z"/><path d="M9 12h.01M13 12h2M9 16h.01M13 16h2"/>',insp:'<path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/><path d="M7 10l2 2l4 -4"/>',stat:'<path d="M3 12m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M15 8a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M9 4a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/>',more:'<path d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>'};
 function mNav(){
@@ -388,7 +391,7 @@ function dateOpts(sel){
   return Object.keys(set).sort().reverse().map(function(d){return'<option value="'+d+'"'+(d===sel?' selected':'')+'>'+roc(d)+'（'+wd(d)+'）'+(d===t?' 今天':'')+'</option>'}).join('');
 }
 function legend(){return'<div class="lg"><span><i style="background:#0f7c86"></i>完成</span><span><i style="background:#e3a21a;border:2px solid #1b2a3a"></i>完成（含抽查驗）</span><span><i style="background:#d92d20"></i>今日完成</span>'+
-  '<span class="mu"><i style="background:#fff;border:1.5px solid #a87b4f"></i>未施工</span><span class="mu"><i style="background:#cfe2ff;border:3px solid #2563eb"></i>施工中</span><span class="mu"><i style="border:2px dashed #0f7c86"></i>本週預排</span><span class="mu"><i style="border:3.5px solid #8b3fc6"></i>監造預定抽查</span><span><i style="width:30px;height:10px;border-radius:2px;background:#fff;border:3px solid #475467"></i>圍苓（四周粗框）</span></div>'}
+  '<span class="mu"><i style="background:#fff;border:1.5px solid #a87b4f"></i>未施工</span><span class="mu"><i style="background:#cfe2ff;border:3px solid #2563eb"></i>施工中</span><span class="mu"><i style="border:2px dashed #0f7c86"></i>本週預排</span><span class="mu"><i style="border:3.5px solid #8b3fc6"></i>監造預定抽查</span><span><i style="width:30px;height:10px;border-radius:2px;background:#fff;border:3px solid #475467"></i>圍苓（四周粗框）</span><span><i style="width:26px;height:14px;background:repeating-linear-gradient(45deg,#c4b5fd 0 3px,#f5f3ff 3px 7px);border:1.5px dashed #7c3aed"></i>施工構台</span></div>'}
 function lyrBtns(){return'<span class="lyr" role="group" aria-label="切換層">'+[1,2,3].map(function(n){var L=LY(n);return'<button data-a="lyr" data-v="'+n+'" class="'+(UI.layer===n?'on':'')+'">'+(MOB()?L.nm+'・'+PRE(n)+'T':L.nm+'<small>'+L.gl+'・預壓 '+PRE(n)+'T</small>')+'</button>'}).join('')+'</span>'}
 function ownSel(){var o=UI.own||'';return'<select class="btn" data-x="ownSel" aria-label="負責人篩選" style="font-weight:700"><option value="">全部負責人</option>'+crewNames().map(function(n){return'<option'+(o===n?' selected':'')+'>'+E(n)+'</option>'}).join('')+'</select>'}
 function mineBar(){
@@ -405,6 +408,10 @@ function mapSvg(d,big){
   var mob=MOB(),hw=mob?280:170,own=curOwn(),sel=UI.sheet||'',fs=mob?(big?150:210):150;
   var o='<svg class="smap" id="map" viewBox="'+VB.x+' '+VB.y+' '+VB.w+' '+VB.h+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+LY().nm+'水平支撐平面圖">';
   var BB=BGF['L'+UI.layer];o+='<image href="'+BGU(UI.layer)+'" x="'+BB.x0+'" y="'+BB.y0+'" width="'+BB.w+'" height="'+BB.h+'" opacity=".42" preserveAspectRatio="none"/>';
+  /* 施工構台：淡紫色斜線＋虛線外框（只顯示，不能點） */
+  o+='<defs><pattern id="ktp" patternUnits="userSpaceOnUse" width="160" height="160" patternTransform="rotate(45)"><rect width="160" height="160" fill="rgba(124,58,237,.07)"/><line x1="0" y1="0" x2="0" y2="160" stroke="#7c3aed" stroke-width="22" opacity=".45"/></pattern></defs><g pointer-events="none">';
+  KTP.forEach(function(q){o+='<path d="M'+q.pts.map(function(p){return p.join(' ')}).join('L')+'Z" fill="url(#ktp)" stroke="#7c3aed" stroke-width="30" stroke-dasharray="120 70"/>'});
+  o+='</g>';
   /* 結構軸線 */
   o+='<g stroke="#d92d20" stroke-width="10" stroke-dasharray="90 60" opacity=".45">';
   AXX.forEach(function(x){o+='<line x1="'+x+'" y1="-300" x2="'+x+'" y2="6250"/>'});
@@ -437,6 +444,9 @@ function mapSvg(d,big){
   })});
   WSIDES.forEach(function(sd){var t=sd.name+'圍苓',w=t.length*150+120;
     o+='<g data-a="wside" data-v="'+sd.id+'" style="cursor:pointer"><title>點這裡＝整邊'+t+'</title><rect x="'+(sd.lab[0]-w/2)+'" y="'+(sd.lab[1]-120)+'" width="'+w+'" height="240" rx="120" fill="#fff" stroke="#475467" stroke-width="22"/><text x="'+sd.lab[0]+'" y="'+(sd.lab[1]+55)+'" font-size="150" font-weight="700" fill="#344054" text-anchor="middle">'+t+'</text></g>'});
+  o+='<g pointer-events="none" font-size="170" font-weight="700" fill="#6d28d9" text-anchor="middle">';
+  KTP.forEach(function(q){o+='<rect x="'+(q.lab[0]-400)+'" y="'+(q.lab[1]-115)+'" width="800" height="230" rx="115" fill="#fff" stroke="#7c3aed" stroke-width="18" opacity=".92"/><text x="'+q.lab[0]+'" y="'+(q.lab[1]+60)+'">'+q.nm+'</text>'});
+  o+='</g>';
   /* 支撐名稱（點了＝選整根） */
   o+='<g font-size="'+fs+'">';
   SUPS.forEach(function(s){var on=UI.supDlg===s.id?' on':'';
@@ -750,6 +760,12 @@ function drawExp(d,n){
     var tlist=function(ks){var by={},od=[];ks.forEach(function(k){var sp=supOf(kS(k));if(!by[sp.id]){by[sp.id]={s:sp,k:[]};od.push(sp.id)}by[sp.id].k.push(SEG[kS(k)].k+(inspAt(k,d)==='done'?'（抽查）':''))});return od.map(function(q){return by[q].s.name+' 第'+by[q].k.join('、')+'段'})};var tt='今日的段：'+(td.length?tlist(td.sort(function(a,b){return kOrd(a)-kOrd(b)})).join('；'):'無'),tf=28*v;x.font='bold '+Math.round(tf)+'px '+FN;var tw=x.measureText(tt).width,mw=W-44*v;if(tw>mw){tf=tf*mw/tw;x.font='bold '+Math.floor(tf)+'px '+FN}x.fillStyle=RED;x.fillText(tt,22*v,186*v);
     /* 底圖（淡化） */
     if(im){x.globalAlpha=.55;x.drawImage(im,X(B.x0),Y(B.y0),B.w*s,B.h*s);x.globalAlpha=1}
+    /* 施工構台：淡紫色斜線＋虛線外框 */
+    KTP.forEach(function(q){var pth=function(){x.beginPath();q.pts.forEach(function(p,i){x[i?'lineTo':'moveTo'](X(p[0]),Y(p[1]))});x.closePath()};
+      x.save();pth();x.fillStyle='rgba(124,58,237,.07)';x.fill();x.clip();x.strokeStyle='rgba(124,58,237,.45)';x.lineWidth=22*s;
+      var xs=q.pts.map(function(p){return X(p[0])}),ys=q.pts.map(function(p){return Y(p[1])}),a0=Math.min.apply(0,xs),a1=Math.max.apply(0,xs),b0=Math.min.apply(0,ys),b1=Math.max.apply(0,ys),st=226*s;
+      for(var t=a0-(b1-b0);t<a1;t+=st){x.beginPath();x.moveTo(t,b1);x.lineTo(t+(b1-b0),b0);x.stroke()}
+      x.restore();pth();x.setLineDash([120*s,70*s]);x.strokeStyle='#7c3aed';x.lineWidth=30*s;x.stroke();x.setLineDash([])});
     /* 軸線編號 */
     x.font='bold '+Math.round(120*s)+'px '+FN;x.textAlign='center';x.textBaseline='middle';
     var bub=function(px,py,t){x.beginPath();x.arc(px,py,135*s,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.lineWidth=14*s;x.strokeStyle=RED;x.stroke();x.fillStyle='#b42318';x.fillText(t,px,py)};
@@ -776,6 +792,9 @@ function drawExp(d,n){
     SUPS.forEach(function(sp){var t=sp.name.replace(' ','');
       if(sp.dir==='v'){x.save();x.translate(X(sp.x),Y(-140));x.rotate(-Math.PI/2);x.textAlign='left';x.strokeText(t,0,0);x.fillText(t,0,0);x.restore()}
       else{var yy=sp.y+(sp.y>NY&&sp.y-NY<200?120:0),px=X((sp.y>NY?NX-220:0)-120),tw2=x.measureText(t).width;if(px-tw2<10*s+8)px=tw2+10*s+8;x.textAlign='right';x.strokeText(t,px,Y(yy));x.fillText(t,px,Y(yy))}});
+    /* 構台名稱 */
+    x.font='bold '+Math.round(170*s)+'px '+FN;x.textAlign='center';x.textBaseline='middle';
+    KTP.forEach(function(q){var cx=X(q.lab[0]),cy=Y(q.lab[1]);x.fillStyle='rgba(255,255,255,.92)';rr(cx-400*s,cy-115*s,800*s,230*s,115*s);x.fill();x.lineWidth=18*s;x.strokeStyle='#7c3aed';x.stroke();x.fillStyle='#6d28d9';x.fillText(q.nm,cx,cy+8*s)});
     x.textAlign='left';
     return c;
   });
