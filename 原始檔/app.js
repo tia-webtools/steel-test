@@ -7,6 +7,7 @@
    測試版：資料存在瀏覽器（localStorage）。網頁不存照片（照片在「送審資料」頁放；這裡只勾「監造查驗項目」）。
    組員、休假、代理、填寫人名單的格式與中間樁相同（crew／sub／vac／crewNames／nm）。
    更新紀錄：
+   v0.5 · 2026/12/16  支撐圖、匯出圖加斜撐、角撐：斜撐跟著支撐靠牆那一段變色，角撐跟著旁邊的圍苓段變色（只顯示，不能點）。
    v0.4 · 2026/12/15  送審 Word 自主檢查照片「實際」欄：合格項目改寫實際狀況（例：已與中間樁固定），不再只寫「符合」。
    v0.3 · 2026/12/14  圍苓也有「產生這段的送審資料 ↗」：申請單、位置圖、自主檢查表（表 6-8.5）、自主檢查照片、查驗照片。
                       支撐的照片項目預設拿掉「圍苓安裝」「圍苓背填」（移到圍苓）。
@@ -22,7 +23,7 @@
                       照中間樁：「產生這根的送審資料 ↗」開送審資料頁（照片、Word 在那邊做）；拿掉直接出 Word。
                       管理頁：自主檢查照片項目、監造查驗項目（一行一項）；填寫視窗勾選監造查驗項目，查驗表列出勾了哪些項目。
    ========================================================================== */
-var VER='v0.4 · 2026/12/15';
+var VER='v0.5 · 2026/12/16';
 
 /* ---------- 支撐幾何（單位 cm；原點＝連續壁內側西北角，x 向東、y 向南）----------
    依施工圖 B2-1～B2-3 尺寸線：直向 17 根、橫向 9 根，三層位置相同。
@@ -73,6 +74,29 @@ var WSIDES=[],WSEG={},WIDS=[];
 var NW=WIDS.length; /* 58 */
 function WS(id){for(var i=0;i<WSIDES.length;i++)if(WSIDES[i].id===id)return WSIDES[i];return null}
 function isW(k){return String(k).replace(/^L\d:/,'').charAt(0)==='W'}
+/* ---------- 斜撐、角撐（只顯示，不能點）：斜撐跟著支撐靠牆那一段變色；角撐跟著旁邊的圍苓段變色 ----------
+   每個元素：{k:跟著變色的段, a:[x1,y1,x2,y2]}（cm）。只在支撐圖、匯出圖顯示。 */
+var BRACES=(function(){
+  var out=[],O=72,C2=300;
+  var ins=function(x,y){return x>0&&x<WX&&y>0&&y<WY&&!(x<NX&&y>NY)};
+  var side=function(o,pos,v){for(var i=0;i<WSIDES.length;i++){var w=WSIDES[i],g0=w.segs[0],g1=w.segs[w.segs.length-1];
+    if(w.o!==o)continue;if(o==='h'&&g0.y1===pos&&v>g0.x1&&v<g1.x2)return[g0.x1,g1.x2];if(o==='v'&&g0.x1===pos&&v>g0.y1&&v<g1.y2)return[g0.y1,g1.y2]}return null};
+  var ends=[];
+  SUPS.forEach(function(s){var a=s.segs[0],b=s.segs[s.segs.length-1];
+    if(s.dir==='v'){ends.push({o:'h',w:a.y1,v:s.x,d:1,k:a.id});ends.push({o:'h',w:b.y2,v:s.x,d:-1,k:b.id})}
+    else{ends.push({o:'v',w:a.x1,v:s.y,d:1,k:a.id});ends.push({o:'v',w:b.x2,v:s.y,d:-1,k:b.id})}});
+  ends.forEach(function(e){var gap=1e9,sd=side(e.o,e.w,e.v);
+    ends.forEach(function(f){if(f!==e&&f.o===e.o&&f.w===e.w)gap=Math.min(gap,Math.abs(f.v-e.v))});
+    if(sd)gap=Math.min(gap,2*(e.v-sd[0]-80),2*(sd[1]-e.v-80));
+    var E=Math.max(60,Math.min(200,gap/2-15)),Dd=E+30;
+    [-1,1].forEach(function(t){out.push({k:e.k,a:e.o==='h'?[e.v+t*E,e.w+e.d*O,e.v,e.w+e.d*Dd]:[e.w+e.d*O,e.v+t*E,e.w+e.d*Dd,e.v]})})});
+  WSIDES.forEach(function(w){if(w.o!=='h')return;var y=w.segs[0].y1;
+    [[w.segs[0],w.segs[0].x1,1],[w.segs[w.segs.length-1],w.segs[w.segs.length-1].x2,-1]].forEach(function(c){var g=c[0],cx=c[1],sx=c[2],dy=ins(cx+sx*50,y+50)?1:-1;
+      if(ins(cx-sx*50,y+dy*50))return; /* 凹角（例：B基地缺角內側）不加 */
+      out.push({k:g.id,a:[cx+sx*O,y+dy*C2,cx+sx*C2,y+dy*O]})})});
+  return out;
+})();
+function brStyle(p){var dn=p.s==='done'||p.s==='today'||p.s==='wip';return{bd:dn?'#1b2a3a':'#a87b4f',bg:p.bg}}
 
 var D=null,UI={tab:'map',asOf:'',rec:'simple',filt:'all',swk:0,adm:'',role:'',zoom:1,layer:1};
 var F=null;
@@ -387,6 +411,11 @@ function mapSvg(d,big){
   o+='</g><g font-size="120" font-weight="700" fill="#b42318" text-anchor="middle" dominant-baseline="central">';
   AXX.forEach(function(x,i){o+='<circle cx="'+x+'" cy="6420" r="135" fill="#fff" stroke="#d92d20" stroke-width="14"/><text x="'+x+'" y="6425">X'+(i+1)+'</text>'});
   Object.keys(AXY).forEach(function(n){o+='<circle cx="11180" cy="'+AXY[n]+'" r="135" fill="#fff" stroke="#d92d20" stroke-width="14"/><text x="11180" y="'+(AXY[n]+5)+'">Y'+n+'</text>'});
+  o+='</g>';
+  /* 斜撐、角撐（跟著支撐／圍苓變色，不能點） */
+  o+='<g pointer-events="none">';
+  BRACES.forEach(function(b){var k=K(b.k),p=segStyle(k,d),c=brStyle(p),dim=own&&resp(k).indexOf(own)<0?' opacity=".2"':'',ln='x1="'+b.a[0]+'" y1="'+b.a[1]+'" x2="'+b.a[2]+'" y2="'+b.a[3]+'" stroke-linecap="round"';
+    o+='<g'+dim+'><line '+ln+' stroke="'+c.bd+'" stroke-width="52"/><line '+ln+' stroke="'+c.bg+'" stroke-width="30"/></g>'});
   o+='</g>';
   /* 段 */
   var G=60;
@@ -722,6 +751,8 @@ function drawExp(d,n){
     x.font='bold '+Math.round(120*s)+'px '+FN;x.textAlign='center';x.textBaseline='middle';
     var bub=function(px,py,t){x.beginPath();x.arc(px,py,135*s,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.lineWidth=14*s;x.strokeStyle=RED;x.stroke();x.fillStyle='#b42318';x.fillText(t,px,py)};
     AXX.forEach(function(a,i){bub(X(a),Y(6420),'X'+(i+1))});Object.keys(AXY).forEach(function(k2){bub(X(11180),Y(AXY[k2]),'Y'+k2)});
+    /* 斜撐、角撐 */
+    x.lineCap='round';BRACES.forEach(function(b){var c=brStyle(segStyle(K(b.k,n),d)),L=function(col,w){x.beginPath();x.moveTo(X(b.a[0]),Y(b.a[1]));x.lineTo(X(b.a[2]),Y(b.a[3]));x.strokeStyle=col;x.lineWidth=w*s;x.stroke()};L(c.bd,52);L(c.bg,30)});x.lineCap='butt';
     /* 段 */
     var G=60;
     SUPS.forEach(function(sp){sp.segs.forEach(function(g){var k=K(g.id,n),p=segStyle(k,d),done=p.s==='done'||p.s==='today';
