@@ -11,7 +11,7 @@
  * 　　　　　v3.0 · 2026/12/09（下午）兩種管理密碼：品管後台（ADMIN_PASSWORD，全部）＋組長（指令碼屬性 LEADER_B_PASSWORD、LEADER_C_PASSWORD：排組員、代理、施工安排、單支樁負責人、改已完工樁的已填資料；管理頁仍只限品管）；歷程記「（B組組長）」等身分；verify 多回傳 role。
  * 　　　　　v3.1 · 2026/12/13 監造查驗項目：填寫視窗改成勾監造這次查驗了哪些項目（勾預定抽查就出現；勾任一項自動變「已抽查」，查驗日期空的話填施工日期；沒勾顯示紅字）、勾選時畫面不跳回最上面、「查驗與取樣」分頁顯示「已查驗 n 項」；送審資料的查驗照片只放有勾的項目（照管理頁順序）；欄位名稱「照片已存」改「監造查驗項目」（寫進雲端硬碟兩個 HTML 檔＋本檔＋tour.html）
  * 　　　　　v3.2 · 2026/12/17 自動更新修正：網頁開著過了半夜，「累計至」原本是今天的會自動換成新的今天；關掉視窗時若超過 5 分鐘沒更新就馬上補更新（寫進雲端硬碟「中間樁網頁.html」＋本檔版本號）
- * 　　　　　v3.3 · 2026/12/17 送審資料：「4 匯出」加「預覽 Word」（照鋼支撐做法；預覽工具 docx-preview、JSZip 放在本專案 lib_docxpreview.html、lib_jszip.html，按預覽時用 papi 的 lib 動作傳給網頁）；查驗照片的項目如果和自主檢查同名（例：新增的「漿液配比」），說明欄照自主檢查的寫法，不再顯示「（說明待補）」（寫進本專案「中間樁送審資料」＋本檔版本號）
+ * 　　　　　v3.3 · 2026/12/17 送審資料：「4 匯出」加「預覽 Word」（照鋼支撐做法；預覽工具 docx-preview、JSZip 放在本專案 lib_docxpreview.html、lib_jszip.html〈外面包 <script> 標籤，Apps Script 才肯讀；後端讀出後拿掉標籤〉，按預覽時用 papi 的 lib 動作傳給網頁）；查驗照片的項目如果和自主檢查同名（例：新增的「漿液配比」），說明欄照自主檢查的寫法，不再顯示「（說明待補）」（寫進本專案「中間樁送審資料」＋本檔版本號）
  *           兩個網頁檔搬進本專案（「中間樁網頁」「中間樁送審資料」兩個 HTML 檔），網頁改先讀本專案的檔案，讀不到才讀雲端硬碟的舊檔（雲端硬碟兩個 HTML 檔留著當備份，改它們不會影響網頁）
  * 放法：在「多功能連續壁網頁」專案的「中間樁」檔，全部選取後換成本檔內容。
  * 資料：獨立試算表「B基地中間樁資料庫」（第一次執行 setupPile() 自動建立）；連續壁的試算表完全不動。
@@ -727,7 +727,7 @@ function papi(s) {
     if (a === 'bg') return JSON.stringify({ ok: 1, bg: pbgget_() });
     /* 只讀、或不動資料庫的動作（不用排隊） */
     /* 預覽 Word 用的工具（只讀，名稱白名單） */
-    if (a === 'lib') { const f = { jszip: 'lib_jszip', docxpreview: 'lib_docxpreview' }[p.n]; if (!f) throw Error('沒有這個工具'); return JSON.stringify({ ok: 1, r: { js: HtmlService.createHtmlOutputFromFile(f).getContent() } }) }
+    if (a === 'lib') { const f = { jszip: 'lib_jszip', docxpreview: 'lib_docxpreview' }[p.n]; if (!f) throw Error('沒有這個工具'); const js = HtmlService.createHtmlOutputFromFile(f).getContent().replace(/^\s*<script>\s*/, '').replace(/\s*<\/script>\s*$/, ''); return JSON.stringify({ ok: 1, r: { js: js } }) }
     const ro = { map: pmap_, exget: pexget_, c1info: pc1info_, trstart: ptrStart_, trput: ptrPut_, trinfo: ptrInfo_, trget: ptrGet_, trdone: ptrDone_ }[a];
     if (ro) return JSON.stringify({ ok: 1, r: ro(p) });
     const fn = { save: psave_, plan: pplan_, cfg: pcfg_, co: pco_, bgput: pbgput_, clear: pclear_, clear1: pclear1_, insp: pinsp_, docno: pdocno_, exput: pexput_, exset: pexset_, rep: prep2_, crew: pcrew_, ovr: povr_ }[a];
