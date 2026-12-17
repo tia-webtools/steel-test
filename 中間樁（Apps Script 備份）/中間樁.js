@@ -16,7 +16,7 @@
  * 放法：在「多功能連續壁網頁」專案的「中間樁」檔，全部選取後換成本檔內容。
  * 資料：獨立試算表「B基地中間樁資料庫」（第一次執行 setupPile() 自動建立）；連續壁的試算表完全不動。
  * 網頁：本專案的 HTML 檔「中間樁網頁」「中間樁送審資料」（2026/12/17 起；改網頁就改這兩個檔，再部署新版本）。
- *       讀不到時才改讀雲端硬碟檔案「中間樁網頁.html」「中間樁送審資料.html」（舊做法，留著當備份）。
+ *       讀不到時才改讀雲端硬碟檔案「中間樁網頁.html」「中間樁送審資料.html」（舊做法，留著當備份；部署後用 papi 的 sync 動作同步，見 psync_）。
  * 回報表：「B基地中間樁回報表」由程式自動建立（給主管看）；要整份重建時，在編輯器執行 prebuildReport()。
  * 共用「程式碼.gs」裡的：adm_（管理密碼）、html_（連續壁網頁）、TGT（混凝土取樣次數表設定）。 */
 
@@ -541,6 +541,17 @@ function ptrInfo_(p) {
 function ptrGet_(p) { const f = ptrFiles_(String(p.code || ''))[+p.i]; if (!f) throw Error('轉移碼已失效'); return { b64: Utilities.base64Encode(f.getBlob().getBytes()) } }
 function ptrDone_(p) { ptrFiles_(String(p.code || '')).forEach(f => f.setTrashed(true)); return {} }
 
+/** 同步備份（12/17）：把本專案的兩個網頁檔，複製到雲端硬碟的「中間樁網頁.html」「中間樁送審資料.html」當備份。
+ *  內容固定、檔案固定，不動資料庫；一樣就不寫；1 分鐘內只能做一次。註：Apps Script 讀專案檔會刪掉註解，所以備份沒有說明文字（完整版在 GitHub） */
+function psync_() {
+  const C = CacheService.getScriptCache(); if (C.get('psync')) throw Error('剛同步過，請 1 分鐘後再試'); C.put('psync', '1', 60);
+  return [['中間樁網頁', pfindHtml_()], ['中間樁送審資料', pfindFile_(P_DOC_NAME)]].map(([nm, f]) => {
+    if (!f) return { name: nm, ok: 0, msg: '雲端硬碟找不到這個檔案' };
+    const h = HtmlService.createHtmlOutputFromFile(nm).getContent();
+    if (f.getBlob().getDataAsString('UTF-8') === h) return { name: f.getName(), ok: 1, msg: '已經一樣，沒有改' };
+    f.setContent(h); return { name: f.getName(), ok: 1, msg: '已更新', size: h.length };
+  });
+}
 /* ---------- 網頁 ---------- */
 function pfindFile_(name) { const it = DriveApp.getFilesByName(name); let f = null; while (it.hasNext()) { const x = it.next(); if (!x.isTrashed() && (!f || x.getLastUpdated() > f.getLastUpdated())) f = x } return f }
 function pdocHtml_() {
@@ -735,7 +746,7 @@ function papi(s) {
     /* 只讀、或不動資料庫的動作（不用排隊） */
     /* 預覽 Word 用的工具（只讀，名稱白名單） */
     if (a === 'lib') { const f = { jszip: 'lib_jszip', docxpreview: 'lib_docxpreview' }[p.n]; if (!f) throw Error('沒有這個工具'); const js = HtmlService.createHtmlOutputFromFile(f).getContent().replace(/^\s*<script>\s*/, '').replace(/\s*<\/script>\s*$/, ''); return JSON.stringify({ ok: 1, r: { js: js } }) }
-    const ro = { map: pmap_, exget: pexget_, c1info: pc1info_, trstart: ptrStart_, trput: ptrPut_, trinfo: ptrInfo_, trget: ptrGet_, trdone: ptrDone_ }[a];
+    const ro = { map: pmap_, exget: pexget_, c1info: pc1info_, trstart: ptrStart_, trput: ptrPut_, trinfo: ptrInfo_, trget: ptrGet_, trdone: ptrDone_, sync: psync_ }[a];
     if (ro) return JSON.stringify({ ok: 1, r: ro(p) });
     const fn = { save: psave_, plan: pplan_, cfg: pcfg_, co: pco_, bgput: pbgput_, clear: pclear_, clear1: pclear1_, insp: pinsp_, docno: pdocno_, exput: pexput_, exset: pexset_, rep: prep2_, crew: pcrew_, ovr: povr_ }[a];
     if (!fn) throw Error('未知的動作');
