@@ -300,7 +300,7 @@ function vExp(){var h='';if(S.cur){var pk=S.cur,iss=exportIssues(pk),n4=PHS().le
     '<div class="tw"><table class="tbl plan"><thead><tr><th>支撐／檔名</th>'+DOCS.map(function(d,i){return'<th title="'+DOCN[i]+'">'+d+'</th>'}).join('')+'<th>合計</th></tr></thead><tbody><tr><td class="nw"><b>'+esc(supTxt(pk))+'</b></td><td>1</td><td>1</td><td>1</td><td class="'+(nDone(p,0,PHS())===n4?'':'red')+'">'+n4+'</td><td class="'+(n5&&nDone(p,1,insItems(pk))<n5?'red':'')+'">'+n5+'</td><td><b>'+(3+n4+n5)+'</b></td></tr></tbody></table></div>'+
     '<p class="hint">順序：① 申請單 → ② 支撐位置圖 → ③ 自主檢查表 → ④ 自主檢查照片（'+n4+' 頁）→ ⑤ 查驗照片（這段有抽查且有勾監造查驗項目才有，'+n5+' 頁）。</p>'+
     '<div class="'+(iss.length?'issues':'ok')+'">'+(iss.length?'<b>還有 '+iss.length+' 個缺漏（仍可匯出，缺的地方會留空）：</b><ul>'+iss.map(function(t){return'<li>'+esc(t)+'</li>'}).join('')+'</ul>':'✔ 沒有缺漏')+'</div>'+
-    '<div class="row"><button class="btn pri big" data-act="doExport">產生 Word</button></div>'+
+    '<div class="row"><button class="btn big" data-act="preview">👁 預覽 Word</button><button class="btn pri big" data-act="doExport">產生 Word</button></div>'+
     '<p class="hint">產生後按「下載」存到這台裝置。文件編號會在產生 Word 時寫回鋼支撐資料。</p></div>'}
   else h+=noSup();
   h+='<div class="card"><h3>匯出紀錄（這台裝置）</h3>'+(HIST.length?'<table class="tbl"><tbody>'+HIST.map(function(x){return'<tr><td>'+esc(x.name)+'<br><span class="hint">'+esc(x.time)+'｜'+fmtSize(x.size||0)+(x.pages?'｜'+x.pages+' 頁':'')+'</span></td><td class="nw">'+
@@ -392,6 +392,21 @@ async function doExport(){if(exporting||!S.cur)return;var pk=S.cur,p=cp();export
     if(a===1)downloadBlob(blob,name)}
   catch(e){toast('匯出失敗：'+(e.message||e),'err')}
   finally{exporting=false;busyN=1;busy(false);render()}}
+/* Word 預覽（v0.11）：按了才從網站載入 lib/ 的兩個工具（docx-preview、JSZip），不寫回、不留紀錄 */
+var LIBDIR='../lib/';
+function loadJs(src){return new Promise(function(ok,ng){var sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=function(){ng(new Error('載不到預覽工具（請確認有網路）'))};document.head.appendChild(sc)})}
+async function preview(){if(exporting||!S.cur)return;var pk=S.cur;exporting=true;
+  try{busy('準備預覽…');if(!window.JSZip)await loadJs(LIBDIR+'jszip.min.js');if(!window.docx)await loadJs(LIBDIR+'docx-preview.min.js');
+    busy('產生預覽…');var out=await buildDoc(pk),w=document.createElement('div');w.id='pvw';
+    w.style.cssText='position:fixed;inset:0;z-index:900;background:#d1d5db;overflow:auto;-webkit-overflow-scrolling:touch';
+    w.innerHTML='<div style="position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:#0f4c55;color:#fff"><b style="font-size:16px">Word 預覽（'+out.pages+' 頁）</b><span style="font-size:12px;opacity:.85">樣子和 Word 可能有一點不同；這裡只是看看，沒有產生檔案</span><span style="flex:1"></span><button class="btn pri" id="pvGo">產生 Word</button><button class="btn" id="pvX">✕ 關閉</button></div><div id="pvBody"></div>';
+    document.body.appendChild(w);var bd=$('#pvBody');
+    await docx.renderAsync(out.blob,bd,null,{inWrapper:true,breakPages:true,ignoreLastRenderedPageBreak:true,experimental:true});
+    var z=Math.min(1,(window.innerWidth-16)/840);if(z<1)bd.style.zoom=z;
+    $('#pvX').onclick=function(){w.remove()};$('#pvGo').onclick=function(){w.remove();doExport()};
+    if(out.warn.length)toast(out.warn.join('；'),'err')}
+  catch(e){var x=$('#pvw');if(x)x.remove();toast('預覽失敗：'+(e.message||e),'err')}
+  finally{exporting=false;busyN=1;busy(false)}}
 async function pruneHist(){var n=0;for(var i=0;i<HIST.length;i++){if(HIST[i].has){n++;if(n>3){await bDel(HIST[i].id);HIST[i].has=false}}}HIST=HIST.slice(0,30)}
 async function histBlob(id){if(MEM.lastExport&&MEM.lastExport.id===id)return MEM.lastExport.blob;var r=await bGet(id);return r&&r.blob}
 async function nextRound(){if(!await ask('確定要開始下一次嗎？<br>這台裝置上的<b>照片、照片庫、所有支撐的進度</b>會清空（鋼支撐資料不受影響）。<br>這個動作無法復原。','開始下一次'))return;
@@ -426,7 +441,7 @@ var ACT={
   libDelUnused:async function(){var st=photoStats();if(!st.unused.length)return;if(!await ask('刪除照片庫中 '+st.unused.length+' 張未使用的照片？<br>建議先按「未使用」看過一遍，確認都是多傳的。','全部刪除'))return;await delLib(st.unused.map(function(x){return x.k}));render();toast('已刪除 '+st.unused.length+' 張')},
   showMiss:function(){var st=photoStats();modal('<h3>還缺的照片</h3><ul class="mlist">'+st.miss.map(function(m){return'<li>'+esc(m.nm)+'：'+(m.k+1)+' '+ROLES[m.k]+'</li>'}).join('')+'</ul>',[{t:'關閉',v:0}])},
   cpCtl:function(){copyText(ctlRow(S.cur))},
-  doExport:doExport,
+  doExport:doExport,preview:preview,
   hDown:async function(el){var x=HIST.find(function(h){return h.id===el.dataset.id}),b=x&&await histBlob(x.id);if(b)downloadBlob(b,x.name);else toast('本機檔案已不存在','err')},
   admIn:function(){withAdm(function(){render()})},
   admOut:function(){MEM.adm='';render()},
