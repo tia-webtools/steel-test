@@ -593,11 +593,18 @@ function paAnim_(h) {
   let t = ''; try { t = HtmlService.createHtmlOutputFromFile('anim').getContent(); } catch (e) { return h; }
   return h.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => t + '</body>');
 }
+/** 把網址設定（PBOOT）放進網頁：有「__PBOOT__」註解記號就換掉（雲端硬碟舊檔）；
+ *  本專案的 HTML 檔會被 Apps Script 刪掉註解、記號不見，就改放在 <head> 最前面（12/17 修正：送審資料頁開成空白） */
+function pboot_(h, o) {
+  const s = 'window.PBOOT=' + JSON.stringify(o) + ';';
+  if (h.indexOf('/*__PBOOT__*/') >= 0) return h.replace('/*__PBOOT__*/', s);
+  return h.replace(/<head[^>]*>/i, m => m + '<script>' + s + '</script>');
+}
 /** 網址加 ?w=pile 開中間樁；其他維持連續壁（上方多一條工項切換列） */
 function doGet(e) {
   const u = plinks_();
   if (e && e.parameter && e.parameter.w === 'pile') {
-    let h = phtml_(); h = h.replace('/*__PBOOT__*/', 'window.PBOOT=' + JSON.stringify(u) + ';');
+    let h = pboot_(phtml_(), u);
     h = h.split(PLINKS_).join('');   // 移除連到其他網頁的按鈕（雲端硬碟上的 HTML 檔不動）
     h = h.replace(/<body[^>]*>/i, m => m + paTopbar_());
     h = paTour_(h);
@@ -607,7 +614,7 @@ function doGet(e) {
   }
   if (e && e.parameter && e.parameter.w === 'pdoc') {
     let h = pdocHtml_(); const b = Object.assign({}, u, { id: String(e.parameter.id || '').toUpperCase().replace(/[^H0-9]/g, '').slice(0, 4) });
-    h = h.replace('/*__PBOOT__*/', 'window.PBOOT=' + JSON.stringify(b) + ';');
+    h = pboot_(h, b);
     return pout_(h, 'B基地中間樁送審資料');
   }
   const h = paVer_(html_().replace(/<body[^>]*>/i, m => m + pbar_(u)), 'wall');
