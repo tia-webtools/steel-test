@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="ver" content="中間樁網頁 v3.2 2026-12-17（自動更新修正：過了半夜「累計至」自動換成新的今天、關掉視窗時超過 5 分鐘沒更新就馬上補更新）v3.1 2026-12-13（監造查驗項目勾選、送審資料只放有勾的項目、勾選不跳回最上面、勾監造查驗項目自動變已抽查並填查驗日期）v3.0 2026-12-09（修正：已完成的樁算實際施工日、移除每週人次；組長／品管兩種密碼、排組員可選「其他人」；管理頁修改歷史）新增排班（樁位管理選單：組員、休假代理、負責人、施工安排）、拿掉週預排分頁、時間欄位加清除；更換底圖（含軸線），保留中間樁藍點、構台樁紅點">
+<meta name="ver" content="中間樁網頁 v3.4 2026-12-18（時間防呆：完成比開始早、順序顛倒、比現在晚會紅字提醒，送出前再確認；紀錄表總時間異常顯示紅色 ⚠）v3.2 2026-12-17（自動更新修正：過了半夜「累計至」自動換成新的今天、關掉視窗時超過 5 分鐘沒更新就馬上補更新）v3.1 2026-12-13（監造查驗項目勾選、送審資料只放有勾的項目、勾選不跳回最上面、勾監造查驗項目自動變已抽查並填查驗日期）v3.0 2026-12-09（修正：已完成的樁算實際施工日、移除每週人次；組長／品管兩種密碼、排組員可選「其他人」；管理頁修改歷史）新增排班（樁位管理選單：組員、休假代理、負責人、施工安排）、拿掉週預排分頁、時間欄位加清除；更換底圖（含軸線），保留中間樁藍點、構台樁紅點">
 <title>B基地中間樁施工紀錄</title>
 <style>
 *{box-sizing:border-box}
@@ -780,7 +780,7 @@ function vRec(){
   var S=STD();
   return top+'<div class="note" style="margin-bottom:8px">比照 C基地「時刻表」，由填報頁自動整理。紅底＝該補未補，點樁號開啟補填。</div><div class="tw"><table class="tbl"><thead><tr><th>#</th><th>日期</th><th>樁號</th><th>類別</th><th>泥岩深度</th><th>鑽掘開始</th><th>遇泥岩</th><th>鑽掘結束</th><th>鑽掘時間</th><th>坍孔</th><th>注漿開始</th><th>注漿完成</th><th>注漿時間</th><th>型鋼放置完成</th><th>解除吊掛</th><th>固化時間</th><th>隔日沉陷</th><th>填寫人</th></tr></thead><tbody>'+
   L.filter(function(id){return R(id).st}).map(function(id,i){var r=R(id),hg=hang(r),late=r.st==='done'&&r.date<t;
-    return'<tr><td class="mu">'+(i+1)+'</td><td>'+md(r.date)+'</td><td><button class="lnk" data-a="open" data-v="'+id+'">'+id+'</button></td><td>'+kname(r.kind)+'</td><td>'+(r.rock?'GL-'+E(r.rock)+'m':'')+'</td><td>'+E(r.d0||'')+'</td><td>'+E(r.d3||'')+'</td><td>'+E(r.d4||'')+'</td><td><b>'+hm(span(r.d0,r.d4))+'</b></td><td'+(r.cav==='1'?' style="color:#b42318;font-weight:700"':'')+'>'+E(cavTxt(r))+'</td><td>'+E(r.g0||'')+'</td><td>'+E(r.g3||'')+'</td><td><b>'+hm(span(r.g0,r.g3))+'</b></td><td>'+E(r.h3||'')+'</td>'+
+    return'<tr><td class="mu">'+(i+1)+'</td><td>'+md(r.date)+'</td><td><button class="lnk" data-a="open" data-v="'+id+'">'+id+'</button></td><td>'+kname(r.kind)+'</td><td>'+(r.rock?'GL-'+E(r.rock)+'m':'')+'</td><td>'+E(r.d0||'')+'</td><td>'+E(r.d3||'')+'</td><td>'+E(r.d4||'')+'</td><td><b>'+spT(r.d0,r.d4)+'</b></td><td'+(r.cav==='1'?' style="color:#b42318;font-weight:700"':'')+'>'+E(cavTxt(r))+'</td><td>'+E(r.g0||'')+'</td><td>'+E(r.g3||'')+'</td><td><b>'+spT(r.g0,r.g3)+'</b></td><td>'+E(r.h3||'')+'</td>'+
     '<td class="'+(r.st==='done'&&!r.rel?'miss':'')+'">'+(r.rel?md(r.relDate||r.date)+' '+E(r.rel):(r.st==='done'?'待填':''))+'</td><td class="'+(hg!==null&&hg<S.hang*60?'ng':'')+'">'+(hg===null?'':(hg/60).toFixed(1)+' 時')+'</td><td class="'+(!r.settle&&late?'miss':'')+'">'+(r.settle?E(r.settle)+' cm':(late?'待補':''))+'</td><td class="mu">'+E(r.who||'')+'</td></tr>'}).join('')+'</tbody></table></div>';
 }
 
@@ -889,7 +889,7 @@ function drawForm(){
   var o=F,S=STD(),J=judge(o),cs=checks(o),h=hang(o),stx={done:'已完成',wip:'施工中'}[o.st]||(D.pl[o.id]?'預排 '+md(D.pl[o.id]):'未施工');
   var sec=function(k,t,sum,body){var on=o.open===k;return'<div class="sb"><button type="button" class="sec" data-a="fsec" data-v="'+k+'" aria-expanded="'+on+'"><span style="flex:1">'+t+'</span><span id="sum_'+k+'" style="font-size:13px">'+sum+'</span><span aria-hidden="true">'+(on?'▴':'▾')+'</span></button>'+(on?'<div style="padding:6px 12px 12px">'+body+'</div>':'')+'</div>'};
   var nT=TP.filter(function(x){return o[x[0]]}).length;
-  var tb=TP.map(function(x){return(x[2]?'<div style="font-size:13px;font-weight:700;color:#0b5f66;margin:10px 0 2px;display:flex;justify-content:space-between"><span>'+x[2]+'</span><span id="tot_'+x[0]+'">'+(x[3]?tot(x[3]):'')+'</span></div>':'')+
+  var tb=TP.map(function(x){return(x[2]?'<div style="font-size:13px;font-weight:700;color:#0b5f66;margin:10px 0 2px;display:flex;justify-content:space-between"><span>'+x[2]+'</span><span id="tot_'+x[0]+'"'+(x[3]&&twBad(F[x[3][0]],F[x[3][1]])?' style="color:#b42318"':'')+'>'+(x[3]?tot(x[3]):'')+'</span></div>':'')+
     '<div class="trow"><label for="f_'+x[0]+'" style="font-size:14px;color:#4a5a6b">'+x[1]+'</label><input id="f_'+x[0]+'" class="in" type="time" data-k="'+x[0]+'" value="'+E(o[x[0]])+'"><button type="button" class="now" data-a="now" data-v="'+x[0]+'">現在</button><button type="button" class="now clr" data-x="tclr" data-v="'+x[0]+'">清除</button></div>'+
     (x[0]==='d3'?'<div class="trow"><label for="f_rock" style="font-size:14px;color:#4a5a6b">泥岩深度</label><input id="f_rock" class="in" inputmode="decimal" data-k="rock" value="'+E(o.rock)+'" placeholder="例：15"><span style="font-size:14px;color:#4a5a6b">GL- m</span></div>':'')+
     (x[0]==='d4'?cavBox(o):'')+
@@ -923,7 +923,7 @@ function drawForm(){
     sec('insp','③ 監造查驗・取樣','<span class="mu">'+(o.insp?(nIk?(o.inspRes?'已抽查':'預定抽查')+'・監造查驗 '+nIk+' 項':'<span class="ng">'+(o.inspRes?'已抽查':'預定抽查')+'・還沒勾監造查驗項目</span>'):'無抽查')+(o.sampled==='1'?'・已取樣':'')+'</span>',ib)+
     '<label class="lb">備註<textarea class="in" data-k="note">'+E(o.note)+'</textarea></label>'+
     (J.ng.length?'<div class="rem" style="background:#fdeceb;color:#b42318">有 '+J.ng.length+' 項不合格（'+J.ng.join('、')+'）。送出後可複製缺失文字，貼到「缺失改善追蹤表」。</div>':'')+
-    '<div class="fbar">'+(MOB()?'<div class="note" id="autoS" style="font-size:12px;margin-bottom:6px;color:#0b5f66">'+(F._dr?'✓ 已自動暫存在這支手機':'填的內容會自動暫存在這支手機')+'</div>':'')+'<div class="grid" style="grid-template-columns:1fr 1fr 1.4fr;gap:8px"><button type="button" class="btn" style="min-height:48px" data-a="x">取消</button><button type="button" class="btn" style="min-height:48px" data-a="fsave" data-v="wip">暫存</button><button type="button" class="btn p" style="min-height:48px" data-a="fsave" data-v="done">'+(o.st==='done'?'儲存':'送出')+'</button></div></div>'+
+    '<div class="fbar"><div id="twarn" class="note" style="color:#b42318;font-weight:700;font-size:13px;margin-bottom:6px">'+twHtml(F)+'</div>'+(MOB()?'<div class="note" id="autoS" style="font-size:12px;margin-bottom:6px;color:#0b5f66">'+(F._dr?'✓ 已自動暫存在這支手機':'填的內容會自動暫存在這支手機')+'</div>':'')+'<div class="grid" style="grid-template-columns:1fr 1fr 1.4fr;gap:8px"><button type="button" class="btn" style="min-height:48px" data-a="x">取消</button><button type="button" class="btn" style="min-height:48px" data-a="fsave" data-v="wip">暫存</button><button type="button" class="btn p" style="min-height:48px" data-a="fsave" data-v="done">'+(o.st==='done'?'儲存':'送出')+'</button></div></div>'+
     '<div class="note" style="text-align:center;font-size:12px">時間沒填完可先「暫存」，樁位會標「施工中」・每次修改都會記在「歷程」</div>'+
     '<div class="note" id="lockNote" style="text-align:center;font-size:12px;color:#7a5a32;font-weight:700;margin-top:2px">送出後，空白欄位補填不需要密碼；修改已填的施工日期、時刻、實測值需要管理者密碼</div>'+
     (R(o.id).st==='done'?'<a class="btn" style="min-height:52px;flex-direction:column;gap:0;border:2px solid #0f7c86;color:#0b5f66;font-weight:700;margin-top:6px" href="'+E(docUrl(o.id))+'" target="_blank" rel="noopener">產生這支的送審資料 ↗<span style="font-size:12px;font-weight:400;color:#4a5a6b">開新分頁，照片和 Word 都在那邊做；這裡的資料會自動帶過去</span></a>'+(R(o.id).docNo?'<div class="note" style="text-align:center;font-size:12px">上次產生的文件編號：'+E(R(o.id).docNo)+'</div>':''):'')+'</div>';
@@ -939,6 +939,18 @@ function cavTot(o){var s=span(o.c0,o.c4);return s===null?'':'重鑽時間 '+hmz(
 function cavTxt(r){return r.cav==='1'?((r.c0||'?')+'～'+(r.c4||'?')):''}
 function docUrl(id){var b=PB.doc||((PB.wall&&PB.wall!=='#'?PB.wall:location.href.split('?')[0])+'?w=pdoc');return b+(b.indexOf('?')>=0?'&':'?')+'id='+id}
 function tot(p){var s=span(F[p[0]],F[p[1]]);return s===null?'':'總時間 '+hmz(s)}
+/* 時間防呆（v3.4）：前後順序（鑽掘開始→遇泥岩→鑽掘結束→注漿開始→注漿完成→型鋼放置、坍孔起鑽→結束）後面的比前面早、或隔超過 12 小時；
+ * 施工日期是今天時，填的時間比現在晚。真的跨過半夜（例 23:00→01:00）不算錯。只提醒，送出前問一次，仍可送出 */
+var TW_SEQ=[['d0','鑽掘開始'],['d3','遇泥岩'],['d4','鑽掘結束'],['g0','注漿開始'],['g3','注漿完成'],['h3','型鋼放置完成']];
+function twBad(a,b){var s=span(a,b);return s!==null&&s>720}
+function timeWarn(o){var out=[],L=TW_SEQ.filter(function(x){return mins(o[x[0]])!==null});
+  for(var i=1;i<L.length;i++){var a=L[i-1],b=L[i];if(twBad(o[a[0]],o[b[0]]))out.push(b[1]+'（'+o[b[0]]+'）比'+a[1]+'（'+o[a[0]]+'）早')}
+  if(o.cav==='1'&&twBad(o.c0,o.c4))out.push('坍孔結束（'+o.c4+'）比坍孔起鑽（'+o.c0+'）早');
+  if(o.date&&o.date===today()){var n=new Date(),nm=n.getHours()*60+n.getMinutes()+10;
+    TW_SEQ.concat(o.cav==='1'?[['c0','坍孔起鑽'],['c4','坍孔結束']]:[]).forEach(function(x){var m=mins(o[x[0]]);if(m!==null&&m>nm)out.push(x[1]+'（'+o[x[0]]+'）比現在還晚')})}
+  return out}
+function twHtml(o){var W=o?timeWarn(o):[];return W.length?'⚠ 時間可能填錯：<br>'+W.map(E).join('<br>'):''}
+function spT(a,b){var s=span(a,b);return s!==null&&s>720?'<span style="color:#b42318" title="時間可能填錯（完成比開始早）">'+hm(s)+' ⚠</span>':hm(s)}
 function jt(j){return j===null?'<span class="mu">未填</span>':j?'<span class="ok">○ 合格</span>':'<span class="ng">× 不合格</span>'}
 function updForm(){
   if(!F)return;
@@ -946,7 +958,8 @@ function updForm(){
   cs.forEach(function(c){var e=document.getElementById('j_'+c.k);if(e){e.innerHTML=jt(c.j);document.getElementById('b_'+c.k).className='fb'+(c.j===false?' bad':'')}});
   var vt=document.getElementById('v_top');if(vt)vt.textContent=topCalc(F)!==null?topTxt(F):'兩格都填才會算';
   var hj=document.getElementById('j_hang');if(hj){hj.innerHTML=jt(h===null?null:h>=S.hang*60);document.getElementById('v_hang').textContent=h===null?'待填解除吊掛':hmz(h);document.getElementById('b_hang').className='fb'+(h!==null&&h<S.hang*60?' bad':'')}
-  TP.forEach(function(x){if(x[3]){var e=document.getElementById('tot_'+x[0]);if(e)e.textContent=tot(x[3])}});
+  TP.forEach(function(x){if(x[3]){var e=document.getElementById('tot_'+x[0]);if(e){e.textContent=tot(x[3]);e.style.color=twBad(F[x[3][0]],F[x[3][1]])?'#b42318':''}}});
+  var tw=document.getElementById('twarn');if(tw)tw.innerHTML=twHtml(F);
   var tc=document.getElementById('tot_cav');if(tc)tc.textContent=cavTot(F);
   var st=document.getElementById('sum_time');if(st)st.innerHTML='<span class="mu">已填 '+TP.filter(function(x){return F[x[0]]}).length+' / 7</span>';
   var sc=document.getElementById('sum_chk');if(sc)sc.innerHTML=J.ng.length?'<span class="ng">'+J.ng.length+' 項不合格</span>':(cs.every(function(c){return c.j===null})?'<span class="mu">尚未填寫</span>':'<span class="ok">目前合格</span>');
@@ -956,6 +969,7 @@ function saveForm(mode){
   if(!w){toast('請填「填寫人」');return}
   WHO=w;ls('pile_who',w);
   if(mode==='done'&&!F.date){toast('請填施工日期');return}
+  var TWm=timeWarn(F);if(TWm.length&&!confirm('時間可能填錯：\n'+TWm.join('\n')+'\n\n按「確定」仍要'+(mode==='wip'?'暫存':'儲存')+'；按「取消」回去修改。'))return;
   F.ph=F.phA.join('、');
   var d={};FK.forEach(function(k){d[k]=F[k]});
   var id=F.id,go=function(key){
