@@ -332,7 +332,7 @@ function wkNg(pk){var wk=RR(pk).wk||{};return WCK().filter(function(c){return wk
 var BASIS=['2.1.12','2.1.13','2.2.14'];function basis(pk){var b='初核詳細契約價金單價分析表 壹.一.'+BASIS[pkN(pk)-1];return isW(pk)?b+'、壹.一.2.1.16':b}
 function isWt(pk){return RR(pk).st==='done'&&RR(pk).ins==='w'}
 function WORK(pk){return isW(pk)?'圍苓架設':'鋼支撐架設'}
-function PRE(n){var p=D&&D.s&&D.s.pre;return(p&&p[n])||[0,60,75,50][n]}
+function PRE(n){var p=D&&D.s&&D.s.pre;return(p&&p[n])||[0,50,75,100][n]}
 function GLT(){return+((D&&D.s&&D.s.gltol)||GLTOL)}
 function PHS(k){k=k||(S&&S.cur);var a=D&&D.s&&D.s.phSelf,L=isW(k)?WCK().map(function(c){return c.split('：')[0]}):a&&a.length?a:PHDEF.slice(),s=(RR(k).sp||'').split('、').filter(Boolean);
   return L.filter(function(x){return s.indexOf(x)>=0}).concat(s.filter(function(x){return L.indexOf(x)<0}))}
@@ -430,36 +430,39 @@ function form1(pk){var p=S.sups[pk]||{},C=[542,1097,1355,1742,581,1807,555,2219]
 
 var CK_WALE=[null,'H-414x405x18x28','2H-400*400*13*21','2H-414x405x18x28'],CK_STRUT=[null,'H-350*350*12*19','2H-350*350*12*19','2H-400x400x13x21'];
 function form3(pk){var p=S.sups[pk]||{},n=pkN(pk);
-  var C=[600,1150,1100,1950,1000,1850,1030,1226],P=function(t,o){return wP(t,Object.assign({sz:20,line:240},o||{}))},PC=function(t,o){return P(t,Object.assign({al:'center'},o||{}))};
-  var row=function(g,name,std,h){return{h:h||400,cells:[g,{w:2,c:PC(name)},{w:2,c:std.split('\n').map(function(x){return P(x)}).join('')},{w:2},{w:1}]}};
+  var C=[600,1150,1000,2900,1100,1300,800,1056],P=function(t,o){return wP(t,Object.assign({sz:20,line:240},o||{}))},PC=function(t,o){return P(t,Object.assign({al:'center'},o||{}))};
+  var row=function(g,name,std,h){return{h:h||300,cells:[g,{w:2,c:PC(name)},{w:2,c:std.split('\n').map(function(x){return P(x)}).join('')},{w:2},{w:1}]}};
   var G=function(t,first){return first?{vm:'restart',c:t.split('').map(function(ch){return PC(ch)}).join('')}:{vm:'cont'}};
+  var LN=['','第一層','第二層','第三層'],SP='　　 ',L3=function(head,f){return[1,2,3].map(function(k,i){return(i?SP:head)+LN[k]+' '+f(k)}).join('\n')};
+  var rowM=function(g,name,first,std,h){return{h:h||300,cells:[g,first?{w:2,vm:'restart',c:PC(name)}:{w:2,vm:'cont'},{w:2,c:std.split('\n').map(function(x){return P(x)}).join('')},{w:2},{w:1}]}};
   var rows=[
-    {h:420,cells:[{w:2,c:PC('工程名稱')},{w:6,c:P('臺南市東區「平實安居」(二期)社會住宅新建統包工程-C 基地')}]},
-    {h:420,cells:[{w:2,c:PC('分項工程名稱')},{w:2,c:P('安全支撐工程')},{w:2,c:PC('協力廠商')},{w:2,c:P('正和工程有限公司')}]},
-    {h:420,cells:[{w:2,c:PC('檢查位置')},{w:2,c:P(supTxt(pk))},{w:2,c:PC('檢查日期')},{w:2,c:P(rocOf(ckDate(pk)))}]},
-    {h:420,cells:[{w:2,c:PC('施工流程')},{w:6,c:P('□施工前          □施工中檢查          □施工完成檢查')}]},
-    {h:420,cells:[{w:2,c:PC('檢查結果')},{w:6,c:P('○ 檢查合格　　× 有缺失需改正　　／ 無此檢查項目')}]},
-    {h:560,cells:[{w:3,c:PC('檢查項目')},{w:2,c:PC('設計圖說、規範之檢查標準')+PC('（定量／定性）')},{w:2,c:PC('實際檢查情形')+PC('（敘述檢查值）')},{w:1,c:PC('檢查結果')}]},
+    {h:300,cells:[{w:2,c:PC('工程名稱')},{w:6,c:P('臺南市東區「平實安居」(二期)社會住宅新建統包工程-C 基地')}]},
+    {h:300,cells:[{w:2,c:PC('分項工程名稱')},{w:2,c:P('安全支撐工程')},{w:2,c:PC('協力廠商')},{w:2,c:P('正和工程有限公司')}]},
+    {h:300,cells:[{w:2,c:PC('檢查位置')},{w:2,c:P(supTxt(pk))},{w:2,c:PC('檢查日期')},{w:2,c:P(rocOf(ckDate(pk)))}]},
+    {h:300,cells:[{w:2,c:PC('施工流程')},{w:6,c:P('□施工前          □施工中檢查          □施工完成檢查')}]},
+    {h:300,cells:[{w:2,c:PC('檢查結果')},{w:6,c:P('○檢查合格　　　　╳有缺失需改正　　　　／無此檢查項目')}]},
+    {h:440,cells:[{w:3,c:PC('檢查項目')},{w:2,c:PC('設計圖說、規範之檢查標準')+PC('（定量／定性）')},{w:2,c:PC('實際檢查情形')+PC('（敘述檢查值）')},{w:1,c:PC('檢查結果')}]},
     row(G('施工前',1),'材料進場','依設計圖說及結構計算'),
-    row(G('',0),'安全支撐材料','圍苓 '+CK_WALE[n]+'\n支撐 '+CK_STRUT[n],600),
-    row(G('',0),'安全支撐高程',glTxt(n)+'（誤差 ≦ ±'+GLT()+'mm）'),
+    rowM(G('',0),'安全支撐材料',1,L3('圍苓 ',function(k){return CK_WALE[k]})),
+    rowM(G('',0),'安全支撐材料',0,L3('支撐 ',function(k){return CK_STRUT[k]})),
+    row(G('',0),'安全支撐高程',[1,2,3].map(function(k){return LN[k]+' '+glTxt(k)}).join('\n')),
     row(G('施工中',1),'圍苓安裝','背填需填實'),
-    row(G('',0),'背填混凝土強度','140 kgf/cm² 混凝土'),
+    row(G('',0),'背填混凝土強度','140kgf/cm2 混凝土'),
     row(G('',0),'支撐型鋼安裝','與中間樁固定'),
     row(G('',0),'接合板檢查','孔位與圖面一致'),
-    row(G('',0),'安全支撐加壓',PRE(n)+' ton／支'),
+    row(G('',0),'安全支撐加壓',[1,2,3].map(function(k){return LN[k]+' '+PRE(k)+'ton/支'}).join('\n')),
     row(G('',0),'圍苓背填','確實背填無空隙'),
     row(G('',0),'螺栓','螺栓鎖固'),
     row(G('',0),'觀測系統','安裝後讀取數值'),
-    row(G('',0),'支撐觀測系統','定期量測並核對安全觀測\n計畫之警戒值',600),
+    row(G('',0),'支撐觀測系統','定期量測並核對安全觀測計畫之警戒值'),
     row(G('',0),'支撐系統外觀','完整無變形或脫落'),
     row(G('施工後',1),'支撐拆除','拆除前中後檢查'),
     row(G('',0),'中間樁、構台樁拆除','切面平整，與地面齊平'),
-    {h:960,cells:[{w:8,va:'top',c:P('缺失複查結果：')+P('□已完成改善')+P('□未完成改善，填至「不合格管制總表」第○項進行追蹤改善')+P('複查日期：　　年　　月　　日')+P('複查人員職稱：　　　　　　　　　　　　簽名：')}]},
-    {h:900,cells:[{w:8,va:'top',c:P('備註：',{sz:18})+P('1. 檢查標準及實際檢查情形應具體明確（例：磚砌完成後須不透光）或量化尺寸（例：磚縫 7mm~10mm）。',{sz:18})+P('2. 檢查結果合格者註明「○」，不合格者註明「╳」，如無需檢查之項目則打「／」。',{sz:18})+P('3. 嚴重缺失、缺失複查未能及時完成改善，應填具「不合格品管制總表」進行追蹤改善，本表單可先行存檔。',{sz:18})+P('4. 本表由工地現場工程師或領班實地檢查後覈實記載簽認。',{sz:18})}]}
+    {cells:[{w:8,va:'top',c:['缺失複查結果：','□已完成改善','□未完成改善，填至「不合格管制總表」第○項進行追蹤改善','複查日期：　　年　　月　　日','複查人員職稱：　　　　　　　　　　　　簽名：'].map(function(x){return P(x,{sz:18})}).join('')}]},
+    {cells:[{w:8,va:'top',c:P('備註：',{sz:18})+P('1. 檢查標準及實際檢查情形應具體明確（例：磚砌完成後須不透光）或量化尺寸（例：磚縫 7mm~10mm）。',{sz:18})+P('2. 檢查結果合格者註明「○」，不合格者註明「╳」，如無需檢查之項目則打「／」。',{sz:18})+P('3. 嚴重缺失、缺失複查未能及時完成改善，應填具「不合格品管制總表」進行追蹤改善，本表單可先行存檔。',{sz:18})+P('4. 本表由工地現場工程師或領班實地檢查後覈實記載簽認。',{sz:18})}]}
   ];
   return headLines(['臺南市東區「平實安居」(二期)社會住宅新建統包工程','安全支撐自主檢查表'])+wP('文件編號：'+(p.no||''),{sp:60,ind:300,sz:22})+wTbl(C,rows)+
-    wP('工地主任：　　　　　　　　　　　　　　現場工程師：',{sp:160,ind:300,sz:22})}
+    wP('工地主任：　　　　　　　　　　　　　　現場工程師：',{sp:80,ind:300,sz:22})}
 
 function imgFromSrc(src){return new Promise(function(ok,no){var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){no(new Error('底圖讀不到'))};i.src=src})}
 function bgU(n){try{var c=JSON.parse(localStorage.getItem('steelC_bg_L'+n)||'null');if(c&&c.data)return c.data}catch(e){}return BGS['L'+n]}
