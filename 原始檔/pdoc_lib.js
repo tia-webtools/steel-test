@@ -75,7 +75,7 @@ var SEC_FORM='<w:sectPr>'+W_PAGE+'<w:pgMar w:top="680" w:right="1000" w:bottom="
 var SEC_PHOTO='<w:sectPr>'+W_PAGE+'<w:pgMar w:top="680" w:right="1304" w:bottom="340" w:left="1304" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>';
 var IMG_M=284,SEC_IMG='<w:sectPr>'+W_PAGE+'<w:pgMar w:top="'+IMG_M+'" w:right="'+IMG_M+'" w:bottom="'+IMG_M+'" w:left="'+IMG_M+'" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>';
 /* 段落：t 文字（可以是 [{t,b,u}] 多段），o:{sz 半點,al,b,pb 換頁,sp 段前,ind 縮排} */
-function wR(t,o){o=o||{};var sz=o.sz||24;return'<w:r><w:rPr>'+(o.b?'<w:b/><w:bCs/>':'')+(o.u?'<w:u w:val="single"/>':'')+'<w:sz w:val="'+sz+'"/><w:szCs w:val="'+sz+'"/></w:rPr><w:t xml:space="preserve">'+xe(t)+'</w:t></w:r>'}
+function wR(t,o){o=o||{};var sz=o.sz||24;return'<w:r><w:rPr>'+(o.b?'<w:b/><w:bCs/>':'')+(o.u?'<w:u w:val="single"/>':'')+'<w:sz w:val="'+sz+'"/><w:szCs w:val="'+sz+'"/></w:rPr><w:t xml:space="preserve">'+String(t==null?'':t).split('\u2011').map(xe).join('</w:t><w:noBreakHyphen/><w:t xml:space="preserve">')+'</w:t></w:r>'}
 function wP(text,o){o=o||{};var runs=Array.isArray(text)?text.map(function(x){return wR(x.t,{sz:x.sz||o.sz,b:x.b,u:x.u})}).join(''):(text===''?'':wR(text,o));
   return'<w:p><w:pPr>'+(o.pb?'<w:pageBreakBefore/>':'')+'<w:spacing w:before="'+(o.sp||0)+'" w:after="0" w:line="'+(o.line||240)+'" w:lineRule="'+(o.exact?'exact':'auto')+'"/>'+(o.ind?'<w:ind w:left="'+o.ind+'"/>':'')+(o.al?'<w:jc w:val="'+o.al+'"/>':'')+(o.sect||'')+'</w:pPr>'+runs+'</w:p>'}
 function wDrawing(rid,n,cxTw,cyTw){var cx=Math.round(cxTw*635),cy=Math.round(cyTw*635);
