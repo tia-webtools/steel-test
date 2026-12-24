@@ -297,7 +297,7 @@ h3.h{margin:8px 2px 0;font-size:17px;display:flex;justify-content:space-between;
  .mh .tl{white-space:nowrap}
  .tbl.rt{font-size:13px}.tbl.rt th,.tbl.rt td{padding:8px 4px}.tbl.rt td:first-child{white-space:normal;padding-left:8px}
 }
-@media print{body.prt{background:#fff}body.prt>*:not(#prt){display:none!important}body.prt #prt{display:block}@page{size:A4;margin:12mm 15mm}}
+@media print{body.prt,body.m.prt{background:#fff!important}body.prt>*:not(#prt){display:none!important}body.prt #prt{display:block}@page{size:A4;margin:12mm 15mm}}
 /* ===== v0.2 ===== */
 .t-high{background:#7a1027;color:#fff}
 .qk{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch}.qk .chip{flex:none;min-height:40px;font-size:14px}
@@ -451,7 +451,7 @@ body.m .mask.mvin .dlg{animation:jSheet .32s var(--pa-eo)}
 /* 職安管理平台（單機測試版）：資料存在瀏覽器 localStorage，照片存在 IndexedDB，不上傳、不連接 AI */
 (function(){
 'use strict';
-const VER='v0.8 · 2026/12/24',KEY='safety_test_v1',DKEY=KEY+'_draft',UKEY=KEY+'_me',PW='5678';
+const VER='v0.9 · 2026/12/24',KEY='safety_test_v1',DKEY=KEY+'_draft',UKEY=KEY+'_me',PW='5678';
 const UNITS=['每日巡檢','聯合巡檢','職安室','監造','專管','勞檢','環保局','住都中心'];
 const CATS=['跌倒','墜落、滾落','感電','環保','刺割擦傷','衝撞','物體飛落','物體倒塌崩塌','被撞','被捲被夾','踏穿','溺斃','高低溫','有害物質','爆炸','火災','不當行為動作','化學品洩漏','管理不當','5S'];
 const DOCS=['工程保險','安衛管理手冊','安衛工作守則','業務主管提報','作業主管提報','勞保'];
@@ -701,7 +701,7 @@ function mSvg(m,big){const pm=prevM(m),P=catN(pm),N=catN(m),W=big?1066:350,H=big
   return`<svg xmlns="http://www.w3.org/2000/svg" class="msvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" fill="#444" font-family="'DFKai-SB','BiauKai','標楷體','Kaiti TC',serif" role="img" aria-label="缺失統計表：${CATS.map((q,i)=>q+' '+mTag(pm)+P[i]+'、'+mTag(m)+N[i]).join('；')}"><rect width="${W}" height="${H}" fill="#fff"/><text x="${c}" y="${ts*1.4}" text-anchor="middle" font-size="${ts}">缺失統計表</text>${big?`<text x="32" y="${(T+B)/2}" font-size="${f}">次數</text>`:''}${o.join('')}</svg>`}
 async function mPng(){const m=UI.rd.slice(0,7),u=URL.createObjectURL(new Blob([mSvg(m,1)],{type:'image/svg+xml'}));try{const im=new Image();im.src=u;await im.decode();const c=document.createElement('canvas');c.width=2132;c.height=1224;c.getContext('2d').drawImage(im,0,0,2132,1224);const b=await new Promise((ok,no)=>c.toBlob(q=>q?ok(q):no(Error('png')),'image/png'));saveFile(b,'缺失統計表_'+mTag(m)+'.png')}catch(e){toast('圖片產生失敗，請改用「列印」')}finally{setTimeout(()=>URL.revokeObjectURL(u),2e4)}}
 /* A4 橫式列印；印完把紙張方向改回來 */
-function mPrt(){const e=document.createElement('style');e.id='land';e.textContent='@media print{@page{size:A4 landscape;margin:12mm}}';document.head.appendChild(e);$('#prt').innerHTML='<div class="mp">'+mSvg(UI.rd.slice(0,7),1)+'</div>';$$('.toast').forEach(x=>x.remove());document.body.classList.add('prt');window.print()}
+function mPrt(){prtEnd();const e=document.createElement('style');e.id='land';e.textContent='@media print{@page{size:A4 landscape;margin:12mm}}';document.head.appendChild(e);$('#prt').innerHTML='<div class="mp">'+mSvg(UI.rd.slice(0,7),1)+'</div>';$$('.toast').forEach(x=>x.remove());document.body.classList.add('prt');window.print()}
 function vRep(){const m=UI.sv==='m',[a,b]=range(),w=m?'本月':'本週';
   return`<div class="bar" style="justify-content:center;margin:0"><button class="btn" data-a="mv" data-v="-1" aria-label="往前">‹</button><b>${m?ym(UI.rd):roc(a)+'～'+md(b)}</b><button class="btn" data-a="mv" data-v="1" aria-label="往後">›</button><button class="btn" data-a="mv" data-v="0">${m?'回本月':'回本週'}</button></div>
   ${m?`<div class="card mc">${mSvg(UI.rd.slice(0,7),!MOB())}<div class="acts"><button class="btn p" data-a="mPng">下載圖片</button><button class="btn" data-a="mPrt">列印</button></div><div class="note">藍色是前月，紅色是當月。依缺失開立日期，整個月計算，B、C 基地合併。</div></div>`:''}
@@ -751,8 +751,11 @@ function prtOne(d){const N=prtN(d),K=Object.keys(PN),more=K.flatMap(k=>d[k].slic
 /* 字太多時自動縮小；縮到最小還放不下，就把格子撐高，不能把字切掉 */
 function prtFit(){const p=$('#prt');p.classList.add('fit');$$('#prt .px>div').forEach(e=>{let z=12;while(e.scrollHeight>e.clientHeight+1&&z>8)e.style.fontSize=(z-=.5)+'pt';if(e.scrollHeight>e.clientHeight+1)e.closest('.pb').classList.add('tall')});p.classList.remove('fit')}
 async function print(L){if(!L.length)return toast('沒有可以列印的缺失');if(L.length>60)return toast('一次最多列印 60 筆，請先用搜尋或基地縮小範圍（目前 '+L.length+' 筆）');close();const n=L.reduce((a,d)=>a+prtN(d),0);toast('正在準備列印，共 '+n+' 頁…');
-  $('#prt').innerHTML=L.map(prtOne).join('');await hydrate($('#prt'));await Promise.all($$('#prt img[src]').map(x=>x.decode().catch(()=>{})));prtFit();$$('.toast').forEach(x=>x.remove());document.body.classList.add('prt');window.print()}
-addEventListener('afterprint',()=>{document.body.classList.remove('prt');$('#prt').innerHTML='';const e=$('#land');if(e)e.remove()});
+  prtEnd();$('#prt').innerHTML=L.map(prtOne).join('');await hydrate($('#prt'));await Promise.all($$('#prt img[src]').map(x=>x.decode().catch(()=>{})));prtFit();$$('.toast').forEach(x=>x.remove());document.body.classList.add('prt');window.print()}
+/* 列印內容不能在 afterprint 收掉：iPhone 一打開列印畫面就會送出 afterprint，之後選印表機還會再排版一次。
+   留著不影響螢幕畫面（只有列印時才看得到），等使用者再碰到網頁時才收 */
+function prtEnd(){if(!document.body.classList.contains('prt'))return;document.body.classList.remove('prt');$('#prt').innerHTML='';const e=$('#land');if(e)e.remove()}
+document.addEventListener('pointerdown',prtEnd,true);document.addEventListener('keydown',prtEnd,true);
 /* ---------- 試算表（不用外部程式，直接組成 .xlsx） ---------- */
 const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^c>>>1:c>>>1;t[n]=c>>>0}return b=>{let c=-1;for(const x of b)c=t[(c^x)&255]^c>>>8;return(c^-1)>>>0}})();
 function zip(F,ty){const en=new TextEncoder(),out=[],cd=[];let off=0,cs=0;const h=(sig,a)=>{const b=new Uint8Array(4+a.reduce((n,x)=>n+x[0],0)),v=new DataView(b.buffer);v.setUint32(0,sig,true);let p=4;a.forEach(([n,x])=>{n===2?v.setUint16(p,x,true):v.setUint32(p,x,true);p+=n});return b};

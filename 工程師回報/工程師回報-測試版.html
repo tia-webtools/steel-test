@@ -297,7 +297,7 @@ h3.h{margin:8px 2px 0;font-size:17px;display:flex;justify-content:space-between;
  .mh .tl{white-space:nowrap}
  .tbl.rt{font-size:13px}.tbl.rt th,.tbl.rt td{padding:8px 4px}.tbl.rt td:first-child{white-space:normal;padding-left:8px}
 }
-@media print{body.prt{background:#fff}body.prt>*:not(#prt){display:none!important}body.prt #prt{display:block}@page{size:A4;margin:12mm 15mm}}
+@media print{body.prt,body.m.prt{background:#fff!important}body.prt>*:not(#prt){display:none!important}body.prt #prt{display:block}@page{size:A4;margin:12mm 15mm}}
 /* ===== v0.2 ===== */
 .t-high{background:#7a1027;color:#fff}
 .qk{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch}.qk .chip{flex:none;min-height:40px;font-size:14px}
@@ -530,7 +530,7 @@ return{list:Object.keys(A).filter(k=>k!=='none').map(k=>[k,A[k][0]]),svg:(k,sq)=
 /* 工程師每日安全回報（單機測試版）：資料存在瀏覽器 localStorage，照片存在 IndexedDB，不上傳、不連接 AI */
 (function(){
 'use strict';
-const VER='v0.2 · 2026/12/24',KEY='engr_test_v1',DKEY=KEY+'_draft',UKEY=KEY+'_me',PW='5678',PJ='平實安居（二期）';
+const VER='v0.3 · 2026/12/24',KEY='engr_test_v1',DKEY=KEY+'_draft',UKEY=KEY+'_me',PW='5678',PJ='平實安居（二期）';
 const WX=['晴','多雲','陰','雨','大雨'],GEN='一般作業';
 /* ---------- 預設清單（都可以在「後台管理」增減） ---------- */
 const DP=['王○○','李○○','張○○','陳○○','林○○','黃○○','吳○○','周○○'],DV=['甲廠商','乙廠商','丙廠商','丁廠商'];
@@ -731,7 +731,10 @@ function a3Html(d,r){const Z=same(r),P=Math.ceil(r.jobs.length/11),ln='<span cla
   return Array.from({length:P},(_,n)=>`<div class="a3"><div class="top"><span class="dt3">回報日期：${roc(d,'.')}</span><span class="ti">${PJ}<em>每日安全回報</em><span class="ey3"><i></i><i></i></span></span><span class="pg">${P>1?'第 '+(n+1)+' 張／共 '+P+' 張':''}</span></div><div class="ylw">作業工項＋主辦安全檢查重點＋主辦工程師確認簽名（定時回報：每日／工作項目異動）</div><div class="st3">本日作業工項安全設施重點</div>${Z.length?`<div class="w3"><b>同區作業提醒：</b>${E(Z.join('；'))}。請協調作業時間和管制範圍。</div>`:''}<div class="g3">${Array.from({length:11},(_,i)=>cell(r.jobs[n*11+i])).join('')}<div class="c3"><h3>查核與督導確認欄</h3><div class="q3"><div>回報人（${E(r.who)}）：${ln}</div><div>工地負責人：${ln}</div><div>安衛人員：${ln}</div></div></div></div><div class="bot">定時回報：每日／工作項目異動・遵守安衛規定・平安順利完工</div></div>`).join('')}
 /* 字太多時自動縮小，不能把字切掉 */
 function a3Fit(){const p=$('#prt');p.classList.add('a3fit');$$('#prt .w3').forEach(e=>{let z=12;while(e.offsetHeight>50&&z>7)e.style.fontSize=(z-=.5)+'pt'});$$('#prt .t3').forEach(e=>{const F=m=>{let z=13;e.style.fontSize='';while(e.scrollHeight>e.clientHeight+1&&z>m)e.style.fontSize=(z-=.5)+'pt'};F(8);if(e.scrollHeight>e.clientHeight+1){e.parentNode.classList.add('nar');F(6)}});$$('#prt h3').forEach(e=>{let z=14;while(e.scrollWidth>e.clientWidth+1&&z>7)e.style.fontSize=(z-=.5)+'pt'});$$('#prt .s3,#prt .q3 div').forEach(e=>{let z=11;while(e.scrollWidth>e.clientWidth+1&&z>7)e.style.fontSize=(z-=.5)+'pt'});p.classList.remove('a3fit')}
-addEventListener('afterprint',()=>{document.body.classList.remove('prt');$('#prt').innerHTML=''});
+/* 列印內容不能在 afterprint 收掉：iPhone 一打開列印畫面就會送出 afterprint，之後選印表機還會再排版一次。
+   留著不影響螢幕畫面（只有列印時才看得到），等使用者再碰到網頁時才收 */
+function prtEnd(){if(!document.body.classList.contains('prt'))return;document.body.classList.remove('prt');$('#prt').innerHTML='';}
+document.addEventListener('pointerdown',prtEnd,true);document.addEventListener('keydown',prtEnd,true);
 /* 產生前要有的資料 */
 function ready(){if(fut(day()))UI.d='';const d=day(),r=rep(d);if(!r.jobs.length){toast('還沒有工項');return}const m=[!r.who&&'回報人',!r.wx&&'天候'].filter(Boolean);if(m.length){UI.chk=1;UI.tab='home';render();scrollTo(0,0);toast('請先選'+m.join('和'));return}return[d,r]}
 function markOut(d){const r=DB.rep[d];if(!r)return;r.out={t:(d===today()?'':md(today())+' ')+hm(),sig:sig(r)};save()}
@@ -757,7 +760,7 @@ const A={
   async card(v,b){const q=ready();if(!q)return;b.disabled=true;try{const bl=await cardPng(...q),n='每日安全回報_'+q[0].replace(/-/g,'')+'.png',f=new File([bl],n,{type:'image/png'}),sh=!!(navigator.canShare&&navigator.canShare({files:[f]}));close();PV={b:bl,n,f,d:q[0],u:URL.createObjectURL(bl)};dlg('圖卡做好了',`<div class="acts">${sh?'<button class="btn p" data-a="cShare">分享到 LINE…</button>':''}<button class="btn ${sh?'':'p'}" data-a="cSave">下載圖片</button></div><div class="note">手機也可以長按下面的圖，選「儲存圖片」。</div><img class="eimg" alt="每日安全回報圖卡" src="${PV.u}">`,1)}catch(e){toast('圖卡產生失敗，請改用「文字」')}finally{b.disabled=false}},
   cSave(){const d=PV.d;saveFile(PV.b,PV.n);markOut(d);render()},cShare(){const p=PV;navigator.share({files:[p.f]}).then(()=>{markOut(p.d);render()}).catch(e=>{if(e.name!=='AbortError')toast('這支手機不能直接分享，請按「下載圖片」')})},
   async copy(){const q=ready();if(!q)return;if(await copyT(txt(...q))){markOut(q[0]);render();toast('已複製，到 LINE 貼上就可以')}else toast('複製失敗，請長按下面的文字自己選取')},
-  a3(){const q=ready();if(!q)return;ask('印表機請選 A3、橫向，並打開「背景圖形」。\n沒有 A3 印表機，可以選 A4 並「縮放到紙張大小」。',async()=>{$('#prt').innerHTML=a3Html(...q);await hydrate($('#prt'));a3Fit();markOut(q[0]);render();$$('.toast').forEach(x=>x.remove());document.body.classList.add('prt');window.print()},'列印')},
+  a3(){const q=ready();if(!q)return;ask('印表機請選 A3、橫向，並打開「背景圖形」。\n沒有 A3 印表機，可以選 A4 並「縮放到紙張大小」。',async()=>{prtEnd();$('#prt').innerHTML=a3Html(...q);await hydrate($('#prt'));a3Fit();markOut(q[0]);render();$$('.toast').forEach(x=>x.remove());document.body.classList.add('prt');window.print()},'列印')},
   tools(){dlg('工具',`<div class="lb">字體大小<div class="acts"><button class="btn" data-a="zm" data-v="-1">A−</button><button class="btn" data-a="zm" data-v="1">A＋</button></div></div><div class="note">版本 ${VER}<br>測試版資料只存在這台裝置的瀏覽器，不會上傳。</div>`)},zm(v){ME.zoom=Math.min(1.4,Math.max(.9,Math.round(((ME.zoom||1)+v*.1)*10)/10));put(UKEY,ME);render()},
   wipe(){ask('會清除這台裝置上的所有回報和照片，再放回 3 天的假資料，不能復原。\n（後台設定的清單會保留）',()=>{phx('readwrite',o=>o.clear()).catch(()=>{});DB.rep={};DB.seed=0;seed(DB);DR=null;saveDR();save();UI.d='';UI.tab='home';render();toast('已重新放好示範資料')},'清除',1)},
   nwOk(){const v=$('#nw').value.trim(),e=ED;if(!v||v.startsWith('__'))return toast('請輸入名稱');if(!DB[e.l].includes(v))DB[e.l].push(v);if(!save())return;close();e.cb(v);render()},
