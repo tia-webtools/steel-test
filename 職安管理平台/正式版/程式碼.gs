@@ -145,7 +145,7 @@ function commit_(p) {
       const nxt = (t, id) => { const r = R.filter(y => y.t === t && y.id === id)[0]; return r ? r.o : T[t].m[id] && T[t].m[id].o };
       const doneOf = iid => T.def.L.some(x => x.o && x.o.iid === iid && x.o.st === 'done');
       R.forEach(({ t, id, cur, o }) => {
-        if (t === 'kv') { if (id === 'loc' || id === 'qk') needSafe('修改後台清單'); return }
+        if (t === 'kv') { if (id === 'loc' || id === 'qk') needSafe('修改後台清單'); const sd = T.kv.m.dutyS, dy = id.slice(5); if (id.slice(0, 5) === 'duty:' && sd && sd.o && sd.o.v.d[dy]) { needSafe('更換值星試算表排好的值星'); need_(!o || o.v.length, '值星至少要有一個人') } return }
         if (!o) { needSafe('刪除資料'); if (t === 'insp') need_(!T.def.L.some(x => x.o && x.o.iid === id && nxt('def', x.id)), '這次巡檢底下還有缺失，不能刪除'); if (t === 'vd') need_(!T.def.L.some(x => x.o && x.o.vd === cur.name), '這家廠商有缺失紀錄，不能刪除') }
         if (t === 'insp' && cur && o && doneOf(id)) needSafe('修改底下有已結案缺失的巡檢');
         if (t === 'vd' && o) need_(!T.vd.L.some(x => x.id !== id && x.o && (nxt('vd', x.id) || {}).name === o.name), '已經有同名的廠商');

@@ -5,8 +5,20 @@ let SV,SNAP,REV0=0,LN=0,LOGS=[],WV='',WBS=null,GRP={},SHEETD={},MSG='',TOK=load(
 const svNew=()=>{SV={insp:new Map(),def:new Map(),vd:new Map(),kv:new Map()};REV0=LN=0;LOGS=[];WV=''};svNew();
 const cp=x=>JSON.parse(JSON.stringify(x)),kv=(k,d)=>SV.kv.has(k)?cp(SV.kv.get(k).o.v):d;
 function build(){const d=blank();['insp','def','vd'].forEach(t=>{d[t]=[...SV[t].values()].map(x=>cp(x.o))});d.log=LOGS.slice();d.loc=kv('loc',d.loc);d.qk=kv('qk',d.qk);d.ppl=kv('ppl',[]);d.base=kv('base',{});
-  SV.kv.forEach((x,k)=>{const m=/^(mr|duty):(.+)$/.exec(k);if(m)d[m[1]][m[2]]=cp(x.o.v)});const s=kv('dutyS',{d:{},g:{}});GRP=s.g;SHEETD=s.d;Object.assign(d.duty,cp(s.d));DB=d;SNAP=flat(d)}
-function flat(d){const J=JSON.stringify,o={insp:{},def:{},vd:{},kv:{loc:J(d.loc),qk:J(d.qk),ppl:J(d.ppl),base:J(d.base)}};['insp','def','vd'].forEach(t=>d[t].forEach(x=>{o[t][x.id]=J(x)}));Object.keys(d.mr).forEach(k=>{o.kv['mr:'+k]=J(d.mr[k])});Object.keys(d.duty).forEach(k=>{if(!SHEETD[k])o.kv['duty:'+k]=J(d.duty[k])});return o}
+  SV.kv.forEach((x,k)=>{const m=/^(mr|duty):(.+)$/.exec(k);if(m)d[m[1]][m[2]]=cp(x.o.v)});const s=kv('dutyS',{d:{},g:{}});GRP=s.g;SHEETD=s.d;/* 網頁換過的日子（duty:日期）優先，其他照值星試算表 */d.duty=Object.assign(cp(s.d),d.duty);DB=d;SNAP=flat(d)}
+function flat(d){const J=JSON.stringify,o={insp:{},def:{},vd:{},kv:{loc:J(d.loc),qk:J(d.qk),ppl:J(d.ppl),base:J(d.base)}};['insp','def','vd'].forEach(t=>d[t].forEach(x=>{o[t][x.id]=J(x)}));Object.keys(d.mr).forEach(k=>{o.kv['mr:'+k]=J(d.mr[k])});Object.keys(d.duty).forEach(k=>{if(!SHEETD[k]||dutyCh(k,d.duty[k]))o.kv['duty:'+k]=J(d.duty[k])});return o}
+/* ---------- 值星換人：試算表有排的日子也能在網頁換，換過的以網頁為準 ---------- */
+const sameW=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x)),dutyCh=(k,w)=>!!SHEETD[k]&&!sameW(w,SHEETD[k]);
+const dutySet=(k,w)=>{w=[...new Set(w)];if(SHEETD[k]&&sameW(w,SHEETD[k]))w=cp(SHEETD[k]);if(w.length)DB.duty[k]=w;else delete DB.duty[k]};
+const dutyWas=k=>dutyCh(k,DB.duty[k]||[])?`<small><b class="ng">已改</b>　原本：${E(SHEETD[k].map(dn).join('、'))}</small>`:'';
+const wkD=a=>[0,1,2,3,4,5,6].map(i=>add(a,i)),wkN=a=>[...new Set(wkD(a).flatMap(x=>DB.duty[x]||[]))],wkL=()=>[0,1,2,3,4,5].map(i=>add(mon(today()),7*i)).filter(a=>wkN(a).length);
+/* 先勾今天以後的日子；已經過去的日子要改，可以自己點 */
+const wkFrom=n=>{ED.from=n;ED.to='';ED.days=wkD(ED.a).filter(x=>x>=today()&&(DB.duty[x]||[]).includes(n))},wkWeek=a=>{ED.a=a;const n=wkN(a);wkFrom(n.length===1?n[0]:'')};
+function wkDlg(){const e=ED,t0=mon(today()),ch=(on,a,v,t)=>`<button class="chip ${on?'done':''}" aria-pressed="${!!on}" data-a="${a}" data-v="${E(v)}">${E(t)}</button>`,sec=(t,h)=>`<div><h3 class="h" style="margin:0 0 6px">${t}</h3><div class="chs">${h}</div></div>`,D=wkD(e.a).filter(x=>(DB.duty[x]||[]).includes(e.from)),busy=new Set(e.days.flatMap(x=>DB.duty[x]||[]));
+  dlg('整週換人',sec('1. 哪一週',wkL().map(a=>ch(a===e.a,'wkA',a,(a===t0?'這週 ':a===add(t0,7)?'下週 ':'')+md(a)+'～'+md(add(a,6)))).join(''))+sec('2. 換掉誰',wkN(e.a).map(n=>ch(n===e.from,'wkF',n,dn(n))).join(''))
+  +(e.from?sec('3. 哪幾天',D.map(x=>ch(e.days.includes(x),'wkX',x,md(x)+'（'+wd(x)+'）')).join(''))+sec('4. 換成誰',DB.ppl.filter(n=>!busy.has(n)&&n!==e.from).map(n=>ch(n===e.to,'wkT',n,dn(n))).join('')||'<span class="mu">名單上沒有其他人</span>')+'<div class="note">找不到名字的話，請先到「人員名單」加入。休假請自己看值星試算表，這裡不會提醒。</div>':'')
+  +(e.to&&e.days.length?`<div class="card"><b>${e.days.map(md).join('、')}</b><br>${E(dn(e.from))} → <b>${E(dn(e.to))}</b></div>`:'')+'<button class="btn p" style="min-height:50px" data-a="wkOk">儲存</button>')}
+const wkRe=()=>keepY(wkDlg);
 function diffOps(){const N=flat(DB),L=[];Object.keys(N).forEach(t=>{const rev=id=>SV[t].has(id)?SV[t].get(id).rev:0;Object.keys(N[t]).forEach(id=>{if(N[t][id]!==SNAP[t][id])L.push({t,id,rev:rev(id),o:t==='kv'?{v:JSON.parse(N[t][id])}:JSON.parse(N[t][id])})});Object.keys(SNAP[t]).forEach(id=>{if(!(id in N[t]))L.push({t,id,rev:rev(id),o:null})})});return L}
 function apply(r){WV=r.wv||'';if(r.same)return false;Object.keys(r.d).forEach(t=>r.d[t].forEach(([id,rev,o])=>{if(o)SV[t].set(id,{rev,o});else SV[t].delete(id)}));LOGS=LOGS.concat(r.log);LN=r.ln;REV0=r.rev;WBS=r.wb;build();return true}
 /* 呼叫後端；app＝後端說不行（有原因），沒有 app＝網路問題 */

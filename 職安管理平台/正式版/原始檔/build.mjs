@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.resolve(HERE, '..'), T = path.resolve(HERE, '../../原始檔');
-const VER = 'v1.1 · 2026/12/24', LIMIT = 512 * 1024, rd = (d, f) => fs.readFileSync(path.join(d, f), 'utf8');
+const VER = 'v1.2 · 2026/12/24', LIMIT = 512 * 1024, rd = (d, f) => fs.readFileSync(path.join(d, f), 'utf8');
 let s = rd(T, 'app.js');
 const once = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw Error('要替換的地方找到 ' + n + ' 次：' + a.slice(0, 90)); s = s.replace(a, () => b) };
 /* 從 a 開頭到 b 前面整段換掉 */
@@ -38,9 +38,18 @@ once(`(DB.insp.length||!MOB()?'':'<div class="card stack"><b>還沒有巡檢資�
 once(`<h3 class="h">測試資料</h3><div class="acts"><button class="btn" data-a="demo">產生示範資料</button><button class="btn d" data-a="wipe">清除測試資料</button></div>`, '');
 once("${MOB()?'<div class=\"acts\"><button class=\"btn\" data-a=\"demo\">產生示範資料</button><button class=\"btn d\" data-a=\"wipe\">清除測試資料</button></div>':''}", '<button class="btn d" style="min-height:48px" data-a="lgOut">這台裝置登出</button>');
 once('職安管理平台 測試版 ${VER}', '職安管理平台 ${VER}');
-/* 值星：試算表有排的日子照試算表 */
-once("  duty(v){needMe(", "  duty(v){if(SHEETD[v])return toast('這天照值星試算表排班，要改請改試算表');needMe(");
-cut("${days.some(x=>(DB.duty[x]||[]).some(n=>DP.includes(n)))", "</div><div class=\"li\">${days.map(", "${Object.keys(SHEETD).length?'<br>值星試算表有排的日子，會自動照試算表。 <button class=\"lnk\" data-a=\"dutySync\">立即更新</button>':''}${MSG?'<br><b class=\"ng\">'+E(MSG)+'</b>':''}");
+/* 值星：試算表有排的日子照試算表；要換人需要職安密碼，換過的以網頁為準 */
+once("  duty(v){needMe(()=>{ED={k:'duty',day:v,who:(DB.duty[v]||[]).slice()};dutyDlg()})}", "  duty(v){const go=()=>needMe(()=>{ED={k:'duty',day:v,who:(DB.duty[v]||[]).slice()};dutyDlg()});SHEETD[v]?needPw(go):go()}");
+once("if(e.who.length)DB.duty[e.day]=e.who;else delete DB.duty[e.day];log(", "dutySet(e.day,e.who);log(");
+once("  dutyOk(){const e=ED;needMe(", `  dutyRe(){const x=ED.day,o=DB.duty[x]||[];needMe(()=>{dutySet(x,SHEETD[x]);log('','值星恢復照試算表',md(x)+'：'+o.join('、')+' → '+SHEETD[x].join('、'));done('已恢復照試算表')})},
+  wkSw(){const L=wkL();if(!L.length)return toast('這週和之後都還沒有排班');needPw(()=>needMe(()=>{const n=add(mon(today()),7),v=mon(UI.dw);ED={k:'wk'};wkWeek(v>=n&&L.includes(v)?v:L.includes(n)?n:L[0]);wkDlg()}))},
+  wkA(v){wkWeek(v);wkRe()},wkF(v){wkFrom(v);wkRe()},wkT(v){ED.to=v;wkRe()},wkX(v){const d=ED.days;ED.days=d.includes(v)?d.filter(x=>x!==v):d.concat(v).sort();if(ED.days.some(x=>DB.duty[x].includes(ED.to)))ED.to='';wkRe()},
+  wkOk(){const e=ED;if(!e.from)return toast('請選要換掉誰');if(!e.days.length)return toast('請選哪幾天');if(!e.to)return toast('請選換成誰');needMe(()=>{e.days.forEach(x=>dutySet(x,DB.duty[x].map(n=>n===e.from?e.to:n)));log('','值星換人',e.days.map(md).join('、')+'：'+e.from+' → '+e.to);UI.dw=e.a;done('已換成 '+e.to)})},
+  dutyOk(){const e=ED;if(SHEETD[e.day]&&!e.who.length)return toast('至少選一個人，或按「恢復照試算表」');needMe(`);
+once('<button class="btn p" style="min-height:50px" data-a="dutyOk">', `\${dutyCh(ED.day,DB.duty[ED.day]||[])?'<button class="btn" data-a="dutyRe">恢復照試算表（'+E(SHEETD[ED.day].map(dn).join('、'))+'）</button>':''}<button class="btn p" style="min-height:50px" data-a="dutyOk">`);
+once(`'<span class="mu">＋ 排人</span>'}`, `'<span class="mu">＋ 排人</span>'}\${dutyWas(x)}`);
+cut("${days.some(x=>(DB.duty[x]||[]).some(n=>DP.includes(n)))", "</div><div class=\"li\">${days.map(", "${Object.keys(SHEETD).length?'<br>值星試算表有排的日子，會自動照試算表；在這裡換過的，以這裡為準（不會改到試算表）。 <button class=\"lnk\" data-a=\"dutySync\">立即更新</button>':''}${MSG?'<br><b class=\"ng\">'+E(MSG)+'</b>':''}");
+once("</div><div class=\"li\">${days.map(x=>{const n=DB.duty", "</div><button class=\"btn p\" style=\"min-height:50px\" data-a=\"wkSw\">整週換人</button><div class=\"li\">${days.map(x=>{const n=DB.duty");
 /* 巡檢內容：匯入的舊資料要說明不會改到原表 */
 once("</dl>${L.length?`<div class=\"li\">${L.map(row).join('')}</div>`", "</dl>${i.old&&WBS?'<div class=\"note\">這是匯入的舊資料，在這裡修改，原本的試算表不會跟著改。</div>':''}${L.length?`<div class=\"li\">${L.map(row).join('')}</div>`");
 /* 畫面外框 */
