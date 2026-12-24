@@ -126,3 +126,6 @@ body.m .test{font-size:13px}
 body.m .stick{position:fixed;left:0;right:0;bottom:0;z-index:41;background:#fff;padding:12px 14px calc(12px + env(safe-area-inset-bottom));flex-wrap:nowrap;box-shadow:0 -4px 18px rgba(11,60,66,.12);border-radius:20px 20px 0 0}
 body.m .stick .btn{min-height:56px;font-size:16px;flex:1 1 auto;padding:0 10px}body.m .stick .btn.p{flex-grow:2}
 @media print{.card,.li,.tw{box-shadow:none}}
+/* 後台管理 */
+.adm .ab{display:flex;gap:4px;flex:none}.adm .ab .btn{min-width:42px;min-height:44px;padding:0 6px;font-size:14px}
+.adm .btn:disabled{opacity:.35}
