@@ -1,7 +1,7 @@
 /* 職安管理平台（單機測試版）：資料存在瀏覽器 localStorage，照片存在 IndexedDB，不上傳、不連接 AI */
 (function(){
 'use strict';
-const VER='v0.2 · 2026/12/24',KEY='safety_test_v1',DKEY=KEY+'_draft',UKEY=KEY+'_me',PW='5678';
+const VER='v0.3 · 2026/12/24',KEY='safety_test_v1',DKEY=KEY+'_draft',UKEY=KEY+'_me',PW='5678';
 const UNITS=['每日巡檢','聯合巡檢','職安室','監造','專管','勞檢','環保局','住都中心'];
 const CATS=['跌倒','墜落、滾落','感電','環保','刺割擦傷','衝撞','物體飛落','物體倒塌崩塌','被撞','被捲被夾','踏穿','溺斃','高低溫','有害物質','爆炸','火災','不當行為動作','化學品洩漏','管理不當','5S'];
 const DOCS=['工程保險','安衛管理手冊','安衛工作守則','業務主管提報','作業主管提報','勞保'];
@@ -73,7 +73,7 @@ async function anSave(){const a=AN;if(!a.L.length)return anClose();if(a.busy)ret
 /* ---------- 小元件 ---------- */
 let tT;function toast(m){$$('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=m;document.body.appendChild(e);clearTimeout(tT);tT=setTimeout(()=>e.remove(),3200)}
 let back=null;
-function dlg(title,body,wide){onNo=null;if(!$('.mask'))back=document.activeElement;$('#dlg').innerHTML=`<div class="mask"><div class="dlg${wide?' w':''}" role="dialog" aria-modal="true" aria-label="${E(title)}"><div class="dhd"><h2>${E(title)}</h2><button class="btn" data-a="close">✕ 關閉</button></div><div class="stack">${body}</div></div></div>`;hydrate($('#dlg'));const f=$('#dlg .af');if(f)f.focus()}
+function dlg(title,body,wide){onNo=null;const nw=!$('.mask');if(nw)back=document.activeElement;$('#dlg').innerHTML=`<div class="mask${nw?' mvin':''}"><div class="dlg${wide?' w':''}" role="dialog" aria-modal="true" aria-label="${E(title)}"><div class="dhd"><h2>${E(title)}</h2><button class="btn" data-a="close">✕ 關閉</button></div><div class="stack">${body}</div></div></div>`;hydrate($('#dlg'));const f=$('#dlg .af');if(f)f.focus()}
 function close(){$('#dlg').innerHTML='';ED=null;if(back&&back.isConnected)back.focus();back=null}
 let onYes=null,onNo=null;
 function ask(msg,yes,label,danger,no){onYes=yes;const keep=ED;dlg('請確認',`<p style="margin:0;white-space:pre-wrap;font-size:16px;line-height:1.6">${E(msg)}</p><div class="acts"><button class="btn" data-a="close">取消</button><button class="btn ${danger?'d':'p'}" data-a="yes">${E(label||'確定')}</button></div>`);onNo=no?()=>no(keep):null}
@@ -144,7 +144,7 @@ function step(n){if(n>1){const b=inBad(DR);if(b.length)return toast('請檢查�
 function send(){needMe(()=>{const b=inBad(DR);if(b.length){close();return toast('請檢查：'+b.join('、'))}
   const go=()=>{const id=nid('I'),n=DR.defs.length,keep=JSON.stringify(DB);DB.insp.push({id,date:DR.date,unit:DR.unit,who:whoAll(DR),note:DR.note.trim(),by:ME.name,at:nowT()});log(id,'新增巡檢',roc(DR.date)+' '+DR.unit+'，缺失 '+n+' 項');DR.defs.forEach(d=>pushDef(d,id));
     if(!save()){DB=JSON.parse(keep);DB.insp=DB.insp.filter(i=>i.id!==id);DB.def=DB.def.filter(d=>d.iid!==id);close();return}
-    DR=null;saveDR();close();UI.tab=n?'def':'insp';UI.st='open';UI.q='';UI.site='';UI.iq=UI.im=UI.iu='';render();scrollTo(0,0);toast('已送出：'+(n?n+' 項缺失':'沒有缺失'))};
+    DR=null;saveDR();close();UI.tab=n?'def':'insp';UI.st='open';UI.q='';UI.site='';UI.iq=UI.im=UI.iu='';render();scrollTo(0,0);toast('已送出：'+(n?n+' 項缺失':'沒有缺失'));okShow()};
   if(DR.unit==='每日巡檢'&&DB.insp.some(i=>i.date===DR.date&&i.unit===DR.unit))ask(roc(DR.date)+' 已經有一筆每日巡檢，還要再送出一筆嗎？\n（會多算一次巡檢次數）',go,'再送出一筆');else go()})}
 function pushDef(d,iid){const i=insp(iid),id=nid('D');DB.def.push({id,iid,date:i.date,site:d.site,loc:d.loc.trim(),txt:d.txt.trim(),vd:d.vd,cat:d.cat,risk:rk(d),due:d.due,pts:i.unit==='監造'?+d.pts||0:0,st:'open',pb:d.pb,pm:[],pa:[],fix:null,ok:null});log(id,'開立缺失',d.txt.trim())}
 /* ---------- 巡檢紀錄表 ---------- */
@@ -243,17 +243,34 @@ const IC={home:'<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4
 const vMore=()=>`<div class="li">${[['insp','巡檢紀錄','查以前的巡檢、下載試算表'],['duty','值星排班','每日排班、誰當天沒填'],['vd','廠商資料','繳交資料、缺件'],['log','修改紀錄','誰在什麼時候改了什麼']].map(x=>`<button data-a="tab" data-v="${x[0]}"><span class="x"><b>${x[1]}</b><small>${x[2]}</small></span>›</button>`).join('')}<button data-a="tools"><span class="x"><b>工具</b><small>填寫人、字體大小、下載試算表</small></span>›</button></div>`;
 const V={home:vHome,insp:vInsp,def:vDef,stat:vStat,duty:vDuty,vd:vVd,log:vLog,more:vMore,fill:vFill},LST={insp:lInsp,def:lDef,log:lLog};
 const TT={home:'安衛巡檢',insp:'巡檢紀錄',def:'缺失追蹤',stat:'統計',duty:'值星排班',vd:'廠商資料',log:'修改紀錄',more:'更多',fill:'填巡檢'};
+/* ---------- 動態效果 ---------- */
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const EYES='<span class="eyes" aria-hidden="true"><span class="eye"><span class="pup"></span></span><span class="eye"><span class="pup"></span></span></span>';
+/* 換分頁才播放：在 #app 加 .mvin，播完拿掉 */
+let lastV='',inT;
+function motion(){const k=[UI.tab,UI.tab==='stat'?UI.sv:'',UI.tab==='fill'?DR.step:''].join('|'),go=k!==lastV;lastV=k;clearTimeout(inT);$('#app').classList.toggle('mvin',go);if(go){inT=setTimeout(()=>$('#app').classList.remove('mvin'),800);if(!calm())$$('.kp b').forEach(countUp)}eyeQ()}
+/* 數字往上跳；最後一定換回原本的文字 */
+function countUp(b){const f=b.textContent,m=f.match(/^\d+(\.\d+)?/);if(!m||!+m[0])return;const dp=m[1]?m[1].length-1:0,t0=performance.now(),put0=n=>{b.textContent=n.toFixed(dp)+f.slice(m[0].length)};let end=0;const T=n=>{if(end)return;const p=Math.min(1,Math.max(0,n-t0)/450);if(p>=1){end=1;b.textContent=f;return}put0(+m[0]*(1-Math.pow(1-p,3)));requestAnimationFrame(T)};put0(0);requestAnimationFrame(T);setTimeout(()=>{end=1;b.textContent=f},600)}
+function okShow(){if(calm())return;$$('.okv').forEach(x=>x.remove());const e=document.createElement('div');e.className='okv';e.setAttribute('aria-hidden','true');e.innerHTML='<svg viewBox="0 0 48 48"><path d="M14 25l7 7 14-15"/></svg>';document.body.appendChild(e);setTimeout(()=>e.remove(),1100)}
+/* 眼睛跟著滑鼠或手指（照中間樁）；手指放開一下子後恢復自己動 */
+let EP=null,eR=0,eT;
+function eyeLook(){$$('.eye').forEach(e=>{const p=e.firstElementChild;if(!EP||calm()){p.style.animation='';p.style.transform='';return}const b=e.getBoundingClientRect(),dx=EP[0]-(b.left+b.width/2),dy=EP[1]-(b.top+b.height/2),d=Math.hypot(dx,dy)||1,k=Math.min(4.5,d/12);p.style.animation='none';p.style.transform='translate('+(dx/d*k).toFixed(1)+'px,'+(dy/d*k).toFixed(1)+'px)'})}
+function eyeQ(){if(!eR)eR=requestAnimationFrame(()=>{eR=0;eyeLook()})}
+const eyeAt=ev=>{clearTimeout(eT);EP=[ev.clientX,ev.clientY];eyeQ();if(ev.pointerType!=='mouse')eT=setTimeout(()=>{EP=null;eyeQ()},1500)};
+document.addEventListener('pointermove',eyeAt);document.addEventListener('pointerdown',eyeAt);
+document.documentElement.addEventListener('mouseleave',()=>{EP=null;eyeQ()});
+document.addEventListener('touchstart',()=>{},{passive:true}); /* iPhone 要有這行，按下的效果才會出現 */
 function render(){if(UI.tab==='fill'&&!DR)UI.tab='home';const m=MOB(),on=UI.tab==='fill'?'insp':UI.tab;document.body.classList.toggle('m',m);
   $('#app').innerHTML=`<div class="test">${m?'測試版：資料只存在這支手機':'單機測試版：資料只存在這台裝置的瀏覽器，不會上傳<br>'}<button class="btn" data-a="demo">產生示範資料</button><button class="btn d" data-a="wipe">清除測試資料</button></div>
-  <header class="full"><b style="font-size:19px;color:#0b5f66">職安管理平台</b><span class="sub">B・C基地</span><div style="flex:1"></div><button class="hb" data-a="tools">填寫人：${E(ME.name)||'未設定'}　工具 ⋯</button></header>
-  <div class="mh"><div class="mt"><span class="bd">B・C基地</span><span class="tt">${TT[UI.tab]}</span><button class="tl" data-a="tools">工具 ⋯</button></div></div>
+  <header class="full"><b style="font-size:19px;color:#0b5f66">職安管理平台</b>${EYES}<span class="sub">B・C基地</span><div style="flex:1"></div><button class="hb" data-a="tools">填寫人：${E(ME.name)||'未設定'}　工具 ⋯</button></header>
+  <div class="mh"><div class="mt"><span class="bd">B・C基地</span><span class="tt">${TT[UI.tab]}</span>${UI.tab==='home'?EYES:''}<button class="tl" data-a="tools">工具 ⋯</button></div></div>
   <nav>${TABS.map(x=>`<button class="tab ${on===x[0]?'on':''}" data-a="tab" data-v="${x[0]}">${x[1]}</button>`).join('')}</nav><main class="stack" style="zoom:${ME.zoom||1}">${V[UI.tab]()}</main>
-  <div class="mnav"${UI.tab==='fill'?' hidden':''}>${[['home','總覽'],['def','缺失'],['fill','填巡檢'],['stat','統計'],['more','更多']].map(x=>{if(x[0]==='fill')return'<button class="plus" data-a="fill"><i aria-hidden="true">＋</i>'+(DR?'繼續填':x[1])+'</button>';const o=on===x[0]||x[0]==='more'&&['insp','duty','vd','log'].includes(on);return`<button class="${o?'on':''}"${o?' aria-current="page"':''} data-a="tab" data-v="${x[0]}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[x[0]]}</svg></span>${x[1]}</button>`}).join('')}</div>`;hydrate($('#app'))}
+  <div class="mnav"${UI.tab==='fill'?' hidden':''}>${[['home','總覽'],['def','缺失'],['fill','填巡檢'],['stat','統計'],['more','更多']].map(x=>{if(x[0]==='fill')return'<button class="plus'+(DB.insp.some(i=>i.date===today()&&i.unit==='每日巡檢')?'':' go')+'" data-a="fill"><i aria-hidden="true">＋</i>'+(DR?'繼續填':x[1])+'</button>';const o=on===x[0]||x[0]==='more'&&['insp','duty','vd','log'].includes(on);return`<button class="${o?'on':''}"${o?' aria-current="page"':''} data-a="tab" data-v="${x[0]}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[x[0]]}</svg></span>${x[1]}</button>`}).join('')}</div>`;hydrate($('#app'));motion()}
 const listDraw=()=>{$('#list').innerHTML=LST[UI.tab]();if($('#dtabs'))$('#dtabs').innerHTML=lTabs();hydrate($('#list'))};
 const model=k=>k==='dr'?DR:k==='ed'?ED:k==='edd'?ED.d:k==='edv'?ED.v:/^d\d+$/.test(k)?DR.defs[+k.slice(1)]:null;
 const keepY=f=>{const g=$('.mask'),y=g?g.scrollTop:0;f();if(g&&$('.mask'))$('.mask').scrollTop=y},redraw=k=>keepY(()=>redraw0(k));
 const redraw0=k=>{if(k[0]==='d')render();else if(ED.k==='duty')dutyDlg();else if(ED.k==='insp')inDlg();else defDlg()};
-const done=(m)=>{if(save()){close();render();toast(m)}};
+const done=(m,big)=>{if(save()){close();render();toast(m);if(big)okShow()}};
 function inDlg(){dlg('修改巡檢資料',`<div class="fg"><label class="lb"><span class="req">日期</span><input type="date" class="in" max="${today()}" data-m="ed" data-f="date" value="${E(ED.date)}"></label><label class="lb"><span class="req">巡檢單位</span><select class="in" data-m="ed" data-f="unit">${opt(UNITS,ED.unit)}</select></label>${whoBox(ED,'ed')}<label class="lb w">備註<textarea class="in" data-m="ed" data-f="note">${E(ED.note)}</textarea></label></div><button class="btn p" style="min-height:50px" data-a="inOk">儲存</button>`)}
 /* 已結案的缺失要密碼才能動 */
 const guard=(d,fn)=>d.st==='done'?needPw(fn):fn();
@@ -264,7 +281,7 @@ const A={
   nm(){const v=$('#nm').value.trim();if(!v)return toast('請輸入名字');ME.name=v;put(UKEY,ME);const f=onNm;close();render();f()},me(){ME.name=$('#me').value.trim();put(UKEY,ME);close();render();toast('已儲存')},
   tools,zm(v){ME.zoom=Math.min(1.4,Math.max(.9,Math.round(((ME.zoom||1)+v*.1)*10)/10));put(UKEY,ME);render()},
   zoom(v,b){if(!b.src)return;const e=document.createElement('div');e.className='iv';e.innerHTML=`<img src="${b.src}" alt="放大的照片">`;e.onclick=()=>e.remove();document.body.appendChild(e)},
-  demo(){ask(DB.insp.length||DR?'會先清掉目前所有資料，再放入示範資料（全部是假的）。確定嗎？':'要放入示範資料嗎？（全部是假的，之後可以清除）',async()=>{toast('正在產生示範資料…');await phDel(allPh());DR=null;saveDR();await demo();UI.tab='home';render();toast('示範資料已放入')},'產生示範資料')},
+  demo(){ask(DB.insp.length||DR?'會先清掉目前所有資料，再放入示範資料（全部是假的）。確定嗎？':'要放入示範資料嗎？（全部是假的，之後可以清除）',async()=>{toast('正在產生示範資料…');await phDel(allPh());DR=null;saveDR();await demo();UI.tab='home';lastV='';render();toast('示範資料已放入')},'產生示範資料')},
   wipe(){ask('會清除這台裝置上的所有巡檢、缺失、照片、排班和廠商，而且不能復原。確定嗎？',async()=>{await phDel(allPh());DB=blank();DR=null;saveDR();save();UI.tab='home';render();toast('已全部清除')},'全部清除',1)},
   fill:startFill,step(v){step(+v)},send,noDef(){const b=inBad(DR);if(b.length)return toast('請檢查：'+b.join('、'));ask(roc(DR.date)+' '+DR.unit+'\n這次巡檢沒有缺失，要直接送出嗎？',send,'送出')},
   drAdd(){DR.defs.push(newDef());DR.chk=0;saveDR();render();$$('main>.card').pop().scrollIntoView({block:'start'})},drDel(v){ask('要刪除第 '+(+v+1)+' 筆缺失嗎？',()=>{phDel(DR.defs.splice(+v,1)[0].pb);saveDR();render()},'刪除',1)},
@@ -277,9 +294,9 @@ const A={
   risk(v,b){const k=b.dataset.m,m=model(k),dt=k==='edd'?insp(ED.iid).date:DR.date;if(!okDate(m.due)||m.due===dueOf(dt,rk(m)))m.due=dueOf(dt,v);m.risk=v;if(k!=='edd')saveDR();redraw(k)},
   qk(v,b){const k=b.dataset.m,m=model(k),Q=quick(),q=Q.find(x=>x[0]===v),sl=b.parentNode.scrollLeft,go=()=>{if(!m.cat||Q.some(x=>x[0]===m.txt&&x[1]===m.cat))m.cat=q[1];m.txt=v;if(k!=='edd')saveDR();redraw(k);const n=$$('.qk [data-m="'+k+'"]')[0];if(n)n.parentNode.scrollLeft=sl};if(m.txt.trim()&&!Q.some(x=>x[0]===m.txt.trim()))return toast('已經有自己打的內容，請先清空再點');go()},
   nt(v){const d=def(v);notice(d.vd===NOVD?'':d.vd,[d])},ntV(v){notice(v,op1(v))},
-  fixOk(){const d=def(ED.id),who=ED.who.trim();if(!okDate(ED.date)||ED.date>today()||ED.date<d.date)return toast('改善日期要在開立日到今天之間');if(!who)return toast('請填回報人');if(ED.rep>2&&!ED.prev.trim())return toast('重複發生的缺失，請填「怎麼避免再發生」');if(!ME.name){ME.name=who;put(UKEY,ME)}const ED0=ED,n=ED.d,go=()=>{const old=d.pm.concat(d.pa).filter(x=>!n.pm.includes(x)&&!n.pa.includes(x));d.fix={date:ED0.date,who,txt:ED0.txt.trim(),prev:ED0.prev.trim()};d.pm=n.pm;d.pa=n.pa;d.st='wait';log(d.id,'回報改善',roc(ED0.date)+' '+who+(ED0.txt.trim()?'：'+ED0.txt.trim():'')+(ED0.prev.trim()?'；預防：'+ED0.prev.trim():'')+'（照片：中 '+n.pm.length+' 張、後 '+n.pa.length+' 張）');phDel(old);done('已回報，等職安確認')},ms=['pm','pa'].filter(k=>!n[k].length).map(k=>PN[k]);ms.length?ask('還沒有放「'+ms.join('」和「')+'」的照片，仍要送出嗎？',go,'仍要送出',0,e=>{ED=e;fixDraw()}):go()},
+  fixOk(){const d=def(ED.id),who=ED.who.trim();if(!okDate(ED.date)||ED.date>today()||ED.date<d.date)return toast('改善日期要在開立日到今天之間');if(!who)return toast('請填回報人');if(ED.rep>2&&!ED.prev.trim())return toast('重複發生的缺失，請填「怎麼避免再發生」');if(!ME.name){ME.name=who;put(UKEY,ME)}const ED0=ED,n=ED.d,go=()=>{const old=d.pm.concat(d.pa).filter(x=>!n.pm.includes(x)&&!n.pa.includes(x));d.fix={date:ED0.date,who,txt:ED0.txt.trim(),prev:ED0.prev.trim()};d.pm=n.pm;d.pa=n.pa;d.st='wait';log(d.id,'回報改善',roc(ED0.date)+' '+who+(ED0.txt.trim()?'：'+ED0.txt.trim():'')+(ED0.prev.trim()?'；預防：'+ED0.prev.trim():'')+'（照片：中 '+n.pm.length+' 張、後 '+n.pa.length+' 張）');phDel(old);done('已回報，等職安確認',1)},ms=['pm','pa'].filter(k=>!n[k].length).map(k=>PN[k]);ms.length?ask('還沒有放「'+ms.join('」和「')+'」的照片，仍要送出嗎？',go,'仍要送出',0,e=>{ED=e;fixDraw()}):go()},
   midOk(){const d=def(ED.id),n=ED.d;if(!n.pm.length)return toast('請先放改善中的照片');if(n.pm.join()===d.pm.join()&&n.pa.join()===d.pa.join())return toast('照片沒有變更');const e=ED;if(!ME.name&&e.who.trim()){ME.name=e.who.trim();put(UKEY,ME)}phDel(d.pm.concat(d.pa).filter(x=>!n.pm.includes(x)&&!n.pa.includes(x)));d.pm=n.pm;d.pa=n.pa;log(d.id,'存改善中照片','中 '+n.pm.length+' 張、後 '+n.pa.length+' 張');done('已存改善中，改好後再回報')},
-  ok(v){needPw(()=>needMe(()=>{const d=def(v);d.st='done';d.ok={date:today(),who:ME.name};log(v,'確認結案','');done('已結案')}))},
+  ok(v){needPw(()=>needMe(()=>{const d=def(v);d.st='done';d.ok={date:today(),who:ME.name};log(v,'確認結案','');done('已結案',1)}))},
   ret(v){needPw(()=>needMe(()=>{ED={k:'ret',id:v,txt:'',due:add(today(),2)};dlg('退回，請重新改善',`<label class="lb"><span class="req">退回原因</span><textarea class="in af" data-m="ed" data-f="txt" placeholder="例：只圈圍一半"></textarea></label><label class="lb"><span class="req">新的期限</span><input type="date" class="in" min="${today()}" data-m="ed" data-f="due" value="${ED.due}"></label><button class="btn p" style="min-height:50px" data-a="retOk">退回</button>`)}))},
   retOk(){const d=def(ED.id);if(!ED.txt.trim())return toast('請填退回原因');if(!okDate(ED.due)||ED.due<today())return toast('新的期限不能早於今天');log(d.id,'退回','原因：'+ED.txt.trim()+'；期限 '+md(d.due)+' → '+md(ED.due));d.st='open';d.due=ED.due;d.fix=null;d.ret=(d.ret||0)+1;done('已退回未改善')},
   reopen(v){needPw(()=>ask('要把這筆已結案的缺失改回「待確認」嗎？',()=>{const d=def(v);d.st='wait';d.ok=null;log(v,'重新打開','已結案 → 待確認');done('已改回待確認')}))},
