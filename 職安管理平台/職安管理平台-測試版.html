@@ -457,7 +457,7 @@ body.m .mask.mvin .dlg{animation:jSheet .32s var(--pa-eo)}
 
 </style>
 </head>
-<body><div class="pa-top"><style>.pa-top{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;height:44px;margin:0;padding:0 12px 0 4px;background:#007a87;font:500 15px/1 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;letter-spacing:1px;-webkit-text-size-adjust:100%}.pa-top a{display:inline-flex;align-items:center;gap:6px;height:44px;margin:0;padding:0 12px;border-radius:4px;color:#fff;font:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}.pa-top a:hover{background:rgba(255,255,255,.14)}.pa-top a:active{background:rgba(255,255,255,.24)}.pa-top a:focus-visible{outline:2px solid #fff;outline-offset:-5px}.pa-top svg{width:20px;height:20px;flex:none;display:block}.pa-top span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:rgba(255,255,255,.88);font-size:13px}</style><a href="職安管理平台-測試版.html" target="_top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>首頁</a><span>平實安居（二期）施工項目管理工具</span></div>
+<body><div class="pa-top"><style>.pa-top{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;height:44px;margin:0;padding:0 16px;background:#007a87;font:500 15px/1 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;letter-spacing:1px;-webkit-text-size-adjust:100%}.pa-top a{display:inline-flex;align-items:center;gap:6px;height:44px;margin:0;padding:0 12px;border-radius:4px;color:#fff;font:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}.pa-top a:hover{background:rgba(255,255,255,.14)}.pa-top a:active{background:rgba(255,255,255,.24)}.pa-top a:focus-visible{outline:2px solid #fff;outline-offset:-5px}.pa-top svg{width:20px;height:20px;flex:none;display:block}.pa-top span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:rgba(255,255,255,.88);font-size:13px}</style><span>職安管理平台（測試版）</span></div>
 <div id="app"><div class="load">載入中…</div></div>
 <div id="dlg"></div>
 <div id="prt"></div>
@@ -466,7 +466,7 @@ body.m .mask.mvin .dlg{animation:jSheet .32s var(--pa-eo)}
 (function(){
 'use strict';
 const VER='v0.14 · 2026/12/24',KEY='safety_test_v1',DKEY=KEY+'_draft',UKEY=KEY+'_me',PW='5678';
-const UNITS=['每日巡檢','聯合巡檢','職安室','監造','專管','勞檢','環保局','住都中心'];
+const UNITS=['每日巡檢','聯合巡檢','職安室','監造','專管','勞檢','環保局','主辦機關'];
 const CATS=['跌倒','墜落、滾落','感電','環保','刺割擦傷','衝撞','物體飛落','物體倒塌崩塌','被撞','被捲被夾','踏穿','溺斃','高低溫','有害物質','爆炸','火災','不當行為動作','化學品洩漏','管理不當','5S'];
 const DOCS=['工程保險','安衛管理手冊','安衛工作守則','業務主管提報','作業主管提報','勞保','職安卡'];
 /* 廠商資料 v.docs[項目]：沒有＝未交、日期＝已交（登記日）、'na'＝不適用。
@@ -509,7 +509,7 @@ const seed0=d=>{if(d.seed)return d;d.seed=1;if(!d.ppl.length)d.ppl=DP.slice();if
 const seed=d=>seedDuty(seed0(d));
 /* 全部重來：位置和常用缺失是後台設定，保留 */
 const fresh=()=>seed(Object.assign(blank(),{loc:DB.loc,qk:DB.qk,base:DB.base}));
-const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch(e){return f}};
+const load=(k,f)=>{try{return JSON.parse((localStorage.getItem(k)||'null').replaceAll('\u4f4f\u90fd\u4e2d\u5fc3','主辦機關'))||f}catch(e){return f}};
 const readDB=()=>{const d=Object.assign(blank(),load(KEY,{}));d.def.forEach(x=>{x.pm=x.pm||[];x.pmt=x.pmt||'';x.pmd=x.pmd||''});return seed(d)};
 let DB=readDB(),DR=load(DKEY,null),ME=load(UKEY,{name:'',zoom:1}),ADM=false,ED=null;
 const UI={tab:'home',site:'',st:'open',q:'',iq:'',im:'',iu:'',sv:'w',rd:today(),dw:today(),lq:''};
@@ -606,7 +606,7 @@ const newDef=(pb)=>({site:DR?DR.site:'B',loc:'',txt:'',vd:'',cat:'',risk:'M',due
 function startFill(){if(!DR){const t=today();DR={step:1,date:t,unit:'每日巡檢',who:(DB.duty[t]||[]).slice(),whoX:'',site:UI.site||'B',note:'',defs:[]};saveDR()}UI.tab='fill';render();scrollTo(0,0)}
 const whoAll=m=>m.who.concat(String(m.whoX||'').split(/[、,，\n]/).map(x=>x.trim()).filter(Boolean)).filter((x,i,a)=>a.indexOf(x)===i);
 /* 檢查人的單位：名單上的人照後台設定（沒設定的是工程師）；手動打的名字，單位跟著那次巡檢存（wg） */
-const WG=['職安','工程師','監造','專管','勞檢','環保局','住都中心'],gOf=n=>DB.pg[n]||(DB.ppl.includes(n)?'工程師':''),engL=()=>DB.ppl.filter(n=>gOf(n)==='工程師');
+const WG=['職安','工程師','監造','專管','勞檢','環保局','主辦機關'],gOf=n=>DB.pg[n]||(DB.ppl.includes(n)?'工程師':''),engL=()=>DB.ppl.filter(n=>gOf(n)==='工程師');
 const whoGs=i=>WG.concat('').map(g=>[g,i.who.filter(n=>(gOf(n)||(i.wg||{})[n]||'')===g)]).filter(x=>x[1].length),whoT=(i,s)=>whoGs(i).map(x=>(x[0]?x[0]+'：':'')+x[1].join('、')).join(s||'　');
 const unitG=u=>u==='職安室'?'職安':WG.includes(u)?u:'',whoGd=m=>m.whoG==null?unitG(m.unit):m.whoG;
 const whoMap=m=>{const o={};whoAll(m).forEach(n=>{const g=gOf(n)||(m.who.includes(n)?(m.wg||{})[n]:whoGd(m));if(g)o[n]=g});return Object.keys(o).length?o:undefined},whoNow=m=>({who:whoAll(m),wg:whoMap(m)});
@@ -689,13 +689,13 @@ function repTxt(a,b,m){const w=m?'本月':'本週',R=rep(a,b),pt=s=>DB.def.filte
 async function copy(t,m){try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();const ok=document.execCommand('copy');x.remove();if(!ok)return toast('複製失敗，請改用下載試算表')}toast(m)}
 const cpRep=(a,b,m)=>copy(repTxt(a,b,m).map(r=>r.join('\t')).join('\n'),'已複製，可以貼到 Excel 或簡報');
 function vStat(){return seg('sv',[['w','週報'],['m','月報'],['c','圖表']])+(UI.sv==='c'?vChart():vRep())}
-/* 週報簡報頁（照「工地週報」的「上週職安檢查紀錄」）：住都中心不在那張表裡，有資料時在下面提醒 */
+/* 週報簡報頁（照「工地週報」的「上週職安檢查紀錄」）：主辦機關不在那張表裡，有資料時在下面提醒 */
 const WK=[['安全衛生自主檢查','檢查種類','檢查次數',['每日巡檢','聯合巡檢','職安室']],['安全衛生抽查','抽查單位','抽查次數',['監造','專管','勞檢','環保局']]],WU=WK.flatMap(x=>x[3]);
 /* 每列：格子＝[文字,跨欄,跨列,種類]，null＝被合併掉的格子 */
 function wkRows(a,b,m){const R=rep(a,b),out=[];WK.forEach(([t,c,n,U])=>{out.push([[t,8,1,'s'],...Array(7).fill(null)],[[c,1,2,'h'],[n,2,1,'h'],null,['缺失數量',2,1,'h'],null,['缺失改善完成數量',2,1,'h'],null,['備註',1,2,'h']],[null,...Array(3).fill([m?'本月':'本周','累計']).flat().map(x=>[x,1,1,'h']),null]);
-  U.forEach(u=>{const D=[...new Set(DB.insp.filter(i=>i.unit===u&&i.date>=a&&i.date<=b).map(i=>i.date))].sort().map(roc),nt=!D.length?'':u==='每日巡檢'?(D.length>1?D[0]+'~'+D[D.length-1]:D[0]):m||u==='聯合巡檢'?D.join('、'):'';out.push([u==='職安室'?'內部稽核\n(豐譽-職安室)':u,...R[UNITS.indexOf(u)].slice(1),nt].map(x=>[x,1,1,'']))})});return out}
+  U.forEach(u=>{const D=[...new Set(DB.insp.filter(i=>i.unit===u&&i.date>=a&&i.date<=b).map(i=>i.date))].sort().map(roc),nt=!D.length?'':u==='每日巡檢'?(D.length>1?D[0]+'~'+D[D.length-1]:D[0]):m||u==='聯合巡檢'?D.join('、'):'';out.push([u==='職安室'?'內部稽核\n(職安室)':u,...R[UNITS.indexOf(u)].slice(1),nt].map(x=>[x,1,1,'']))})});return out}
 const wkTbl=(a,b,m)=>`<table class="wt"><colgroup>${[19,9,10,9,10,9,10,24].map(w=>`<col style="width:${w}%">`).join('')}</colgroup>${wkRows(a,b,m).map(L=>`<tr>${L.map(c=>c?`<td${c[1]>1?` colspan="${c[1]}"`:''}${c[2]>1?` rowspan="${c[2]}"`:''}${c[3]?` class="${c[3]}"`:''}>${E(c[0]).replace('\n','<br>').replace('~','~<wbr>')}</td>`:'').join('')}</tr>`).join('')}</table>`;
-const wkBody=(a,b,m)=>{if(a>b)return'<div class="warn">開始日期不能比結束日期晚，請改日期。</div>';const o=rep(a,b)[UNITS.indexOf('住都中心')];return wkTbl(a,b,m)+(o[1]||o[3]||o[5]?`<div class="warn">${m?'這段期間':'這週'}另外有「住都中心」：檢查 ${o[1]} 次、缺失 ${o[3]} 項、改善完成 ${o[5]} 項。簡報表格沒有這一列，需要的話請自己加。</div>`:'')};
+const wkBody=(a,b,m)=>{if(a>b)return'<div class="warn">開始日期不能比結束日期晚，請改日期。</div>';const o=rep(a,b)[UNITS.indexOf('主辦機關')];return wkTbl(a,b,m)+(o[1]||o[3]||o[5]?`<div class="warn">${m?'這段期間':'這週'}另外有「主辦機關」：檢查 ${o[1]} 次、缺失 ${o[3]} 項、改善完成 ${o[5]} 項。簡報表格沒有這一列，需要的話請自己加。</div>`:'')};
 const ptBox=(a,b,m)=>repTxt(a,b,m).slice(-2).map(r=>`<div class="card">${E(r[0])}<b>${r[1]} 點</b></div>`).join('');
 function vWeek(a,b,m){return`<div class="card wc">${m?`<b class="wh">月會簡報頁</b><div class="wd"><input type="date" class="in" data-mr="0" value="${a}" aria-label="開始日期"><span>到</span><input type="date" class="in" data-mr="1" value="${b}" aria-label="結束日期"></div>`:''}<div id="wkb">${wkBody(a,b,m)}</div></div>
   <div class="acts"><button class="btn p" style="min-height:52px" data-a="wkPpt">下載簡報頁 (.pptx)</button><button class="btn" data-a="wkBase">設定起始累計</button></div>`}
@@ -787,7 +787,7 @@ const vLog=()=>`<input class="in" data-q="lq" value="${E(UI.lq)}" placeholder="�
 function tools(){dlg('工具',`<label class="lb">填寫人（你的名字）<div class="flt"><input class="in" id="me" maxlength="20" value="${E(ME.name)}"><button class="btn p" style="min-height:44px" data-a="me">儲存</button></div></label><div class="lb">字體大小<div class="acts"><button class="btn" data-a="zm" data-v="-1">A−</button><button class="btn" data-a="zm" data-v="1">A＋</button></div></div><button class="btn" style="min-height:48px" data-a="cpWeek">複製週報數字（本週）</button><button class="btn" style="min-height:48px" data-a="xlsx">下載試算表 (.xlsx)</button>${ADM?'<button class="btn" style="min-height:48px" data-a="lock">登出職安密碼</button>':''}${MOB()?'<div class="acts"><button class="btn" data-a="demo">產生示範資料</button><button class="btn d" data-a="wipe">清除測試資料</button></div>':''}<div class="note" style="text-align:center">職安管理平台 測試版 ${VER}</div>`)}
 /* ---------- 列印照片表 ---------- */
 /* 照鋼支撐送審資料的「自主檢查照片」：A4 一頁一筆，前、中、後由上往下；同一階段照片較多時接著印下一頁 */
-const PH='國家住宅及都市更新中心<br>臺南市東區平實安居(二期)社會住宅新建統包工程<br>安全衛生缺失改善照片';
+const PH='○○主辦機關<br>○○工程<br>安全衛生缺失改善照片';
 const prtN=d=>1+Math.ceil(Object.keys(PN).reduce((n,k)=>n+Math.max(0,d[k].length-1),0)/3);
 /* 一筆缺失拆成幾頁、每頁三格；列印和 Word 共用，內容才會一樣 */
 function prtD(d){const N=prtN(d),K=Object.keys(PN),more=K.flatMap(k=>d[k].slice(1).map((x,j)=>[k,x,j+2])),i=insp(d.iid)||{},R=x=>x?roc(x):'',f=d.fix;
