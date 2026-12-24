@@ -15,6 +15,7 @@
  *           兩個網頁檔搬進本專案（「中間樁網頁」「中間樁送審資料」兩個 HTML 檔），網頁改先讀本專案的檔案，讀不到才讀雲端硬碟的舊檔（雲端硬碟兩個 HTML 檔留著當備份，改它們不會影響網頁）
  * 　　　　　v3.4 · 2026/12/18 時間防呆（本專案「中間樁網頁」）：填寫視窗時間順序顛倒（例：注漿完成比注漿開始早）、隔超過 12 小時、施工日期是今天但時間比現在晚，紅字提醒並在儲存前確認（仍可送出）；紀錄表總時間異常顯示紅色 ⚠。起因：H71 注漿開始誤填 13:55（完成 13:18），總時間算成 23:23
  * 　　　　　v3.5 · 2026/12/21 送審資料「5 填寫範例」上方的實測欄寫法改成 B基地新寫法（D=83cm、深度 > GL-16.95m、W:C:S、儀器高-讀數 211-206=GL+5cm、吊掛時間:16小時）；範例圖換成 H82、H101（圖在雲端硬碟，設定 ex）
+ * 　　　　　v3.6 · 2026/12/24 預定查驗提醒（本專案「中間樁網頁」）：按「儲存（完成）」時，有勾「監造預定抽查此樁」但查驗進度還是「尚未抽查」或監造查驗項目一項都沒勾，跳出提醒視窗確認（仍可儲存；暫存不跳）
  * 放法：在「多功能連續壁網頁」專案的「中間樁」檔，全部選取後換成本檔內容。
  * 資料：獨立試算表「B基地中間樁資料庫」（第一次執行 setupPile() 自動建立）；連續壁的試算表完全不動。
  * 網頁：本專案的 HTML 檔「中間樁網頁」「中間樁送審資料」（2026/12/17 起；改網頁就改這兩個檔，再部署新版本）。
@@ -588,7 +589,7 @@ function pout_(h, title) { return HtmlService.createHtmlOutput(h).setTitle(title
 function pbar_(u) { return paTopbar_(); }
 const PLINKS_ = `<a class="hb" href="'+E(PB.wall)+'" target="_top">連續壁</a><span class="hb on">安全支撐-中間樁</span><a class="hb" href="'+E(PB.mon)+'" target="_blank" rel="noopener">安全監測 ↗</a>`;
 /** 版本號：命名規則和首頁一樣（v主版.次版 · 日期）。改版時更新這裡。 */
-const PA_VER = { wall: ['v3.1', '2026/12/05'], pile: ['v3.5', '2026/12/21'] };
+const PA_VER = { wall: ['v3.1', '2026/12/05'], pile: ['v3.6', '2026/12/24'] };
 /** 頁面最下方的版本小字（樣式同首頁底部） */
 function paVer_(h, k) {
   const v = PA_VER[k], s = 'margin:0;padding:28px 16px 32px;text-align:center;font:400 13px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;letter-spacing:1px;color:#666;font-variant-numeric:tabular-nums';
