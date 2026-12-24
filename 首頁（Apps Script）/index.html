@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* 依 DESIGN.md：外觀依公司官網（白底、品牌青綠、古銅金細線、加寬字距），功能元件依工地網頁 */
+:root{--bg:#F8F9FA;--band:#F2F2F2;--ink:#404040;--sub:#666;--line:#DEE2E6;--teal:#007A87;--tealbg:#E6F2F3;--c:#007A87;--z:1;--eo:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;margin:0}
+html{scrollbar-gutter:stable}/* 永遠預留捲軸位置：內容長短改變時畫面不會左右跳 */
+::selection{background:var(--tealbg);color:var(--ink)}
+body{background:var(--bg);color:var(--ink);font:calc(16px*var(--z))/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;letter-spacing:.5px;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+.top{background:#fff;padding:20px 0 16px;border-bottom:1px solid var(--line);position:relative}
+.top:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--teal)}
+.nw{display:inline-block}
+.trow{display:flex;align-items:flex-start;gap:12px}
+h1{flex:1;font-size:calc(clamp(23px,6.4vw,28px)*var(--z));font-weight:700;line-height:1.25;letter-spacing:2px;text-wrap:balance;padding-top:3px}
+h1:after{content:"";display:block;width:48px;height:2px;background:var(--teal);margin-top:10px}
+.hb{font:inherit;font-size:calc(14px*var(--z));letter-spacing:1px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--sub);cursor:pointer;white-space:nowrap;text-decoration:none;transition:color .15s ease,border-color .15s ease,transform .18s var(--eo)}
+.hb:hover,.hb[aria-expanded=true]{color:var(--teal);border-color:var(--teal)}
+.hb .tgc{transition:transform .2s var(--eo)}.hb[aria-expanded=true] .tgc{transform:rotate(180deg)}
+.hb:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tools[hidden]{display:none}
+.hz{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:4px;background:#fff}
+.hz .hb{border:0;min-width:44px;font-weight:700}
+.hz b{font-size:calc(14px*var(--z));min-width:48px;text-align:center;color:var(--sub);font-variant-numeric:tabular-nums}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--band);border:1px solid var(--line);border-radius:6px;padding:4px;margin:16px 0 2px;max-width:440px}
+.seg button{font:inherit;font-size:calc(19px*var(--z));font-weight:700;letter-spacing:2px;border:0;border-radius:4px;min-height:54px;background:none;color:var(--sub);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .2s ease,color .2s ease,transform .18s var(--eo)}
+.seg button svg{display:none}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;box-shadow:0 2px 6px rgba(0,122,135,.3)}
+.seg button[aria-pressed=true] svg{display:block}
+.seg button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 0 10px;box-shadow:0 1px 0 var(--line)}
+.search{position:relative}
+.search input{width:100%;font:inherit;font-size:calc(17px*var(--z));min-height:50px;padding:0 48px 0 44px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);caret-color:var(--teal);letter-spacing:.5px;-webkit-appearance:none}
+.search input::placeholder{color:#6B6B6B}
+.search input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,122,135,.25)}
+.search>svg{position:absolute;left:14px;top:15px;color:#6B6B6B}
+.search button{position:absolute;right:4px;top:4px;width:42px;height:42px;border:0;background:none;color:var(--sub);border-radius:4px;cursor:pointer;display:grid;place-items:center;transition:color .15s ease,transform .18s var(--eo)}
+.search button[hidden]{display:none}
+main{padding:4px 0 48px}
+/* 階段：可收合的整列標題，點整列都能展開／收起 */
+.stg{margin-top:12px}
+.sh{font:inherit;width:100%;display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 16px;background:#fff;border:1px solid var(--line);border-radius:6px;color:var(--ink);cursor:pointer;text-align:left;transition:background .15s ease,border-color .15s ease,transform .18s var(--eo)}
+.sh b{flex:1;font-size:calc(20px*var(--z));font-weight:700;letter-spacing:2px;color:var(--ink)}
+.sh small{font-size:calc(14px*var(--z));color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sh svg{flex:none;color:var(--teal)}
+.sh .chev{color:var(--sub);transition:transform .2s var(--eo),color .2s ease}
+.sh[aria-expanded=true]{border-color:var(--teal);background:var(--tealbg)}
+.sh[aria-expanded=true] .chev{transform:rotate(180deg);color:var(--teal)}
+.sh:hover{border-color:var(--c)}
+.sh:active{background:color-mix(in srgb,var(--c) 12%,#fff)}
+.sh:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+/* 階段內容展開／收起：淡入（所有瀏覽器）；支援的瀏覽器（Chrome／Edge）再加高度滑動。收起比展開快 */
+.sp{padding:2px 0 10px;transition:opacity .25s var(--eo);transition:opacity .25s var(--eo),display .25s allow-discrete}
+.sp[hidden]{display:none;opacity:0;transition-duration:.18s}
+@starting-style{.sp{opacity:0}}
+@supports (interpolate-size:allow-keywords){
+.sp{interpolate-size:allow-keywords;height:auto;overflow:clip;overflow-clip-margin:16px;transition:height .25s var(--eo),opacity .25s var(--eo),display .25s allow-discrete}
+.sp[hidden]{height:0}
+@starting-style{.sp{height:0}}
+}
+section{margin-top:16px}
+h2{font-size:calc(15px*var(--z));font-weight:700;color:var(--ink);margin:0 0 8px;display:flex;align-items:center;gap:8px}
+h2:before{content:"";width:2px;height:14px;border-radius:1px;background:var(--teal);flex:none}
+h2 span{color:var(--sub);font-weight:500}
+.grid{display:grid;gap:10px}
+@media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
+@media(min-width:1000px){.grid{grid-template-columns:1fr 1fr 1fr}}
+a.card{display:flex;align-items:center;gap:14px;min-height:80px;padding:14px 14px 14px 18px;background:#fff;border:1px solid var(--line);border-radius:6px;color:inherit;text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,.06);transition:transform .2s var(--eo),box-shadow .2s ease,background .15s ease,border-color .15s ease}
+a.card:hover{border-color:var(--teal);box-shadow:0 .5rem 1rem rgba(0,0,0,.15)}
+a.card:active,a.card.tap{transform:scale(.98);background:var(--tealbg);border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+a.card:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.card div{flex:1;min-width:0}
+.card b{display:block;font-size:calc(18px*var(--z));font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.card span{display:block;font-size:calc(14px*var(--z));color:var(--sub);margin-top:3px}
+.card i{flex:none;width:32px;height:32px;color:var(--teal);display:grid;place-items:center;transition:transform .15s ease-out}
+a.card:active i{transform:translateX(3px)}
+.empty{margin-top:40px;text-align:center;color:var(--sub);font-size:calc(15px*var(--z))}
+.empty b{display:block;color:var(--ink);font-size:calc(17px*var(--z));margin-bottom:6px}
+footer{padding:28px 16px 32px;text-align:center;font-size:calc(13px*var(--z));letter-spacing:1px;color:var(--sub);font-variant-numeric:tabular-nums}
+footer:empty{display:none}
+mark{background:#FDE7B0;color:inherit;border-radius:4px}
+/* ───── 動畫（純 CSS，依 emil-design-eng：0.3 秒內、自訂 ease-out 曲線） ───── */
+/* 卡片載入時依序淡入；打字搜尋時關掉，避免每打一字就閃一次 */
+@keyframes cin{from{opacity:0;transform:translateY(6px)}}
+/* 延遲＝分類順序（--sd，每個 0.04 秒，最多 0.16）＋分類內卡片順序（--cd，每張 0.03 秒，最多 0.09） */
+.grid>a.card{animation:cin .28s var(--eo) backwards;animation-delay:calc(var(--sd,0s) + var(--cd,0s))}
+.sp>section:nth-child(2){--sd:.04s}.sp>section:nth-child(3){--sd:.08s}.sp>section:nth-child(4){--sd:.12s}.sp>section:nth-child(n+5){--sd:.16s}
+.grid>a.card:nth-child(2){--cd:.03s}.grid>a.card:nth-child(3){--cd:.06s}.grid>a.card:nth-child(n+4){--cd:.09s}
+body:has(#q:not(:placeholder-shown)) .grid>a.card{animation:none}
+body:has(#q:not(:placeholder-shown)) .sp{transition:none}
+/* 滑過：只給有滑鼠的電腦（手機點一下不會卡在上浮狀態） */
+@media(hover:hover) and (pointer:fine){
+#tg:hover,#rf:hover,.sh:hover{transform:translateY(-1px)}
+.seg button:not([aria-pressed=true]):hover,.search button:hover{color:var(--teal)}
+a.card:hover{transform:translateY(-2px)}
+}
+/* 按下：「壓下去」的感覺 */
+.hb:active,.seg button:active{transform:scale(.97);transition-duration:.12s}
+.search button:active{transform:scale(.95);transition-duration:.12s}
+.sh:active,a.card:active,a.card.tap{transform:scale(.98);transition-duration:.12s}
+/* 使用者開了「減少動態效果」：全部動畫關閉，只保留顏色狀態 */
+@media(prefers-reduced-motion:reduce){
+*,*:before,*:after{transition:none!important;animation:none!important}
+#tg:hover,#rf:hover,.sh:hover,a.card:hover,.hb:active,.seg button:active,.search button:active,.sh:active,a.card:active,a.card.tap,a.card:active i{transform:none!important}
+}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <div class="trow">
+    <h1><span class="nw">平實安居（二期）</span><span class="nw">施工項目管理工具</span></h1>
+    <button class="hb" id="tg" aria-expanded="false" aria-controls="tools"><span>工具</span><svg class="tgc" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  </div>
+  <div class="tools" id="tools" hidden>
+    <span class="hz"><button class="hb" id="zD" aria-label="字體縮小">A−</button><b id="zV">100%</b><button class="hb" id="zU" aria-label="字體放大">A＋</button></span>
+    <a class="hb" id="rf" href="<?= home ?>" target="_top"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>重新整理</a>
+  </div>
+  <div class="seg" role="group" aria-label="基地">
+    <button data-b="B"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>B 基地</button><button data-b="C"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>C 基地</button>
+  </div>
+</div></div>
+<div class="bar"><div class="wrap">
+  <div class="search">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <input id="q" type="search" placeholder="搜尋工具名稱或說明" aria-label="搜尋工具" autocomplete="off">
+    <button id="clr" aria-label="清除搜尋" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+  </div>
+</div></div>
+<main class="wrap" id="list" aria-live="polite"></main>
+<footer class="wrap" id="ver"></footer>
+<script>
+var D=<?!= data ?>;
+var $=function(s){return document.querySelector(s)};
+function get(k){try{return localStorage.getItem(k)}catch(e){}}
+function put(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var st={b:get('b')||'B',q:''};
+/* 階段不再分色，一律用品牌青綠（和 3 個網頁的頂部列同色） */
+function col(){return'#007A87'}
+var ARROW='<i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></i>';
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
+function hi(t){t=esc(t);if(!st.q)return t;var q=esc(st.q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return t.replace(new RegExp(q,'gi'),function(m){return'<mark>'+m+'</mark>'})}
+function short(n){return n.replace(/^\d+\s*/,'')}
+function inBase(t){return t.b.indexOf(st.b)>-1}
+function safe(u){return /^https?:\/\//i.test(u)?u:'#'}
+function card(t){return'<a class="card" href="'+esc(safe(t.u))+'" target="_top"><div><b>'+hi(t.n)+'</b>'+(t.d?'<span>'+hi(t.d)+'</span>':'')+'</div>'+ARROW+'</a>'}
+function groups(list,stage,label){
+  var order=stage?stage.i.slice():[],g={},c=col(stage?stage.n:'');
+  list.forEach(function(t){(g[t.i]=g[t.i]||[]).push(t);if(order.indexOf(t.i)<0)order.push(t.i)});
+  return order.filter(function(k){return g[k]}).map(function(k){
+    return'<section style="--c:'+c+'"><h2>'+(label?esc(label)+' <span>›</span> ':'')+esc(k||'未分類')+'</h2><div class="grid">'+g[k].map(card).join('')+'</div></section>'}).join('');
+}
+/* 展開狀態存在這支裝置（open = 已展開的階段名稱）。從沒點過時，預設只展開第一個有網頁的階段 */
+var open=null;try{open=JSON.parse(get('open'))}catch(e){}
+var CHEV='<svg class="chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',LAYERS='<svg class="si" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>';
+function stageBox(stage,list,isOpen,k){
+  var n=stage?stage.n:'其他';
+  return'<div class="stg" style="--c:'+col(stage?stage.n:'')+'"><button class="sh" data-s="'+esc(n)+'" aria-expanded="'+isOpen+'" aria-controls="sp'+k+'">'+LAYERS+'<b>'+esc(short(n))+'</b><small>'+list.length+' 項</small>'+CHEV+'</button>'+
+    '<div class="sp" id="sp'+k+'"'+(isOpen?'':' hidden')+'>'+groups(list,stage)+'</div></div>';
+}
+function render(){
+  document.querySelectorAll('.seg button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.b===st.b)});
+  var mine=D.tools.filter(inBase),L=$('#list'),q=st.q.toLowerCase();
+  if(q)mine=mine.filter(function(t){return(t.n+' '+t.d+' '+t.i).toLowerCase().indexOf(q)>-1});
+  /* 自動隱藏：這個基地沒有任何網頁的階段不顯示 */
+  var vis=[];
+  D.stages.forEach(function(s){var a=mine.filter(function(t){return t.s===s.n});if(a.length)vis.push([s,a])});
+  var rest=mine.filter(function(t){return!D.stages.some(function(s){return s.n===t.s})});
+  if(rest.length)vis.push([null,rest]);
+  var def=open||(vis[0]?[vis[0][0]?vis[0][0].n:'其他']:[]);
+  L.innerHTML=vis.map(function(v,k){return stageBox(v[0],v[1],q?true:def.indexOf(v[0]?v[0].n:'其他')>-1,k)}).join('')||
+    (q?'<p class="empty"><b>找不到「'+esc(st.q)+'」</b>'+st.b+' 基地沒有符合的工具，換個關鍵字或切換基地試試。</p>'
+      :'<p class="empty"><b>'+st.b+' 基地還沒有工具</b>在試算表「網頁目錄」新增一列，<br>並把「顯示」設為「是」，重新整理就會出現。</p>');
+}
+document.querySelector('.seg').onclick=function(e){var b=e.target.closest('button');if(!b)return;st.b=b.dataset.b;put('b',st.b);render()};
+$('#list').onclick=function(e){
+  var b=e.target.closest('.sh');if(!b)return;
+  var on=b.getAttribute('aria-expanded')!=='true',p=document.getElementById(b.getAttribute('aria-controls'));
+  b.setAttribute('aria-expanded',on);p.hidden=!on;
+  if(st.q)return;   /* 搜尋時的展開不記住 */
+  var s=[];document.querySelectorAll('.sh[aria-expanded=true]').forEach(function(x){s.push(x.dataset.s)});
+  /* 保留目前看不到（另一個基地）的階段的展開狀態 */
+  (open||[]).forEach(function(n){if(!document.querySelector('.sh[data-s="'+n.replace(/"/g,'\\"')+'"]')&&s.indexOf(n)<0)s.push(n)});
+  open=s;put('open',JSON.stringify(s));
+};
+$('#q').oninput=function(){st.q=this.value.trim();$('#clr').hidden=!this.value;render()};
+$('#clr').onclick=function(){$('#q').value='';st.q='';this.hidden=true;render();$('#q').focus()};
+/* 工具列收放、字體調整（80%～150%，記在瀏覽器） */
+function tools(open){$('#tools').hidden=!open;$('#tg').setAttribute('aria-expanded',open);$('#tg span').textContent=open?'收起':'工具';put('tg',open?'1':'')}
+$('#tg').onclick=function(){tools($('#tools').hidden)};
+var Z=+get('hz')||1;
+function zoom(d){Z=Math.round(Math.min(1.5,Math.max(.8,Z+d))*10)/10;document.documentElement.style.setProperty('--z',Z);$('#zV').textContent=Math.round(Z*100)+'%';put('hz',String(Z))}
+$('#zD').onclick=function(){zoom(-.1)};$('#zU').onclick=function(){zoom(.1)};
+tools(!!get('tg'));zoom(0);
+$('#ver').textContent=D.v||'';
+render();
+/* 手機點擊回饋 */
+document.addEventListener('touchstart',function(e){var a=e.target.closest&&e.target.closest('a.card');if(a){a.classList.add('tap');setTimeout(function(){a.classList.remove('tap')},250)}},{passive:true});
+</script>
+</body>
+</html>
