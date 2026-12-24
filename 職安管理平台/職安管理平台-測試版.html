@@ -451,7 +451,7 @@ body.m .mask.mvin .dlg{animation:jSheet .32s var(--pa-eo)}
 /* 職安管理平台（單機測試版）：資料存在瀏覽器 localStorage，照片存在 IndexedDB，不上傳、不連接 AI */
 (function(){
 'use strict';
-const VER='v0.7 · 2026/12/24',KEY='safety_test_v1',DKEY=KEY+'_draft',UKEY=KEY+'_me',PW='5678';
+const VER='v0.8 · 2026/12/24',KEY='safety_test_v1',DKEY=KEY+'_draft',UKEY=KEY+'_me',PW='5678';
 const UNITS=['每日巡檢','聯合巡檢','職安室','監造','專管','勞檢','環保局','住都中心'];
 const CATS=['跌倒','墜落、滾落','感電','環保','刺割擦傷','衝撞','物體飛落','物體倒塌崩塌','被撞','被捲被夾','踏穿','溺斃','高低溫','有害物質','爆炸','火災','不當行為動作','化學品洩漏','管理不當','5S'];
 const DOCS=['工程保險','安衛管理手冊','安衛工作守則','業務主管提報','作業主管提報','勞保'];
@@ -461,7 +461,8 @@ const QK=[['臨時電盤未上鎖','感電'],['電線（延長線）破損','感
 /* 常用位置的預設值；之後在「後台管理」增減 */
 const LOCS=['導溝','大門出入口','周邊道路','連續壁施工區','土方區','圍籬','沉澱池','材料堆置區','鋼筋加工區','洗車台','廁所','工務所'];
 /* 一開始就放好的假名單，可以刪除，刪掉後不會再出現 */
-const DP=['王○○','李○○','張○○','陳○○'],DV=[['甲廠商','連續壁',6],['乙廠商','吊掛',4],['丙廠商','鋼筋',5],['丁廠商','土方',2]];
+/* 假名單：前 4 位是 B 基地、後 4 位是 C 基地（正式版再接真的值星試算表） */
+const DP=['王○○','李○○','張○○','陳○○','林○○','黃○○','吳○○','周○○'],DV=[['甲廠商','連續壁',6],['乙廠商','吊掛',4],['丙廠商','鋼筋',5],['丁廠商','土方',2]];
 const NOVD='尚未確認',ST={open:'未改善',wait:'待確認',done:'已結案'};
 const TABS=[['home','總覽'],['insp','巡檢'],['def','缺失'],['stat','統計'],['duty','值星'],['vd','廠商'],['log','修改紀錄'],['adm','後台管理']];
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -475,7 +476,13 @@ const mon=s=>add(s,-((D(s).getDay()+6)%7)),nowT=()=>{const d=new Date();return i
 const okDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')&&!isNaN(D(s));
 /* ---------- 資料 ---------- */
 const blank=()=>({v:1,seq:0,insp:[],def:[],log:[],duty:{},ppl:[],vd:[],loc:LOCS.slice(),qk:QK.map(x=>x.slice()),base:{},mr:{}});
-const seed=d=>{if(d.seed)return d;d.seed=1;if(!d.ppl.length)d.ppl=DP.slice();if(!d.vd.length)d.vd=DV.map(v=>({id:'V'+(++d.seq),name:v[0],job:v[1],man:'示範聯絡人',tel:'0900-000-000',docs:Object.fromEntries(DOCS.slice(0,v[2]).map(k=>[k,add(today(),-60)]))}));return d};
+/* 假值星：照試算表的排法，每週 B、C 各 1 人，週一到週六，週日不排；偶爾有人休假（同一天不會兩人都休） */
+const rota=s=>{const w=D(s).getDay(),k=Math.floor(Math.round((D(s)-D('2026-01-05'))/864e5)/7),m=(x,n)=>(x%n+n)%n,o=[];if(!w)return o;if(!(m(k,3)===1&&w===3))o.push(DP[m(k,4)]);if(!(m(k,3)===2&&w===6))o.push(DP[4+m(k,4)]);return o};
+/* 第一次打開時，從今天起補 5 週；自己排過的日期不動；已經換成自己人員名單的裝置，不放假名字 */
+const seedDuty=d=>{if(d.dseed)return d;d.dseed=1;if(!d.ppl.some(n=>DP.includes(n)))return d;DP.forEach(n=>{if(!d.ppl.includes(n))d.ppl.push(n)});for(let i=0;i<35;i++){const s=add(today(),i),w=rota(s);if(w.length&&!(d.duty[s]||[]).length)d.duty[s]=w}return d};
+const dn=n=>{const i=DP.indexOf(n);return i<0?n:(i<4?'B ':'C ')+n};
+const seed0=d=>{if(d.seed)return d;d.seed=1;if(!d.ppl.length)d.ppl=DP.slice();if(!d.vd.length)d.vd=DV.map(v=>({id:'V'+(++d.seq),name:v[0],job:v[1],man:'示範聯絡人',tel:'0900-000-000',docs:Object.fromEntries(DOCS.slice(0,v[2]).map(k=>[k,add(today(),-60)]))}));return d};
+const seed=d=>seedDuty(seed0(d));
 /* 全部重來：位置和常用缺失是後台設定，保留 */
 const fresh=()=>seed(Object.assign(blank(),{loc:DB.loc,qk:DB.qk,base:DB.base}));
 const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch(e){return f}};
@@ -550,7 +557,7 @@ function weekRange(s){const a=mon(s);return[a,add(a,6)]}
 function vHome(){
   const t=today(),[a,b]=weekRange(t),L=DB.def.filter(inSite),op=L.filter(d=>d.st==='open'),lt=op.filter(late),ur=op.filter(d=>late(d)||rk(d)==='H').sort(byUrg);
   const wi=DB.insp.filter(i=>i.date>=a&&i.date<=b),nw=L.filter(d=>d.date>=a&&d.date<=b).length,lw=L.filter(d=>d.date>=add(a,-7)&&d.date<a).length;
-  const did=DB.insp.some(i=>i.date===t&&i.unit==='每日巡檢'),du=(DB.duty[t]||[]).join('、'),by=UNITS.map(u=>[u,wi.filter(i=>i.unit===u).length]).filter(x=>x[1]).map(x=>x[0].replace('巡檢','')+' '+x[1]).join('・');
+  const did=DB.insp.some(i=>i.date===t&&i.unit==='每日巡檢'),du=(DB.duty[t]||[]).map(dn).join('、'),by=UNITS.map(u=>[u,wi.filter(i=>i.unit===u).length]).filter(x=>x[1]).map(x=>x[0].replace('巡檢','')+' '+x[1]).join('・');
   const pt=s=>DB.def.filter(d=>d.site===s&&d.date.slice(0,7)===t.slice(0,7)).reduce((n,d)=>n+(+d.pts||0),0);
   return siteSeg()+(DB.insp.length||!MOB()?'':'<div class="card stack"><b>還沒有巡檢資料</b><div class="note">想先看有資料的樣子，可以放入假的示範資料。</div><button class="btn" style="min-height:52px;font-size:16px" data-a="demo">產生示範資料</button></div>')+`<div class="card today"><div><b>${roc(t)}（${wd(t)}）</b><p>${did?'✅ 今天的每日巡檢已填':'今天的每日巡檢還沒填'}</p><span class="note">今天輪值：${E(du)||'還沒排班'}</span></div><button class="btn p" data-a="fill">${DR?'繼續填':'＋ 填巡檢'}</button></div>
   <div class="kp"><button class="card r" data-a="go" data-v="open">未改善<b>${op.length} 項</b>${lt.length?'其中 '+lt.length+' 項逾期':'沒有逾期'}</button><button class="card o" data-a="go" data-v="wait">待職安確認<b>${L.filter(d=>d.st==='wait').length} 項</b>已回報改善</button><button class="card" data-a="tab" data-v="insp">本週巡檢<b>${wi.length} 次</b>${by||'還沒有紀錄'}</button><button class="card" data-a="tab" data-v="stat">本週新缺失<b>${nw} 項</b>上週 ${lw} 項</button></div>
@@ -714,10 +721,10 @@ function vChart(){const L=DB.def.filter(inSite),t=today().slice(0,7),M=[];for(le
 function vDuty(){const a=mon(UI.dw),t=today(),m=UI.dw.slice(0,7),days=[0,1,2,3,4,5,6].map(i=>add(a,i)),ds=Object.keys(DB.duty).filter(x=>x.slice(0,7)===m&&DB.duty[x].length),P={};
   ds.forEach(x=>{const done=DB.insp.some(i=>i.date===x&&i.unit==='每日巡檢');DB.duty[x].forEach(n=>{P[n]=P[n]||[0,0,0];P[n][0]++;if(done)P[n][1]++;else if(x<t)P[n][2]++})});
   return`<div class="bar" style="justify-content:center;margin:0"><button class="btn" data-a="dw" data-v="-7" aria-label="上週">‹</button><b>${roc(a)}～${md(days[6])}</b><button class="btn" data-a="dw" data-v="7" aria-label="下週">›</button><button class="btn" data-a="dw" data-v="0">回本週</button></div>
-  <div class="note">點一天就可以排人。右邊會顯示當天的每日巡檢填了沒。</div><div class="li">${days.map(x=>{const n=DB.duty[x]||[],i=DB.insp.find(k=>k.date===x&&k.unit==='每日巡檢'),s=i?['t-done','已填']:x>t?['t-mu','還沒到']:x===t?['t-open','今天還沒填']:n.length?['t-late','沒有填']:['t-mu','沒排班'];return`<button data-a="duty" data-v="${x}"><span style="min-width:60px"><b>${md(x)}</b><small>週${wd(x)}</small></span><span class="x">${n.length?E(n.join('、')):'<span class="mu">＋ 排人</span>'}${i&&n.length&&!n.some(k=>i.who.includes(k))?`<small>實際檢查人：${E(i.who.join('、'))}</small>`:''}</span><span class="tag ${s[0]}">${s[1]}</span></button>`}).join('')}</div>
+  <div class="note">點一天就可以排人。右邊會顯示當天的每日巡檢填了沒。${days.some(x=>(DB.duty[x]||[]).some(n=>DP.includes(n)))?'<br><b>示範排班（假資料），有「○○」的都是假名字。</b>':''}</div><div class="li">${days.map(x=>{const n=DB.duty[x]||[],i=DB.insp.find(k=>k.date===x&&k.unit==='每日巡檢'),s=i?['t-done','已填']:x>t?['t-mu','還沒到']:x===t?['t-open','今天還沒填']:n.length?['t-late','沒有填']:['t-mu','沒排班'];return`<button data-a="duty" data-v="${x}"><span style="min-width:60px"><b>${md(x)}</b><small>週${wd(x)}</small></span><span class="x">${n.length?E(n.map(dn).join('、')):'<span class="mu">＋ 排人</span>'}${i&&n.length&&!n.some(k=>i.who.includes(k))?`<small>實際檢查人：${E(i.who.join('、'))}</small>`:''}</span><span class="tag ${s[0]}">${s[1]}</span></button>`}).join('')}</div>
   <h3 class="h">${ym(m)} 責任統計</h3><div class="tw"><table class="tbl rt"><thead><tr><th>人員</th><th>排班天數</th><th>當天已填</th><th>當天沒填</th></tr></thead><tbody>${Object.entries(P).map(([n,x])=>`<tr><td>${E(n)}</td><td>${x[0]}</td><td>${x[1]}</td><td class="${x[2]?'ng':''}">${x[2]}</td></tr>`).join('')||'<tr><td colspan="4">這個月還沒有排班</td></tr>'}</tbody></table></div>
   <h3 class="h">人員名單</h3><div class="card stack"><div class="chs">${DB.ppl.map(n=>`<span class="chip" style="cursor:default">${E(n)}<button class="lnk" style="padding:8px;color:#b42318;text-decoration:none" data-a="pDel" data-v="${E(n)}" aria-label="移除${E(n)}">✕</button></span>`).join('')||'<span class="mu">還沒有人員</span>'}</div><div class="flt"><input class="in" id="pn" maxlength="20" placeholder="新增人員名字" aria-label="新增人員名字"><button class="btn p" style="min-height:44px" data-a="pAdd">加入</button></div></div>`}
-function dutyDlg(){const P=DB.ppl.concat(ED.who.filter(x=>!DB.ppl.includes(x)));dlg(roc(ED.day)+'（'+wd(ED.day)+'）值星',P.length?`<div class="chs">${P.map(n=>`<button class="chip ${ED.who.includes(n)?'done':''}" aria-pressed="${ED.who.includes(n)}" data-a="who" data-m="ed" data-v="${E(n)}">${E(n)}</button>`).join('')}</div><button class="btn" data-a="dutyPrev">沿用前一次排班</button><button class="btn p" style="min-height:50px" data-a="dutyOk">儲存</button>`:'<div class="empty">請先在下面的「人員名單」加入人員。</div>')}
+function dutyDlg(){const P=DB.ppl.concat(ED.who.filter(x=>!DB.ppl.includes(x)));dlg(roc(ED.day)+'（'+wd(ED.day)+'）值星',P.length?`<div class="chs">${P.map(n=>`<button class="chip ${ED.who.includes(n)?'done':''}" aria-pressed="${ED.who.includes(n)}" data-a="who" data-m="ed" data-v="${E(n)}">${E(dn(n))}</button>`).join('')}</div><button class="btn" data-a="dutyPrev">沿用前一次排班</button><button class="btn p" style="min-height:50px" data-a="dutyOk">儲存</button>`:'<div class="empty">請先在下面的「人員名單」加入人員。</div>')}
 /* ---------- 後台管理（要職安密碼） ---------- */
 const admL=()=>UI.av==='q'?DB.qk:DB.loc;
 function vAdm(){const q=UI.av==='q',L=admL();return`<div class="sg3">${[['l','位置'],['q','常用缺失']].map(x=>`<button class="${(q?'q':'l')===x[0]?'on':''}" aria-pressed="${(q?'q':'l')===x[0]}" data-a="ui" data-k="av" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
@@ -763,8 +770,8 @@ async function demo(){const t=today(),K=[['臨時電盤未上鎖','感電',0],['
   const old=ME.name;ME.name='示範資料';DB=fresh();
   const pic=async(k,z)=>{const c=document.createElement('canvas');c.width=480;c.height=360;const g=c.getContext('2d');g.fillStyle=['#ead9c4','#f3e3a6','#cfe8d8'][z||0];g.fillRect(0,0,480,360);g.fillStyle='#1b2a3a';g.textAlign='center';g.font='bold 34px sans-serif';g.fillText(['改善前','改善中','改善後'][z||0],240,150);g.font='26px sans-serif';g.fillText('示範照片 '+(k+1),240,205);const id=pid();const b=await cvBlob(c);await ph('readwrite',s=>{s.put(b,id)});return id};
   let pics=true;const add1=async(date,unit,n,who)=>{const id=nid('I');DB.insp.push({id,date,unit,who,note:'',by:'示範資料',at:date+' 17:00'});for(let j=0;j<n.length;j++){const k=n[j],age=diff(t,date),d={site:k%2?'B':'C',loc:LOC[rnd(5)],txt:K[k][0],vd:V[K[k][2]][0],cat:K[k][1],risk:[0,1,5].includes(k)?'H':k%4===3?'L':'M',due:dueOf(date,[0,1,5].includes(k)?'H':'M'),pts:unit==='監造'?1:'',pb:[]};if(pics&&age<21)try{d.pb=[await pic(k)]}catch(e){pics=false}pushDef(d,id);const x=DB.def[DB.def.length-1];if(age>4||age>1&&rnd(3)){const fd=add(date,Math.min(age,1+rnd(2)));x.fix={date:fd,who:'李○○',txt:'已改善',prev:repN(x)>2?'每天開工前由領班檢查一次':''};x.st='wait';if(pics&&age<21)try{x.pm=[await pic(k,1)];x.pmd=fd;x.pmt='施工人員改善中';x.pa=[await pic(k,2)]}catch(e){pics=false}log(x.id,'回報改善','已改善');if(age>5){x.ok={date:add(fd,1)>t?t:add(fd,1),who:'王○○'};x.st='done';log(x.id,'確認結案','')}}else if(age===1&&j===0&&pics){x.pm=[await pic(k,1)];x.pmd=t;x.pmt='施工人員改善中'}}};
-  for(let i=75;i>=0;i--){const s=add(t,-i),w=D(s).getDay();if(!w)continue;const who=[P[i%4],P[(i+1)%4]];if(i<40)DB.duty[s]=who;if(i===0||i===5)continue;const n=rnd(3),L=[];for(let j=0;j<n;j++)L.push(rnd(12));if(i===3||i===1)L.push(1);await add1(s,'每日巡檢',L,who);if(w===3)await add1(s,'聯合巡檢',[rnd(12)],P.slice(0,3));if(w===2)await add1(s,'監造',[rnd(12)],['監造人員'])}
-  for(let i=1;i<4;i++)if(D(add(t,i)).getDay())DB.duty[add(t,i)]=[P[i%4],P[(i+1)%4]];ME.name=old;save();if(!pics)toast('示範照片存不進去，其他資料正常')}
+  for(let i=75;i>=0;i--){const s=add(t,-i),w=D(s).getDay();if(!w)continue;const who=rota(s);if(i<40)DB.duty[s]=who.slice();if(i===0||i===5)continue;const n=rnd(3),L=[];for(let j=0;j<n;j++)L.push(rnd(12));if(i===3||i===1)L.push(1);await add1(s,'每日巡檢',L,who);if(w===3)await add1(s,'聯合巡檢',[rnd(12)],P.slice(0,3));if(w===2)await add1(s,'監造',[rnd(12)],['監造人員'])}
+  ME.name=old;save();if(!pics)toast('示範照片存不進去，其他資料正常')}
 const allPh=()=>DB.def.flatMap(allP).concat(DR?DR.defs.flatMap(d=>d.pb):[]);
 /* ---------- 畫面 ---------- */
 const MOB=()=>matchMedia('(max-width:760px)').matches;
@@ -816,7 +823,7 @@ const A={
   tools,zm(v){ME.zoom=Math.min(1.4,Math.max(.9,Math.round(((ME.zoom||1)+v*.1)*10)/10));put(UKEY,ME);render()},
   zoom(v,b){if(!b.src)return;const e=document.createElement('div');e.className='iv';e.innerHTML=`<img src="${b.src}" alt="放大的照片">`;e.onclick=()=>e.remove();document.body.appendChild(e)},
   demo(){ask(DB.insp.length||DR?'會先清掉目前所有資料，再放入示範資料（全部是假的）。確定嗎？':'要放入示範資料嗎？（全部是假的，之後可以清除）',async()=>{toast('正在產生示範資料…');await phDel(allPh());DR=null;saveDR();await demo();UI.tab='home';lastV='';render();toast('示範資料已放入')},'產生示範資料')},
-  wipe(){ask('會清除這台裝置上的所有巡檢、缺失、照片、排班和自己加的廠商，而且不能復原。\n（後台設定的位置和常用缺失會保留）\n確定嗎？',async()=>{await phDel(allPh());DB=fresh();DR=null;saveDR();save();UI.tab='home';render();toast('已全部清除')},'全部清除',1)},
+  wipe(){ask('會清除這台裝置上的所有巡檢、缺失、照片、排班和自己加的廠商，而且不能復原。\n（後台設定的位置和常用缺失會保留，並放回假的廠商和值星排班）\n確定嗎？',async()=>{await phDel(allPh());DB=fresh();DR=null;saveDR();save();UI.tab='home';render();toast('已全部清除')},'全部清除',1)},
   fill:startFill,step(v){step(+v)},send,noDef(){const b=inBad(DR);if(b.length)return toast('請檢查：'+b.join('、'));ask(roc(DR.date)+' '+DR.unit+'\n這次巡檢沒有缺失，要直接送出嗎？',send,'送出')},
   drAdd(){DR.defs.push(newDef());DR.chk=0;saveDR();render();$$('main>.card').pop().scrollIntoView({block:'start'})},drDel(v){ask('要刪除第 '+(+v+1)+' 筆缺失嗎？',()=>{phDel(DR.defs.splice(+v,1)[0].pb);saveDR();render()},'刪除',1)},
   merge(v){const d=DR.defs[+v],go=()=>{DR.defs[+v-1].pb.push(...d.pb);DR.defs.splice(+v,1);saveDR();render();toast('照片已併到第 '+v+' 筆')};d.txt.trim()?ask('第 '+(+v+1)+' 筆已經填了文字，併過去後文字會刪掉，只留照片。確定嗎？',go):go()},
