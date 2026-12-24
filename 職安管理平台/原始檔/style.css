@@ -150,3 +150,6 @@ body.m .wc{padding:8px}body.m .wt{font-size:10.5px}body.m .wt td{padding:6px 1px
 @media(min-width:761px){.docs .dr{grid-template-columns:1fr 290px;align-items:center}.docs .dr>.note,.docs .dr>.lb{grid-column:1/-1}}
 .dn .xd{min-height:48px;align-self:flex-end}
 @media(min-width:761px){#exts .dr{grid-template-columns:1fr}#exts .sg3{max-width:290px;width:100%}}
+/* 存成 Word 按鈕 */
+.dc .ft.f3{grid-template-columns:1fr .7fr 1fr}.dc .ft.f3 .btn{padding-left:4px;padding-right:4px;white-space:nowrap}
+@media(max-width:760px){.flt.fw{display:grid;grid-template-columns:1fr 1fr}.flt.fw .in{grid-column:1/-1}}
