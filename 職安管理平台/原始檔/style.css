@@ -138,3 +138,7 @@ body.m .stick .btn{min-height:56px;font-size:16px;flex:1 1 auto;padding:0 10px}b
 /* 每月缺失統計圖 */
 .mc{display:flex;flex-direction:column;gap:8px;padding:12px}.msvg{display:block;width:100%;height:auto;max-width:900px;margin:0 auto}
 body.m .mc{padding:8px}.mp .msvg{max-width:none}
+/* 週報簡報表格 */
+.wc{padding:12px}.wt{border-collapse:collapse;table-layout:fixed;width:100%;max-width:1000px;margin:0 auto;background:#fff;color:#000;font-weight:700;text-align:center;font-size:16px}.wt td{border:1px solid #a5531d;padding:7px 4px;line-height:1.3}.wt .s{background:#e7aa80}.wt .h{background:#f7e3d5}.wc .warn{margin-top:10px}
+body.m .wc{padding:8px}body.m .wt{font-size:10.5px}body.m .wt td{padding:6px 1px}
+.bg{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:8px 6px;align-items:center}.bg>span{font-size:13px;text-align:center}.bg .in{min-width:0;text-align:center;padding-left:4px;padding-right:4px}
