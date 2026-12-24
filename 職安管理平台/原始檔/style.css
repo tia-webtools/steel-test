@@ -148,3 +148,5 @@ body.m .wc{padding:8px}body.m .wt{font-size:10.5px}body.m .wt td{padding:6px 1px
 .docs{display:flex;flex-direction:column}.dr{padding:12px 0;border-top:1px solid #e3eae8;display:grid;gap:8px}.dn{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .docs .sg3 .d-ok.on{background:#1f7a46;color:#fff}.docs .sg3 .d-no.on{color:#b42318}.docs .sg3 .d-na.on{color:#4c5b68}.insl .tag{display:inline-block}
 @media(min-width:761px){.docs .dr{grid-template-columns:1fr 290px;align-items:center}.docs .dr>.note,.docs .dr>.lb{grid-column:1/-1}}
+.dn .xd{min-height:48px;align-self:flex-end}
+@media(min-width:761px){#exts .dr{grid-template-columns:1fr}#exts .sg3{max-width:290px;width:100%}}
