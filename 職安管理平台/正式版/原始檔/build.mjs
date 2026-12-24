@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.resolve(HERE, '..'), T = path.resolve(HERE, '../../原始檔');
-const VER = 'v1.0 · 2026/12/24', LIMIT = 512 * 1024, rd = (d, f) => fs.readFileSync(path.join(d, f), 'utf8');
+const VER = 'v1.1 · 2026/12/24', LIMIT = 512 * 1024, rd = (d, f) => fs.readFileSync(path.join(d, f), 'utf8');
 let s = rd(T, 'app.js');
 const once = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw Error('要替換的地方找到 ' + n + ' 次：' + a.slice(0, 90)); s = s.replace(a, () => b) };
 /* 從 a 開頭到 b 前面整段換掉 */
@@ -54,8 +54,9 @@ const left = /測試版|\bDP\b|\bDV\b|rota\(|seed|5678|'demo'|"demo"|wipe/.exec(
 /* Google 的網頁服務會誤判字串裡的 :// 和 <?，先寫成不會誤判的樣子（內容不變） */
 s = s.replace(/:\/\//g, ':\\/\\/').replace(/<\?xml/g, '<\\?xml');
 new Function(s);
+const HOME = 'https://script.google.com/macros/s/AKfycbx6-U0ap722k7A9GAV_t0mnwVgGYX4fXACkbNLWPG-zjPL6XCcoFtdSYJaTIWeMLlH2/exec';
 const top = rd(T, 'topbar.html').trim(), A = '<a href="職安管理平台-測試版.html" target="_top">'; if (top.split(A).length !== 2) throw Error('首頁列的連結和預期不同');
 const html = rd(T, 'app.html').replace('（測試版）', '').replace('/*__PILECSS__*/', () => rd(T, 'pile_style.css')).replace('/*__CSS__*/', () => rd(T, 'style.css')).replace('/*__ANIM__*/', () => rd(T, 'anim.css') + rd(HERE, '雲端.css'))
-  .replace('<!--__TOPBAR__-->', () => top.replace(A, '<a>')).replace('/*__APP__*/', () => s);
+  .replace('<!--__TOPBAR__-->', () => top.replace(A, `<a href="${HOME}" target="_top">`)).replace('/*__APP__*/', () => s);
 const gs = rd(HERE, '後端.js'); new Function(gs);
 for (const [n, t] of [['網頁.html', html], ['程式碼.gs', gs]]) { fs.writeFileSync(path.join(OUT, n), t); const z = Buffer.byteLength(t); console.log(n, z, 'bytes', z < LIMIT ? '（小於 512KB）' : '⚠ 超過 512KB！'); if (z >= LIMIT) process.exitCode = 1 }

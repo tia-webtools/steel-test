@@ -301,16 +301,32 @@ function dutyRead_(ss) {
   }); return { d, g };
 }
 
+/* ---------- 每 7 天自動備份：整份複製到「職安管理平台備份」資料夾，只新增副本，不改原檔、不刪舊備份 ---------- */
+const BK_DAYS = 7, BK_KEYS = ['SRC_ID', 'DB_ID'];
+/* 到期的才備份；失敗的隔 1 小時再試，不會一直重複 */
+function bkDue_() { const P = P_(), t = Date.now(); if (t - +(P.getProperty('BK_TRY') || 0) < 36e5) return []; return BK_KEYS.filter(k => P.getProperty(k) && t - +(P.getProperty('BK_' + k) || 0) >= BK_DAYS * 864e5) }
+function bkDir_() { const P = P_(), id = P.getProperty('BK_DIR'); if (id) try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f } catch (e) { } const f = DriveApp.createFolder('職安管理平台備份'); P.setProperty('BK_DIR', f.getId()); return f }
+function bk_() {
+  const P = P_(), L = lock_(5000, () => { const a = bkDue_(); if (a.length) P.setProperty('BK_TRY', String(Date.now())); return a }); if (!L.length) return { n: 0 };
+  const ok = [], bad = []; L.forEach(k => { const n0 = k === 'SRC_ID' ? '原本的試算表' : '新的試算表'; try { const f = DriveApp.getFileById(P.getProperty(k)), n = now_('yyyy-MM-dd') + ' ' + f.getName(); f.makeCopy(n, bkDir_()); P.setProperty('BK_' + k, String(Date.now())); ok.push(n) } catch (e) { bad.push(n0 + '：' + (e.message || e)) } });
+  if (bad.length) P.setProperty('BK_ERR', '每週備份沒有完成（' + bad.join('；') + '）'); else P.deleteProperty('BK_ERR');
+  lock_(25000, () => append_(tab_(db_(), LOG_TAB, LOG_H), [[now_(), '系統', '', bad.length ? '自動備份沒有完成' : '自動備份', ok.concat(bad).join('；')]])); return { n: ok.length };
+}
+/* v1.1 更新後自動開啟一次「寫回原表」；先核對原表欄位，不對就不開。之後用選單 ⑧ 關掉，不會再自動打開 */
+function wbAuto_(ss) {
+  const P = P_(); if (P.getProperty('WB_AUTO') || !P.getProperty('SRC_ID')) return; if (P.getProperty('WB') !== '1') { wbOpen_(); P.setProperty('WB', '1'); wbBump_(); append_(tab_(ss, LOG_TAB, LOG_H), [[now_(), '系統', '', '開啟寫回原表', '網頁新增的巡檢會自動寫到原本的試算表']]) } P.setProperty('WB_AUTO', '1');
+}
+
 /* 背景工作：打開網頁和存檔後，由網頁叫它做（寫回原表、更新同格式分頁、讀值星、清掉不要的照片） */
 function bg_(p) {
   const L = LockService.getScriptLock(); if (!L.tryLock(500)) return { busy: 1 };
-  try { const ss = db_(), T = load_(ss), E = []; [() => duty_(ss, T, p.duty), () => wbRun_(ss, T, 5), () => mirror_(ss, T), () => phTrash_(ss)].forEach(f => { try { f() } catch (e) { E.push(e.message) } }); SpreadsheetApp.flush(); const o = delta_(ss, T, +p.rev || 0, p.ln); o.wv = P_().getProperty('WBREV') || ''; o.msg = [P_().getProperty('DUTY_ERR')].concat(E).filter(Boolean).join('；'); return o } finally { L.releaseLock() }
+  try { const ss = db_(), T = load_(ss), E = []; [() => duty_(ss, T, p.duty), () => wbAuto_(ss), () => wbRun_(ss, T, 5), () => mirror_(ss, T), () => phTrash_(ss)].forEach(f => { try { f() } catch (e) { E.push(e.message) } }); SpreadsheetApp.flush(); const o = delta_(ss, T, +p.rev || 0, p.ln); o.wv = P_().getProperty('WBREV') || ''; o.bk = o.wb && o.wb.wait ? 0 : bkDue_().length; o.msg = [P_().getProperty('DUTY_ERR'), P_().getProperty('BK_ERR')].concat(E).filter(Boolean).join('；'); return o } finally { L.releaseLock() }
 }
 
 /* ---------- 網頁入口 ---------- */
 function api(s) {
   try {
-    const p = JSON.parse(s), F = { pull: pull_, commit: commit_, phUp: phUp_, phGet: phGet_, bg: bg_, wbSet: wbSet_ };
+    const p = JSON.parse(s), F = { pull: pull_, commit: commit_, phUp: phUp_, phGet: phGet_, bg: bg_, bk: bk_, wbSet: wbSet_ };
     const o = p.a === 'login' ? login_(p) : (need_(Object.prototype.hasOwnProperty.call(F, p.a), '不認得的動作'), role_(p.k), F[p.a](p)); return JSON.stringify(Object.assign({ ok: 1 }, o));
   } catch (e) { return JSON.stringify({ ok: 0, err: e.message || String(e), code: e.code || '' }) }
 }
@@ -347,7 +363,7 @@ function mWb() {
     P.setProperty('WB', '1'); wbBump_(); say_('已開啟寫回原表。')
   })
 }
-function mInfo() { try_(() => { const P = P_(), h = k => P.getProperty(k) ? '✅ 已設定' : '❌ 還沒設定', ss = P.getProperty('DB_ID') ? db_() : null, T = ss && load_(ss); say_(['資料表：' + h('DB_ID'), '填寫密碼：' + h('PW1'), '職安密碼：' + h('PW2'), '原本的試算表：' + h('SRC_ID'), '值星試算表：' + h('DUTY_ID') + (P.getProperty('DUTY_ERR') ? '（' + P.getProperty('DUTY_ERR') + '）' : ''), '舊資料匯入：' + (P.getProperty('IMP') ? '✅ ' + P.getProperty('IMP') : '還沒匯入'), '寫回原表：' + (P.getProperty('WB') === '1' ? '開啟' : '關閉')].concat(T ? ['巡檢 ' + T.insp.L.filter(x => x.o).length + ' 次、缺失 ' + T.def.L.filter(x => x.o).length + ' 項'] : []).join('\n')) }) }
+function mInfo() { try_(() => { const P = P_(), h = k => P.getProperty(k) ? '✅ 已設定' : '❌ 還沒設定', ss = P.getProperty('DB_ID') ? db_() : null, T = ss && load_(ss); say_(['資料表：' + h('DB_ID'), '填寫密碼：' + h('PW1'), '職安密碼：' + h('PW2'), '原本的試算表：' + h('SRC_ID'), '值星試算表：' + h('DUTY_ID') + (P.getProperty('DUTY_ERR') ? '（' + P.getProperty('DUTY_ERR') + '）' : ''), '舊資料匯入：' + (P.getProperty('IMP') ? '✅ ' + P.getProperty('IMP') : '還沒匯入'), '寫回原表：' + (P.getProperty('WB') === '1' ? '開啟' : '關閉'), '上次自動備份：' + (BK_KEYS.map(k => +P.getProperty('BK_' + k)).some(x => x) ? Utilities.formatDate(new Date(Math.max(...BK_KEYS.map(k => +P.getProperty('BK_' + k)))), TZ, 'yyyy-MM-dd HH:mm') : '還沒有') + (P.getProperty('BK_ERR') ? '（' + P.getProperty('BK_ERR') + '）' : '')].concat(T ? ['巡檢 ' + T.insp.L.filter(x => x.o).length + ' 次、缺失 ' + T.def.L.filter(x => x.o).length + ' 項'] : []).join('\n')) }) }
 
 /* ---------- 匯入舊資料（只讀原表） ---------- */
 /* 把「1.… 2.…」「(1)…」拆成一項一項 */
@@ -374,7 +390,7 @@ function parse_(R, tz, skipKey) {
     I.push([i, L]);
   }); return { I, bad, sum };
 }
-function impRead_() { const O = wbOpen_(), L = O.s.getLastRow(), R = L > 1 ? O.s.getRange(2, 1, L - 1, HEAD.length).getValues() : [], key = {}; rows_(tab_(db_(), WB_TAB, WB_H), 4).forEach(r => { if (r[3]) key[JSON.parse(r[3]).join('|')] = 1 }); const X = parse_(R, O.tz, key); X.O = O; X.sig = hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(X.I), Utilities.Charset.UTF_8)); return X }
+function impRead_() { const O = wbOpen_(), L = O.s.getLastRow(), R = L > 1 ? O.s.getRange(2, 1, L - 1, HEAD.length).getValues() : [], key = {}; rows_(tab_(db_(), WB_TAB, WB_H), 4).forEach(r => { if (r[3]) key[JSON.parse(r[3]).join('|')] = 1 }); const X = parse_(R, O.tz || TZ, key); X.O = O; X.sig = hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(X.I), Utilities.Charset.UTF_8)); return X }
 const impN_ = X => X.I.reduce((n, x) => n + x[1].length, 0);
 function mCheck() {
   try_(() => {

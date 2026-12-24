@@ -34,3 +34,15 @@
 【注意】
 - 不要上傳任何密碼、金鑰、.clasprc.json 之類的登入檔。
 - 不要改中間樁的檔案（這個資料夾裡沒有中間樁的程式，只有借用的樣式 pile_style.css、首頁列 topbar.html、眼睛動畫 anim.html）。
+
+【職安管理平台：怎麼更新正式網站】
+- 原始檔：職安管理平台/原始檔（測試版和正式版共用）、職安管理平台/正式版/原始檔（後端.js、雲端.js、雲端.css、build.mjs）。不要直接改 程式碼.gs、網頁.html、職安管理平台-測試版.html，它們是產生出來的。
+- 產生：node 職安管理平台/原始檔/build.mjs（測試版）、node 職安管理平台/正式版/原始檔/build.mjs（正式版，版本號在裡面的 VER）。
+- 上線用 clasp（把程式送到 Google 的工具）。Apps Script 專案編號：13Kyryex5Yq2sRBQ5S8BPjD_ega5Uu4msfbFPYnoHojMN73yavv041Htp
+  1. 雲端對話第一次要登入：clasp login --no-localhost，把連結給使用者，使用者用手機登入後把 localhost 網址貼回來。登入檔放在 scratchpad，不可以放進這個資料夾。
+  2. 先 clone 線上程式，確認和 GitHub 的上一版一樣；不一樣就停下來告訴使用者，先把差異補回 GitHub，不要蓋掉。
+  3. 使用者說「可以」後：先存到 GitHub，再 clasp push，最後 clasp update-deployment 原本的部署編號（用 clasp list-deployments 查，不是 @HEAD 那個），網址才不會變。不要新增部署。
+  4. 上線後重新下載比對，並打開網址確認版本號。
+- 不要加需要新 Google 權限的功能（例如 ScriptApp 定時器、寄信）；使用者重新授權之前，網站會打不開。真的需要時先說明再問。
+- 試算表是正式資料，不要用正式網站填測試資料。網頁新增的巡檢會自動寫回「缺失改善統計表」。
+- 每 7 天自動備份兩份試算表到雲端硬碟「職安管理平台備份」：有人打開網站時才會檢查和執行，不會自動刪舊備份。

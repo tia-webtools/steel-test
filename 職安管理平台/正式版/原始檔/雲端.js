@@ -38,7 +38,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sv]');if
 const idle=()=>READY&&TOK&&!BUSY&&!PEND&&!ED&&!AN&&!$('.mask')&&document.visibilityState==='visible';
 const typing=()=>/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
 async function sync(a,p){const ep=EP0;const r=await call(a,Object.assign(since(),p));if(ep!==EP0||BUSY||ED||AN||$('.mask'))return null;const ch=!r.busy&&apply(r);if(a==='bg'&&!r.busy)MSG=r.msg||'';if(ch&&UI.tab!=='fill'&&!typing())render();return r}
-let bgT;async function bg(p,n){clearTimeout(bgT);n=n||0;try{const r=await sync('bg',p||{});if(n<20&&(!r||r.busy||r.wb&&r.wb.wait))bgT=setTimeout(()=>bg(p,n+1),r&&!r.busy?800:4000);return r}catch(e){expired(e)}}
+let bgT;async function bg(p,n){clearTimeout(bgT);n=n||0;try{const r=await sync('bg',p||{});if(n<20&&(!r||r.busy||r.wb&&r.wb.wait))bgT=setTimeout(()=>bg(p,n+1),r&&!r.busy?800:4000);/* 滿 7 天就請後端備份，不影響畫面 */if(r&&r.bk)call('bk',{},36e4).catch(()=>{});return r}catch(e){expired(e)}}
 function expired(e){if(e.code==='login'&&TOK){TOK='';put(TKEY,'');LERR=e.message;close();render()}}
 const poll=()=>{if(idle())sync('pull').catch(expired)};setInterval(poll,60000);document.addEventListener('visibilitychange',poll);
 async function boot(){render();if(!TOK)return;try{svNew();apply(await call('pull',{rev:0,ln:0}));READY=1;LERR='';render();trim();if(PEND)lay('<b>上次有資料還沒送出</b><span>可能是網路中斷或網頁被關掉。</span><button class="btn p" data-sv="go">現在送出</button><button class="btn d" data-sv="no">放棄這次修改</button>');else bg()}catch(e){if(e.code==='login'){expired(e);return}LERR=e.message;render()}}
