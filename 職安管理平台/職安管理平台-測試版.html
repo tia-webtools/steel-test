@@ -358,6 +358,9 @@ body.m .stick .btn{min-height:56px;font-size:16px;flex:1 1 auto;padding:0 10px}b
 /* 後台管理 */
 .adm .ab{display:flex;gap:4px;flex:none}.adm .ab .btn{min-width:42px;min-height:44px;padding:0 6px;font-size:14px}
 .adm .btn:disabled{opacity:.35}
+/* 每月缺失統計圖 */
+.mc{display:flex;flex-direction:column;gap:8px;padding:12px}.msvg{display:block;width:100%;height:auto;max-width:900px;margin:0 auto}
+body.m .mc{padding:8px}.mp .msvg{max-width:none}
 
 /* ===== 動態效果 =====
    第一段照中間樁／鋼支撐的 anim.html（滑過、按下的回饋），第二段是職安平台補充的。 */
@@ -443,7 +446,7 @@ body.m .mask.mvin .dlg{animation:jSheet .32s var(--pa-eo)}
 /* 職安管理平台（單機測試版）：資料存在瀏覽器 localStorage，照片存在 IndexedDB，不上傳、不連接 AI */
 (function(){
 'use strict';
-const VER='v0.4.1 · 2026/12/24',KEY='safety_test_v1',DKEY=KEY+'_draft',UKEY=KEY+'_me',PW='5678';
+const VER='v0.5 · 2026/12/24',KEY='safety_test_v1',DKEY=KEY+'_draft',UKEY=KEY+'_me',PW='5678';
 const UNITS=['每日巡檢','聯合巡檢','職安室','監造','專管','勞檢','環保局','住都中心'];
 const CATS=['跌倒','墜落、滾落','感電','環保','刺割擦傷','衝撞','物體飛落','物體倒塌崩塌','被撞','被捲被夾','踏穿','溺斃','高低溫','有害物質','爆炸','火災','不當行為動作','化學品洩漏','管理不當','5S'];
 const DOCS=['工程保險','安衛管理手冊','安衛工作守則','業務主管提報','作業主管提報','勞保'];
@@ -640,8 +643,24 @@ function repTxt(a,b,m){const w=m?'本月':'本週',R=rep(a,b),pt=s=>DB.def.filte
 async function copy(t,m){try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();const ok=document.execCommand('copy');x.remove();if(!ok)return toast('複製失敗，請改用下載試算表')}toast(m)}
 const cpRep=(a,b,m)=>copy(repTxt(a,b,m).map(r=>r.join('\t')).join('\n'),'已複製，可以貼到 Excel 或簡報');
 function vStat(){return seg('sv',[['w','週報'],['m','月報'],['c','圖表']])+(UI.sv==='c'?vChart():vRep())}
+/* 每月缺失統計圖（照職安原本的 Excel 圖）：藍色長條＝前月，紅色折線＝當月；依開立日期，B、C 基地合併 */
+const prevM=m=>iso(new Date(+m.slice(0,4),+m.slice(5,7)-2,1)).slice(0,7),mTag=m=>m.slice(0,4)-1911+m.slice(5,7)+'月';
+const catN=m=>CATS.map(c=>DB.def.filter(d=>d.cat===c&&d.date.slice(0,7)===m).length);
+function mSvg(m,big){const pm=prevM(m),P=catN(pm),N=catN(m),W=big?1066:350,H=big?612:430,f=big?17:11.5,w=big?5.5:2.6,ts=big?36:22,L=big?116:28,R=big?24:6,T=big?92:56,B=H-(big?184:122);
+  const mx=Math.max(1,...P,...N),st=[1,2,5,10,20,50,100,200,500].find(x=>mx/x<10)||1000,top=Math.max(4,Math.floor(mx/st)+1)*st,cw=(W-L-R)/CATS.length,x=i=>+(L+cw*(i+.5)).toFixed(1),y=v=>+(B-(B-T)*v/top).toFixed(1),bw=cw*.42,o=[];
+  for(let v=0;v<=top;v+=st)o.push(`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#d9d9d9"/><text x="${L-8}" y="${y(v)+f*.35}" text-anchor="end" font-size="${f}">${v}</text>`);
+  P.forEach((v,i)=>{if(v)o.push(`<rect class="mb" x="${x(i)-bw/2}" y="${y(v)}" width="${bw}" height="${B-y(v)}" fill="#4f81bd"/>`)});
+  o.push(`<polyline points="${N.map((v,i)=>x(i)+','+y(v)).join(' ')}" fill="none" stroke="#c0504d" stroke-width="${w}" stroke-linejoin="round"/>`);
+  N.forEach((v,i)=>o.push(`<circle cx="${x(i)}" cy="${y(v)}" r="${w*1.25}" fill="#c0504d"/>`));
+  CATS.forEach((c,i)=>(c==='5S'?[c]:[...c]).forEach((g,j)=>o.push(`<text x="${x(i)}" y="${B+f*1.5+j*f*1.15}" text-anchor="middle" font-size="${f}">${g}</text>`)));
+  const ly=H-f*1.1,c=W/2,z=f*1.05;o.push(`<rect x="${c-f*9}" y="${ly-f*.8}" width="${f*2.4}" height="${f*.7}" fill="#4f81bd"/><text x="${c-f*6.2}" y="${ly}" font-size="${z}">${mTag(pm)}</text><line x1="${c+f*.6}" x2="${c+f*3.2}" y1="${ly-f*.4}" y2="${ly-f*.4}" stroke="#c0504d" stroke-width="${w}"/><circle cx="${c+f*1.9}" cy="${ly-f*.4}" r="${w*1.25}" fill="#c0504d"/><text x="${c+f*3.6}" y="${ly}" font-size="${z}">${mTag(m)}</text>`);
+  return`<svg xmlns="http://www.w3.org/2000/svg" class="msvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" fill="#444" font-family="'DFKai-SB','BiauKai','標楷體','Kaiti TC',serif" role="img" aria-label="缺失統計表：${CATS.map((q,i)=>q+' '+mTag(pm)+P[i]+'、'+mTag(m)+N[i]).join('；')}"><rect width="${W}" height="${H}" fill="#fff"/><text x="${c}" y="${ts*1.4}" text-anchor="middle" font-size="${ts}">缺失統計表</text>${big?`<text x="32" y="${(T+B)/2}" font-size="${f}">次數</text>`:''}${o.join('')}</svg>`}
+async function mPng(){const m=UI.rd.slice(0,7),u=URL.createObjectURL(new Blob([mSvg(m,1)],{type:'image/svg+xml'}));try{const im=new Image();im.src=u;await im.decode();const c=document.createElement('canvas');c.width=2132;c.height=1224;c.getContext('2d').drawImage(im,0,0,2132,1224);const b=await new Promise((ok,no)=>c.toBlob(q=>q?ok(q):no(Error('png')),'image/png'));saveFile(b,'缺失統計表_'+mTag(m)+'.png')}catch(e){toast('圖片產生失敗，請改用「列印」')}finally{setTimeout(()=>URL.revokeObjectURL(u),2e4)}}
+/* A4 橫式列印；印完把紙張方向改回來 */
+function mPrt(){const e=document.createElement('style');e.id='land';e.textContent='@media print{@page{size:A4 landscape;margin:12mm}}';document.head.appendChild(e);$('#prt').innerHTML='<div class="mp">'+mSvg(UI.rd.slice(0,7),1)+'</div>';$$('.toast').forEach(x=>x.remove());document.body.classList.add('prt');window.print()}
 function vRep(){const m=UI.sv==='m',[a,b]=range(),w=m?'本月':'本週',R=rep(a,b),sum=k=>R.reduce((n,r)=>n+r[k],0),T=repTxt(a,b,m);
   return`<div class="bar" style="justify-content:center;margin:0"><button class="btn" data-a="mv" data-v="-1" aria-label="往前">‹</button><b>${m?ym(a):roc(a)+'～'+md(b)}</b><button class="btn" data-a="mv" data-v="1" aria-label="往後">›</button><button class="btn" data-a="mv" data-v="0">${m?'回本月':'回本週'}</button></div>
+  ${m?`<div class="card mc">${mSvg(a.slice(0,7),!MOB())}<div class="acts"><button class="btn p" data-a="mPng">下載圖片</button><button class="btn" data-a="mPrt">列印</button></div><div class="note">藍色是前月，紅色是當月。依缺失開立日期，B、C 基地合併計算。</div></div>`:''}
   <div class="tw"><table class="tbl rt"><thead><tr><th rowspan="2">檢查種類</th><th colspan="2">檢查次數</th><th colspan="2">缺失數量</th><th colspan="2">改善完成</th></tr><tr>${`<th style="top:37px">${w}</th><th style="top:37px">累計</th>`.repeat(3)}</tr></thead><tbody>${R.map(r=>`<tr>${r.map((x,i)=>`<td>${i&&i%2?`<b>${x}</b>`:E(x)}</td>`).join('')}</tr>`).join('')}<tr style="background:#eef7f6"><td><b>合計</b></td>${[1,2,3,4,5,6].map(k=>`<td><b>${sum(k)}</b></td>`).join('')}</tr></tbody></table></div>
   <div class="kp two">${T.slice(-2).map(r=>`<div class="card">${E(r[0])}<b>${r[1]} 點</b></div>`).join('')}</div>
   <div class="acts"><button class="btn p" data-a="cpRep">複製表格</button><button class="btn" data-a="xlRep">下載試算表 (.xlsx)</button></div><div class="note">「改善完成」是職安確認結案的數量，依結案日期計算；所以${w}結案的，可能是之前開立的缺失。每週從星期一算到星期日。</div>`}
@@ -689,7 +708,7 @@ function prtOne(d){const N=prtN(d),K=Object.keys(PN),more=K.flatMap(k=>d[k].slic
 function prtFit(){const p=$('#prt');p.classList.add('fit');$$('#prt .px>div').forEach(e=>{let z=12;while(e.scrollHeight>e.clientHeight+1&&z>8)e.style.fontSize=(z-=.5)+'pt';if(e.scrollHeight>e.clientHeight+1)e.closest('.pb').classList.add('tall')});p.classList.remove('fit')}
 async function print(L){if(!L.length)return toast('沒有可以列印的缺失');if(L.length>60)return toast('一次最多列印 60 筆，請先用搜尋或基地縮小範圍（目前 '+L.length+' 筆）');close();const n=L.reduce((a,d)=>a+prtN(d),0);toast('正在準備列印，共 '+n+' 頁…');
   $('#prt').innerHTML=L.map(prtOne).join('');await hydrate($('#prt'));await Promise.all($$('#prt img[src]').map(x=>x.decode().catch(()=>{})));prtFit();$$('.toast').forEach(x=>x.remove());document.body.classList.add('prt');window.print()}
-addEventListener('afterprint',()=>{document.body.classList.remove('prt');$('#prt').innerHTML=''});
+addEventListener('afterprint',()=>{document.body.classList.remove('prt');$('#prt').innerHTML='';const e=$('#land');if(e)e.remove()});
 /* ---------- 試算表（不用外部程式，直接組成 .xlsx） ---------- */
 const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^c>>>1:c>>>1;t[n]=c>>>0}return b=>{let c=-1;for(const x of b)c=t[(c^x)&255]^c>>>8;return(c^-1)>>>0}})();
 function zip(F){const en=new TextEncoder(),out=[],cd=[];let off=0,cs=0;const h=(sig,a)=>{const b=new Uint8Array(4+a.reduce((n,x)=>n+x[0],0)),v=new DataView(b.buffer);v.setUint32(0,sig,true);let p=4;a.forEach(([n,x])=>{n===2?v.setUint16(p,x,true):v.setUint32(p,x,true);p+=n});return b};
@@ -698,7 +717,8 @@ function zip(F){const en=new TextEncoder(),out=[],cd=[];let off=0,cs=0;const h=(
 function xlsx(S,name){const X=s=>E(String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'')),H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',N='http://schemas.openxmlformats.org/',W=N+'spreadsheetml/2006/main',R=N+'officeDocument/2006/relationships',P=N+'package/2006/';
   const sh=rows=>{const w=[];rows.forEach(r=>r.forEach((c,i)=>{w[i]=Math.min(50,Math.max(w[i]||9,String(c==null?'':c).length*2+2))}));return H+`<worksheet xmlns="${W}"><cols>${w.map((x,i)=>`<col min="${i+1}" max="${i+1}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map(r=>'<row>'+r.map(c=>typeof c==='number'?`<c><v>${c}</v></c>`:`<c t="inlineStr"><is><t xml:space="preserve">${X(c==null?'':c)}</t></is></c>`).join('')+'</row>').join('')}</sheetData></worksheet>`};
   const b=zip([['[Content_Types].xml',H+`<Types xmlns="${P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${S.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],['_rels/.rels',H+`<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],['xl/workbook.xml',H+`<workbook xmlns="${W}" xmlns:r="${R}"><sheets>${S.map((s,i)=>`<sheet name="${X(s[0])}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],['xl/_rels/workbook.xml.rels',H+`<Relationships xmlns="${P}relationships">${S.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}</Relationships>`]].concat(S.map((s,i)=>['xl/worksheets/sheet'+(i+1)+'.xml',sh(s[1])])));
-  const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=name+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2e4);toast('已下載 '+name+'.xlsx')}
+  saveFile(b,name+'.xlsx')}
+function saveFile(b,n){const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2e4);toast('已下載 '+n)}
 function xlAll(){const I=UI.tab==='insp'?inspL():DB.insp.slice().sort((a,b)=>a.date<b.date?1:-1),ids=new Set(I.map(i=>i.id));xlsx([['巡檢紀錄',[['編號','日期','單位','檢查人','缺失數量','備註','填寫人','填寫時間']].concat(I.map(i=>[i.id,i.date,i.unit,i.who.join('、'),defsOf(i.id).length,i.note,i.by,i.at]))],['缺失明細',[['編號','開立日期','巡檢單位','基地','位置','缺失內容','責任廠商','危害類別','風險等級','期限','狀態','是否逾期','改善日期','回報人','改善說明','預防措施','結案日期','確認人','扣點','改善前照片數','改善中照片數','改善後照片數','改善中日期','改善中說明']].concat(DB.def.filter(d=>ids.has(d.iid)&&inSite(d)).map(d=>[d.id,d.date,(insp(d.iid)||{}).unit,d.site,d.loc,d.txt,d.vd,d.cat,RK[rk(d)],d.due,ST[d.st],late(d)?'逾期':'',d.fix?d.fix.date:'',d.fix?d.fix.who:'',d.fix?d.fix.txt:'',d.fix&&d.fix.prev||'',d.ok?d.ok.date:'',d.ok?d.ok.who:'',d.pts,d.pb.length,d.pm.length,d.pa.length,d.pmd,d.pmt]))],['廠商資料',[['廠商','工種','聯絡人','電話'].concat(DOCS)].concat(DB.vd.map(v=>[v.name,v.job,v.man,v.tel].concat(DOCS.map(k=>v.docs[k]?'V':'缺'))))]],'職安巡檢紀錄_'+today())}
 /* ---------- 示範資料（全部是假的） ---------- */
 async function demo(){const t=today(),K=[['臨時電盤未上鎖','感電',0],['吊掛作業範圍未警示圈圍','物體飛落',1],['鋼筋未設置保護套','刺割擦傷',2],['裸露土方未覆蓋','環保',3],['油桶未固定','化學品洩漏',2],['開口處未設置護欄','墜落、滾落',0],['延長線破損','感電',1],['現場垃圾未清除','5S',3],['滅火器過期','火災',0],['通道堆放物料','跌倒',1],['積水容器未清倒','環保',3],['施工人員未配戴安全帽','物體飛落',2]],LOC=['大門出入口','土方區','圍籬','材料堆置區',''],P=DP,V=DV;
@@ -748,6 +768,7 @@ function inDlg(){dlg('修改巡檢資料',`<div class="fg"><label class="lb"><sp
 const guard=(d,fn)=>d.st==='done'?needPw(fn):fn();
 const midDate=(d,x)=>{d.pmd=d.pm.length?d.pmd||x:''};
 const A={
+  mPng,mPrt,
   tab(v){if(v==='adm'&&!ADM)return needPw(()=>A.tab(v));UI.tab=v;UI.lim=0;close();render();scrollTo(0,0)},ui(v,b){UI[b.dataset.k]=v;UI.lim=0;render()},go(v){UI.st=v;UI.q='';A.tab('def')},vdDef(v){UI.q=v;UI.st='open';UI.site='';A.tab('def')},
   close(){if(onNo){const f=onNo;onNo=null;return f()}if(ED&&ED.add&&ED.add.length)phDel(ED.add);close()},yes(){const f=onYes;onNo=null;close();f()},moreI(){UI.lim=(UI.lim||60)+60;listDraw()},
   pw(){if($('#pw').value!==PW){$('#pw').value='';$('#pw').focus();return toast('密碼不對')}ADM=true;const f=onPw;close();f()},lock(){ADM=false;close();render();toast('已登出職安密碼')},
