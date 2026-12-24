@@ -29,7 +29,9 @@
 .li>button:active{background-color:#e6f1f0}
 .sg3 button:active{transform:scale(.96);transition-duration:.12s}
 .mnav .plus:active i{transform:scale(.9);transition-duration:.12s}
-/* 眼睛 */
+/* 眼睛：開了「減少動態效果」也照樣會動（使用者指定） */
+.mh .eye,.full .eye{animation:eblink 4s infinite}
+.mh .pup,.full .pup{animation:elook 4s ease-in-out infinite}
 .mh .eyes,.full .eyes{margin-left:4px;vertical-align:middle}
 .full .eye{box-shadow:0 0 0 2px #0b5f66}.full .eyes{gap:6px}
 /* 換分頁：內容依序浮出（只有換分頁才加 .mvin，打字和選項目不會播放） */
@@ -64,7 +66,7 @@ body.m .mask.mvin .dlg{animation:jSheet .32s var(--pa-eo)}
 @keyframes jRing{0%{opacity:.7;transform:scale(1)}60%,100%{opacity:0;transform:scale(1.4)}}
 /* 使用者開了「減少動態效果」：不移動、不縮放 */
 @media(prefers-reduced-motion:reduce){
-#app.mvin *,.mask.mvin,.mask.mvin .dlg{animation:none!important}
+#app.mvin main *,#app.mvin .mnav *,.mask.mvin,.mask.mvin .dlg{animation:none!important}
 .mnav .plus.go i::after{display:none}
 .btn,.hb,.chip,.mh .tl,.tab,.mnav button,.mnav .ic,.mnav .plus i,.kp button.card,.li>button,.sg3 button{transition:none!important;transform:none!important}
 }
