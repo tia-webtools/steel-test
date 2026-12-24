@@ -153,3 +153,7 @@ body.m .wc{padding:8px}body.m .wt{font-size:10.5px}body.m .wt td{padding:6px 1px
 /* 存成 Word 按鈕 */
 .dc .ft.f3{grid-template-columns:1fr .7fr 1fr}.dc .ft.f3 .btn{padding-left:4px;padding-right:4px;white-space:nowrap}
 @media(max-width:760px){.flt.fw{display:grid;grid-template-columns:1fr 1fr}.flt.fw .in{grid-column:1/-1}}
+
+/* 檢查人依單位分開 */
+.wgb{display:grid;gap:6px;margin-top:8px}.wgb>b{font-size:14px;color:#0b5f66}
+.li.adm>.pr{flex-wrap:wrap}.adm .pr .x{min-width:72px;font-size:16px}.adm .pr .in{flex:0 0 auto;width:auto;min-height:44px}

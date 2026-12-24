@@ -82,8 +82,8 @@ const phs_ = a => { need_(Array.isArray(a) && a.length <= 40 && a.every(x => /^p
 const names_ = (a, n) => { need_(Array.isArray(a) && a.length <= 200, '名單不對'); return a.map(x => str_(x, n).trim()).filter(Boolean) };
 const CLEAN_ = {
   insp(o, c) {
-    need_(isDate_(o.date), '日期不對'); need_(UNITS.indexOf(o.unit) >= 0, '巡檢單位不對'); const w = names_(o.who, 20); need_(w.length, '請填檢查人');
-    return { id: o.id, date: o.date, unit: o.unit, who: w, note: str_(o.note, 3000), by: c ? c.by : str_(o.by, 20), at: c ? c.at : now_(), old: c ? c.old : undefined, tid: c ? c.tid : o.tid };
+    need_(isDate_(o.date), '日期不對'); need_(UNITS.indexOf(o.unit) >= 0, '巡檢單位不對'); const w = names_(o.who, 20); need_(w.length, '請填檢查人'); const g = o.wg || {}, wg = {}; w.forEach(n => { if (WG.indexOf(g[n]) >= 0) wg[n] = g[n] });
+    return { id: o.id, date: o.date, unit: o.unit, who: w, wg: Object.keys(wg).length ? wg : undefined, note: str_(o.note, 3000), by: c ? c.by : str_(o.by, 20), at: c ? c.at : now_(), old: c ? c.old : undefined, tid: c ? c.tid : o.tid };
   },
   def(o, c) {
     const old = c && c.old; need_(str_(o.txt, 9).trim(), '請填缺失內容'); need_(o.site === 'B' || o.site === 'C' || old && o.site === c.site, '請選基地'); need_(CATS.indexOf(o.cat) >= 0 || old && o.cat === c.cat, '請選危害類別');
@@ -102,14 +102,14 @@ const CLEAN_ = {
   },
   kv(o, c, id) {
     const k = id.split(':')[0], v = o.v;
-    if (k === 'loc') return { v: names_(v, 30) }; if (k === 'ppl') return { v: names_(v, 20) }; if (k === 'duty') return { v: names_(v, 20) };
+    if (k === 'loc') return { v: names_(v, 30) }; if (k === 'ppl') return { v: names_(v, 20) }; if (k === 'pg') { const g = {}, N = Object.keys(v || {}); need_(N.length <= 500 && N.every(n => WG.indexOf(v[n]) >= 0), '檢查人的單位不對'); N.forEach(n => { g[str_(n, 20)] = v[n] }); return { v: g } } if (k === 'duty') return { v: names_(v, 20) };
     if (k === 'qk') { need_(Array.isArray(v) && v.length <= 200, '清單太長'); return { v: v.map(x => { need_(CATS.indexOf(x[1]) >= 0, '危害類別不對'); return [str_(x[0], 30), x[1]] }) } }
     if (k === 'mr') { need_(Array.isArray(v) && v.length === 2 && v.every(isDate_), '日期不對'); return { v: v.slice(0, 2) } }
     if (k === 'base') { const b = {}; UNITS.forEach(u => { const a = (v || {})[u]; if (a) { need_(a.length === 3 && a.every(x => x >= 0 && x <= 99999 && x % 1 === 0), '起始累計不對'); b[u] = a.map(Number) } }); return { v: b } }
     throw err_('不認得的設定');
   }
 };
-const KVID = /^(loc|qk|ppl|base|(duty:\d{4}-\d{2}-\d{2})|(mr:\d{4}-\d{2}))$/;
+const KVID = /^(loc|qk|ppl|pg|base|(duty:\d{4}-\d{2}-\d{2})|(mr:\d{4}-\d{2}))$/;
 const EXTRA_ = { insp: o => [o.date, o.unit, o.who.join('、')], def: o => [o.date, o.site, o.txt.slice(0, 500), o.vd, o.cat, { open: '未改善', wait: '待確認', done: '已結案' }[o.st]], vd: o => [o.name, o.job], kv: () => [] };
 const recRow_ = (t, id, rev, o) => { const j = o ? JSON.stringify(o) : ''; need_(j.length < 45000, '這筆資料太長，請縮短文字'); const e = o ? EXTRA_[t](o) : COLS_[t].slice(3).map(() => ''); return [id, String(rev), j].concat(e) };
 const same_ = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -145,7 +145,7 @@ function commit_(p) {
       const nxt = (t, id) => { const r = R.filter(y => y.t === t && y.id === id)[0]; return r ? r.o : T[t].m[id] && T[t].m[id].o };
       const doneOf = iid => T.def.L.some(x => x.o && x.o.iid === iid && x.o.st === 'done');
       R.forEach(({ t, id, cur, o }) => {
-        if (t === 'kv') { if (id === 'loc' || id === 'qk') needSafe('修改後台清單'); const sd = T.kv.m.dutyS, dy = id.slice(5); if (id.slice(0, 5) === 'duty:' && sd && sd.o && sd.o.v.d[dy]) { needSafe('更換值星試算表排好的值星'); need_(!o || o.v.length, '值星至少要有一個人') } return }
+        if (t === 'kv') { if (['loc', 'qk', 'ppl', 'pg'].indexOf(id) >= 0) needSafe('修改後台清單'); const sd = T.kv.m.dutyS, dy = id.slice(5); if (id.slice(0, 5) === 'duty:' && sd && sd.o && sd.o.v.d[dy]) { needSafe('更換值星試算表排好的值星'); need_(!o || o.v.length, '值星至少要有一個人') } return }
         if (!o) { needSafe('刪除資料'); if (t === 'insp') need_(!T.def.L.some(x => x.o && x.o.iid === id && nxt('def', x.id)), '這次巡檢底下還有缺失，不能刪除'); if (t === 'vd') need_(!T.def.L.some(x => x.o && x.o.vd === cur.name), '這家廠商有缺失紀錄，不能刪除') }
         if (t === 'insp' && cur && o && doneOf(id)) needSafe('修改底下有已結案缺失的巡檢');
         if (t === 'vd' && o) need_(!T.vd.L.some(x => x.id !== id && x.o && (nxt('vd', x.id) || {}).name === o.name), '已經有同名的廠商');
@@ -192,12 +192,14 @@ function phTrash_(ss) { const s = tab_(ss, PH_TAB, PH_H), R = rows_(s, 5); let n
 
 /* ---------- 同格式的「巡檢次數紀錄」每一列 B～AE ---------- */
 const uOut_ = u => u === '每日巡檢' || u === '聯合巡檢' ? '豐譽-' + u : u, uIn_ = s => { s = String(s).trim().replace(/^豐譽-/, ''); return UNITS.indexOf(s) >= 0 ? s : '' };
+/* 檢查人照原表的習慣，每個單位寫一行；沒有標單位的寫在最後一行 */
+const WG = ['職安', '工程師', '監造', '專管', '勞檢', '環保局', '住都中心'], whoLn_ = i => { const g = i.wg || {}; return WG.concat('').map(u => i.who.filter(n => (g[n] || '') === u).join('、')).filter(Boolean).join('\n') };
 function lineOf_(i, D) {
   const c = f => D.filter(f).length, z = n => n || '', pt = s => D.filter(d => d.site === s).reduce((n, d) => n + d.pts, 0), T = D.filter(d => d.txt !== REST);
   const say = d => d.old ? d.txt : (new RegExp('^' + d.site + '基').test(d.txt) ? '' : d.site + '基地') + (d.loc && d.txt.indexOf(d.loc) < 0 ? d.loc : '') + d.txt;
   /* 沒有缺失時，照原表的習慣把提醒事項寫在「缺失內容」 */
   const txt = !T.length ? i.note : T.length === 1 && T[0].old ? say(T[0]) : T.map((d, k) => (k + 1) + '.' + say(d)).join('\n');
-  return [i.date, uOut_(i.unit), i.who.join('、'), D.length, z(pt('B')), z(pt('C')), z(c(d => d.site === 'B')), z(c(d => d.site === 'C')), txt.slice(0, 40000), roc_(i.date)].concat(CATS.map(k => z(c(d => d.cat === k))));
+  return [i.date, uOut_(i.unit), whoLn_(i), D.length, z(pt('B')), z(pt('C')), z(c(d => d.site === 'B')), z(c(d => d.site === 'C')), txt.slice(0, 40000), roc_(i.date)].concat(CATS.map(k => z(c(d => d.cat === k))));
 }
 /* 日期要用「那份試算表自己的時區」轉換，不然會差一天 */
 const put_ = (a, tz) => a.map((v, i) => v === '' ? '' : i === 0 ? Utilities.parseDate(v, tz, 'yyyy-MM-dd') : typeof v === 'number' || i === 9 ? v : txt_(v));
