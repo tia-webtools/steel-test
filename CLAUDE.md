@@ -46,3 +46,20 @@
 - 不要加需要新 Google 權限的功能（例如 ScriptApp 定時器、寄信）；使用者重新授權之前，網站會打不開。真的需要時先說明再問。
 - 試算表是正式資料，不要用正式網站填測試資料。網頁新增的巡檢會自動寫回「缺失改善統計表」。
 - 每 7 天自動備份兩份試算表到雲端硬碟「職安管理平台備份」：有人打開網站時才會檢查和執行，不會自動刪舊備份。
+
+【首頁（平實安居（二期）施工項目管理工具）：怎麼更新】
+- 這是所有工具的入口首頁。程式放在「首頁（Apps Script）」資料夾：index.html（畫面、樣式、動態效果、工具小圖）、Code.js（讀試算表、版本號）、appsscript.json（設定）。直接改這幾個檔案，沒有另外的產生步驟。
+- Apps Script 專案編號：1Y8Bit2xyeAsG_yip-f0Yx5RSywT9Lif6xzqqhd8uHkPPG8zhvfcVaRt9（附在試算表「平實安居（二期）網頁目錄」裡，用搜尋找不到，要用這個編號）。
+- 上線步驟和職安管理平台一樣：登入 clasp → 下載線上程式比對 → 使用者說「可以」→ 存 GitHub → clasp push → clasp update-deployment 原本的部署編號（不是 @HEAD 那個）→ 重新下載比對、打開網址確認。
+- 首頁最下面的版本號，來自試算表「版本紀錄」分頁的最後一列，改版時要加一列（先問過使用者）。
+- 工具清單來自試算表「網頁目錄」分頁；「階段」的寫法要和「分類清單」分頁 A 欄、D 欄一模一樣，不然會被歸到「其他」。
+- 工具小圖在 index.html 的 PIC：看「工項」有沒有關鍵字，由上往下找，都沒有就用最後一張通用圖。小圖都是自己畫的，不要放網路上抓的圖（使用者不要有侵權風險）。
+
+【Apps Script 專案對照表】（清單裡很多叫「未命名的專案」，不要請使用者用手機找編號，先看這裡）
+- 首頁：1Y8Bit2xyeAsG_yip-f0Yx5RSywT9Lif6xzqqhd8uHkPPG8zhvfcVaRt9
+- 職安管理平台：13Kyryex5Yq2sRBQ5S8BPjD_ega5Uu4msfbFPYnoHojMN73yavv041Htp
+- 多功能連續壁網頁（連續壁＋中間樁，正式資料，沒被要求不要動）：1--_st4KW2mJbrAnbYhqLuZKh5iPQi2QtDX8KR1ZNaDobrhEktLkr4UJ2
+- 安全監測送審資料產生器：1oS-n1X5QhM7j-zm2q0kKPFvcHFPHrAlCH5JMp7mjvryZP7Ae6CRSmSYk
+- 空白、沒在用的未命名專案：1jdqFZuCRdwx_k8_BuRAMEXb5ScUHhkc7xgYF-ftRYaij7Phihhq1gAPK
+- 還有兩個附在試算表裡的未命名專案，還不知道是什麼（2026/12/24 看到的最後修改日期：12/24、10/22）。
+- clasp 不能改專案名稱，要使用者用電腦在網頁上改。
