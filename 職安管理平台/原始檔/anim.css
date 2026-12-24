@@ -1,0 +1,71 @@
+/* ===== 動態效果 =====
+   第一段照中間樁／鋼支撐的 anim.html（滑過、按下的回饋），第二段是職安平台補充的。 */
+:root{--pa-eo:cubic-bezier(.23,1,.32,1)}
+.btn,.hb,.chip,.mh .tl{transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .2s ease,transform .18s var(--pa-eo)}
+.tab{transition:color .15s ease,border-bottom-color .2s ease}
+.mnav button{transition:color .15s ease}
+.mnav .ic{transition:background-color .2s ease,transform .18s var(--pa-eo)}
+/* 滑過：只給有滑鼠的電腦 */
+@media(hover:hover) and (pointer:fine){
+.btn:not(.p):not(.d):not(:disabled):hover,.hb:hover{border-color:#0f7c86;color:#0b5f66}
+.btn.d:not(:disabled):hover{border-color:#b42318}
+.btn.p:not(:disabled):hover{background-color:#0b5f66;border-color:#0b5f66}
+.btn:not(:disabled):hover,.hb:hover,.chip:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.12)}
+.tab:not(.on):hover{color:#0b5f66;border-bottom-color:#cfe5e6}
+}
+/* 按下：「壓下去」的感覺 */
+.btn:not(:disabled):active,.hb:active,.chip:active,.mh .tl:active{transform:scale(.97);box-shadow:none;transition-duration:.12s}
+.mnav button:active .ic{transform:scale(.9);transition-duration:.12s}
+
+/* ===== 職安平台補充 ===== */
+.kp button.card,.li>button,.sg3 button{transition:background-color .15s ease,box-shadow .2s ease,transform .18s var(--pa-eo)}
+.mnav .plus i{transition:transform .18s var(--pa-eo)}
+@media(hover:hover) and (pointer:fine){
+.kp button.card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(11,60,66,.16)}
+.li>button:hover{background-color:#f1f6f5}
+.today .btn.p:not(:disabled):hover{background-color:#e6f5f5;border-color:#e6f5f5;color:#0b5f66}
+}
+.kp button.card:active{transform:scale(.97);transition-duration:.12s}
+.li>button:active{background-color:#e6f1f0}
+.sg3 button:active{transform:scale(.96);transition-duration:.12s}
+.mnav .plus:active i{transform:scale(.9);transition-duration:.12s}
+/* 眼睛 */
+.mh .eyes,.full .eyes{margin-left:4px;vertical-align:middle}
+.full .eye{box-shadow:0 0 0 2px #0b5f66}.full .eyes{gap:6px}
+/* 換分頁：內容依序浮出（只有換分頁才加 .mvin，打字和選項目不會播放） */
+@keyframes jUp{from{opacity:0;transform:translateY(12px)}}
+@keyframes jFade{from{opacity:0}}
+@keyframes jTall{from{transform:scaleY(0)}}
+@keyframes jWide{from{transform:scaleX(0)}}
+@keyframes jPill{from{background-color:transparent;transform:scale(.8)}}
+#app.mvin main>:not(.stick){animation:jUp .28s var(--pa-eo) backwards}
+#app.mvin main>:nth-child(2){animation-delay:.04s}
+#app.mvin main>:nth-child(3){animation-delay:.08s}
+#app.mvin main>:nth-child(n+4){animation-delay:.12s}
+#app.mvin .mnav .on .ic{animation:jPill .25s var(--pa-eo)}
+#app.mvin .cols i{transform-origin:bottom;animation:jTall .45s var(--pa-eo) .1s backwards}
+#app.mvin .hb2 i{transform-origin:left;animation:jWide .45s var(--pa-eo) .1s backwards}
+.kp b{font-variant-numeric:tabular-nums}
+/* 視窗：手機從下面滑上來，電腦輕輕放大 */
+@keyframes jSheet{from{transform:translateY(100%)}}
+@keyframes jPop{from{opacity:0;transform:scale(.96)}}
+.mask.mvin{animation:jFade .2s ease-out}
+.mask.mvin .dlg{animation:jPop .2s var(--pa-eo)}
+body.m .mask.mvin .dlg{animation:jSheet .32s var(--pa-eo)}
+/* 送出成功的打勾 */
+.okv{position:fixed;inset:0;z-index:88;display:grid;place-items:center;pointer-events:none;animation:jOut .2s ease-in .9s forwards}
+.okv svg{width:116px;height:116px;border-radius:50%;background:#1f7a46;box-shadow:0 10px 34px rgba(11,60,66,.35);animation:jBall .3s var(--pa-eo)}
+.okv path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;animation:jDraw .3s ease-out .15s backwards}
+@keyframes jBall{from{opacity:0;transform:scale(.6)}}
+@keyframes jDraw{from{stroke-dashoffset:40}}
+@keyframes jOut{to{opacity:0}}
+/* 今天還沒填巡檢：大圓鈕外圈提醒 */
+.mnav .plus.go i::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:3px solid #0f7c86;animation:jRing 2.4s ease-out infinite}
+@keyframes jRing{0%{opacity:.7;transform:scale(1)}60%,100%{opacity:0;transform:scale(1.4)}}
+/* 使用者開了「減少動態效果」：不移動、不縮放 */
+@media(prefers-reduced-motion:reduce){
+#app.mvin *,.mask.mvin,.mask.mvin .dlg{animation:none!important}
+.mnav .plus.go i::after{display:none}
+.btn,.hb,.chip,.mh .tl,.tab,.mnav button,.mnav .ic,.mnav .plus i,.kp button.card,.li>button,.sg3 button{transition:none!important;transform:none!important}
+}
+@media print{.okv{display:none}}

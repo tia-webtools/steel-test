@@ -6,7 +6,7 @@ import { fileURLToPath } from 'url';
 const SRC = path.dirname(fileURLToPath(import.meta.url));
 const rd = f => fs.readFileSync(path.join(SRC, f), 'utf8');
 const LIMIT = 512 * 1024, name = '職安管理平台-測試版.html';
-const html = rd('app.html').replace('/*__PILECSS__*/', () => rd('pile_style.css')).replace('/*__CSS__*/', () => rd('style.css'))
+const html = rd('app.html').replace('/*__PILECSS__*/', () => rd('pile_style.css')).replace('/*__CSS__*/', () => rd('style.css')).replace('/*__ANIM__*/', () => rd('anim.css'))
   .replace('<!--__TOPBAR__-->', () => rd('topbar.html').trim()).replace('/*__APP__*/', () => rd('app.js'));
 const out = path.resolve(SRC, '..', name);
 fs.writeFileSync(out, html);
