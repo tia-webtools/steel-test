@@ -473,7 +473,7 @@ body.m .mask.mvin .dlg{animation:jSheet .32s var(--pa-eo)}
 /* 職安管理平台（正式版）：資料存在共用帳號的 Google 試算表，照片存在雲端硬碟；由 build.mjs 產生，請勿直接修改 */
 (function(){
 'use strict';
-const VER='v1.3 · 2026/12/24',KEY='safety_v1',DKEY=KEY+'_draft',UKEY=KEY+'_me';
+const VER='v1.3.1 · 2026/12/25',KEY='safety_v1',DKEY=KEY+'_draft',UKEY=KEY+'_me';
 const UNITS=['每日巡檢','聯合巡檢','職安室','監造','專管','勞檢','環保局','住都中心'];
 const CATS=['跌倒','墜落、滾落','感電','環保','刺割擦傷','衝撞','物體飛落','物體倒塌崩塌','被撞','被捲被夾','踏穿','溺斃','高低溫','有害物質','爆炸','火災','不當行為動作','化學品洩漏','管理不當','5S'];
 const DOCS=['工程保險','安衛管理手冊','安衛工作守則','業務主管提報','作業主管提報','勞保','職安卡'];
@@ -610,7 +610,7 @@ function expired(e){if(e.code==='login'&&TOK){TOK='';put(TKEY,'');LERR=e.message
 const poll=()=>{if(idle())sync('pull').catch(expired)};setInterval(poll,60000);document.addEventListener('visibilitychange',poll);
 async function boot(){render();if(!TOK)return;try{svNew();apply(await call('pull',{rev:0,ln:0}));READY=1;LERR='';render();trim();if(PEND)lay('<b>上次有資料還沒送出</b><span>可能是網路中斷或網頁被關掉。</span><button class="btn p" data-sv="go">現在送出</button><button class="btn d" data-sv="no">放棄這次修改</button>');else bg()}catch(e){if(e.code==='login'){expired(e);return}LERR=e.message;render()}}
 /* ---------- 登入 ---------- */
-function vLogin(){return TOK&&!LERR?'<div class="load">讀取資料中…</div>':`<div class="lgn"><div class="card stack"><h1>職安管理平台 ${EYES}</h1><div class="note">B・C基地　安衛巡檢</div>${LERR?`<div class="warn">${E(LERR)}</div>`:''}${TOK?'<button class="btn p" data-a="again">重新讀取</button>':'<label class="lb"><span class="req">密碼</span><input class="in" id="lp" type="password" autocomplete="current-password" autocapitalize="off"></label><button class="btn p" data-a="lgIn">進入</button><div class="note">這台裝置 30 天內不用再輸入。不知道密碼請問職安人員。</div>'}</div></div>`}
+function vLogin(){return TOK&&!LERR?'<div class="load">讀取資料中…</div>':`<div class="lgn"><div class="card stack"><h1>職安管理平台 ${EYES}</h1><div class="note">B・C基地　安衛巡檢</div>${LERR?`<div class="warn">${E(LERR)}</div>`:''}${TOK?'<button class="btn p" data-a="again">重新讀取</button>':'<label class="lb"><span class="req">密碼</span><input class="in" id="lp" type="password" autocomplete="current-password" autocapitalize="off"></label><button class="btn p" data-a="lgIn">進入</button><div class="note">不知道密碼請問職安人員。</div>'}</div></div>`}
 let lgB=0;async function pwAsk(sel,need){const e=$(sel),v=e.value;if(!v)return toast('請輸入密碼')||null;if(lgB)return null;lgB=1;e.disabled=true;try{return(await call('login',{pw:v,need},40000)).k}catch(x){toast(x.message);return null}finally{lgB=0;if(e.isConnected){e.disabled=false;e.value='';e.focus()}}}
 /* ---------- 照片：先看這台裝置有沒有，沒有才下載；畫面上用小圖，放大和列印用原圖 ---------- */
 const INF={};

@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.resolve(HERE, '..'), T = path.resolve(HERE, '../../原始檔');
-const VER = 'v1.3 · 2026/12/24', LIMIT = 512 * 1024, rd = (d, f) => fs.readFileSync(path.join(d, f), 'utf8');
+const VER = 'v1.3.1 · 2026/12/25', LIMIT = 512 * 1024, rd = (d, f) => fs.readFileSync(path.join(d, f), 'utf8');
 let s = rd(T, 'app.js');
 const once = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw Error('要替換的地方找到 ' + n + ' 次：' + a.slice(0, 90)); s = s.replace(a, () => b) };
 /* 從 a 開頭到 b 前面整段換掉 */
