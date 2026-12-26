@@ -70,7 +70,9 @@ label{display:inline-flex;align-items:center;gap:6px}
 .pe{width:100%;min-width:12em;border:1px dashed transparent;background:transparent;font:inherit;resize:vertical;padding:2px;line-height:1.35}
 .pe:hover,.pe:focus{border-color:#8aa;background:#fff}
 td.ed,td.ed .pe{background:#fff8d6}
-.pe{field-sizing:content}
+.pe{field-sizing:content;max-width:100%;box-sizing:border-box}
+table.t.fx{table-layout:fixed}
+.t.fx td,.t.fx th{overflow-wrap:anywhere}
 
 </style>
 </head>
@@ -182,7 +184,7 @@ function makeFake(today){
 
 /* 品管周月報（單機測試版）：資料是假資料，設定存在瀏覽器 localStorage，不上傳 */
 (()=>{
-const VER='v0.3 · 2026/12/26',KEY='qc_test_v1';
+const VER='v0.4 · 2026/12/26',KEY='qc_test_v1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- 日期 ---------- */
@@ -254,20 +256,22 @@ const siteStat=(pro,typ,site)=>{const s={c:0,d:0,C:0,D:0};DATA.src.forEach(r=>{i
    樣式：h 表頭、l 淺表頭、n 項次底色、L 靠左、r 紅字、y 黃底、x 紅底 */
 const C=(t,k,cs,rs)=>({t:t==null?'':String(t),k:k||'',cs:cs||1,rs:rs||1});
 const num=(v,red)=>C(fmt(v),red&&v>0?'r':'');
+/* 自主檢查的表格：8 個數字欄每欄一樣寬（7.5%），每張表都一樣；左邊文字欄合計 40% */
+const N8=Array(8).fill(7.5);
 const H4=['檢查\n次數','合格\n次數','不合格\n次數','改善完成\n次數'];
 const statCells=s=>[num(s.c),num(s.ok),num(s.d,1),num(s.f),num(s.C),num(s.OK),num(s.D,1),num(s.F)];
 const headPC=(first)=>[[...first,C(nowLab(),'l',4),C('累計','l',4)],[...H4,...H4].map(t=>C(t,'h'))];
 /* 每一塊：id、預設標題、副標、做表格（回傳一頁或多頁） */
 const CHK=[['土建','材料','1.土建-材料自主檢查'],['土建','施工','2.土建-施工自主檢查'],['機電','材料','3.機電-材料自主檢查'],['機電','施工','4.機電-施工自主檢查']];
 const blocks={
-  sum:()=>({id:'sum',band:'三、施工及材料品質管制(一)',sub:'(一)營造自主檢查(土建+機電)',per:1,w:[6,7,17,8.75,8.75,8.75,8.75,8.75,8.75,8.75,8.75],
+  sum:()=>({id:'sum',band:'三、施工及材料品質管制(一)',sub:'(一)營造自主檢查(土建+機電)',per:1,w:[6,10,24,...N8],
     head:headPC([C('項次','h',1,2),C('類別','h',1,2),C('項目名稱','h',1,2)]),
     body:CHK.map(([p,t],i)=>[C(i+1,'n'),...(i%2?[]:[C(p,'',1,2)]),C(t+'自主檢查'),...statCells(grpStat(p,t))])}),
   ...Object.fromEntries(CHK.map(([p,t,lab],j)=>['d'+j,()=>{const L=CFG.items.map((it,i)=>[it,i]).filter(x=>x[0].pro===p&&x[0].typ===t);
-    return{id:'d'+j,band:'三、施工及材料品質管制('+['二','三','四','五'][j]+')',sub:(j?'':'(二)統計項目　')+lab,per:1,w:[5,13,4,18,7.5,7.5,7.5,7.5,7.5,7.5,7.5,7.5],
+    return{id:'d'+j,band:'三、施工及材料品質管制('+['二','三','四','五'][j]+')',sub:(j?'':'(二)統計項目　')+lab,per:1,w:[6,12,4,18,...N8],
       head:headPC([C('項次','h',1,2),C('工程項目','h',1,2),C('單位','h',1,2),C('自檢部分','h',1,2)]),
       body:L.map(([it,i],n)=>{const o=itemStat(i,UI.a,UI.b),key='d'+j+'|'+it.name+'|'+UI.a+'|'+UI.b,v=CFG.part&&CFG.part[key];return[C(n+1,'n'),C(it.name),C('次'),Object.assign(C(v!=null?v:o.part,'L'+(v!=null?' ed':'')),{ed:key,auto:o.part}),...statCells(o)]}),note:'「自檢部分」是自動整理的，可以直接點格子改字（改過的格子是淡黃色；整格清空＝恢復自動）。'}}])),
-  ...Object.fromEntries(['土建','機電'].map((p,j)=>['site'+j,()=>({id:'site'+j,band:'三、施工及材料品質管制',sub:p+' 自主檢查統計（B基地、C基地）',per:1,w:[11,17,9,9,9,9,9,9,9,9],
+  ...Object.fromEntries(['土建','機電'].map((p,j)=>['site'+j,()=>({id:'site'+j,band:'三、施工及材料品質管制',sub:p+' 自主檢查統計（B基地、C基地）',per:1,w:[15,25,...N8],
     head:headPC([C('基地','h',1,2),C('項目名稱','h',1,2)]),
     body:[['B+C 合計',''],['B基地','B'],['C基地','C']].flatMap(([lab,s])=>['材料','施工'].map((t,i)=>[...(i?[]:[C(lab,'',1,2)]),C(t+'自主檢查'),...statCells(s?siteStat(p,t,s):grpStat(p,t))])),
     note:'B+C 合計有套用起始累計；B基地、C基地的累計是從原表全部加總（起始累計沒有分基地），和原試算表一樣。'})]))
@@ -310,7 +314,7 @@ async function shotOf(lib,pg,items){const S=3,{c,vp}=await pageCanvas(pg,S);
   /* 找表格的橫線、直線（一整排有一半以上是深色），沒有字的列、欄拿掉 */
   const W=X1-X0,H=Y1-Y0,d=C.getContext('2d',{willReadFrequently:true}).getImageData(X0,Y0,W,H).data,dk=i=>d[i]*.3+d[i+1]*.59+d[i+2]*.11<200;
   const segs=(n,len,at)=>{const L=[],cnt=[];for(let a=0;a<n;a++){let c=0;for(let b=0;b<len;b++)if(at(a,b))c++;cnt.push(c)}const mx=Math.max(...cnt,1);for(let a=0;a<n;a++){if(cnt[a]>Math.max(mx*.6,len*.1)){const l=L[L.length-1];if(l&&a-l[1]<=1)l[1]=a;else L.push([a,a])}}return L};
-  const lines=segs(H,W,(y,x)=>dk((y*W+x)*4)),tok=tk.filter(t=>!/^([-–—_.]+|#N\/A)$/i.test(t.s)).map(t=>({x:t.x-X0,x2:t.x-X0+t.w,cx:t.x-X0+t.w/2,cy:t.y-Y0-t.fs*.35,s:t.s}));
+  const lines=segs(H,W,(y,x)=>dk((y*W+x)*4)),tok=tk.filter(t=>!/^([-–—_.]+|#N\/A)$/i.test(t.s)).map(t=>({x:t.x-X0,x2:t.x-X0+t.w,cx:t.x-X0+t.w/2,cy:t.y-Y0-t.fs*.35,s:t.s,fs:t.fs}));
   let cutC=[],top=0,cutR=[];if(lines.length>1){top=lines[0][0];const t0=lines[0][0],t1=lines[lines.length-1][1],th=t1-t0,cols=segs(W,th,(x,y)=>dk(((y+t0)*W+x)*4));
     /* 看格子裡有沒有深色的點（不算格線），沒有就是空白列／空白欄（有些空格子裡有白色的字，所以看圖不看字） */
     const vm=new Uint8Array(W),hm=new Uint8Array(H);cols.forEach(([a,b])=>{for(let x=Math.max(0,a-2);x<=Math.min(W-1,b+2);x++)vm[x]=1});lines.forEach(([a,b])=>{for(let y=Math.max(0,a-2);y<=Math.min(H-1,b+2);y++)hm[y]=1});
@@ -318,13 +322,23 @@ async function shotOf(lib,pg,items){const S=3,{c,vp}=await pageCanvas(pg,S);
     for(let i=0;i+1<lines.length;i++){const a=lines[i][1],b=lines[i+1][0];if(b-a<8)continue;let n=0;for(let y=a+1;y<b;y++){if(hm[y])continue;for(let x=xl;x<xr;x++)if(!vm[x]&&dk((y*W+x)*4))n++}if(n<(xr-xl)*.01)cutR.push([a+1,lines[i+1][1]+1])}
     for(let i=0;i+1<cols.length;i++){const a=cols[i][1],b=cols[i+1][0];if(b-a<8)continue;let n=0;for(let x=a+1;x<b;x++){if(vm[x])continue;for(let y=t0;y<t1;y++)if(!hm[y]&&dk((y*W+x)*4))n++}if(n<th*.01)cutC.push([a+1,cols[i+1][1]+1])}}
   const keepOf=(cut,n)=>{const k=[];let p=0;cut.forEach(([a,b])=>{if(a>p)k.push([p,a]);p=b});k.push([p,n]);return k};
-  const KR=keepOf(cutR,H).flatMap(([a,b])=>a<top&&b>top?[[a,top],[top,b]]:[[a,b]]),KC=keepOf(cutC,W),tw0=KC.reduce((s,[a,b])=>s+b-a,0),hd=tok.filter(t=>t.cy<top&&!/^單位/.test(t.s)&&!/^\(|^kg|^\)/.test(t.s)),un=tok.find(t=>t.cy<top&&/^單位/.test(t.s)),nw=Math.min(W,Math.max(tw0,...hd.map(t=>t.x2+30+(un?W-un.x:0)))),nh=KR.reduce((s,[a,b])=>s+b-a,0),o=cv(nw,nh),ox=o.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,nw,nh);
-  let oy=0;KR.forEach(([a,b])=>{if(b<=top&&cutC.length){/* 表格上面的字（標題、單位）：右邊的「單位」靠右放 */const u=tok.find(t=>t.cy>a&&t.cy<b&&/^單位/.test(t.s));const ux=u?Math.max(0,u.x-8):W,lw=Math.min(ux,nw-(W-ux));ox.drawImage(C,X0,Y0+a,lw,b-a,0,oy,lw,b-a);if(u)ox.drawImage(C,X0+ux,Y0+a,W-ux,b-a,nw-(W-ux),oy,W-ux,b-a)}
-    else{let ox0=0;KC.forEach(([c,e])=>{ox.drawImage(C,X0+c,Y0+a,e-c,b-a,ox0,oy,e-c,b-a);ox0+=e-c})}oy+=b-a});return o}
+  /* 表格上面只留「工程名稱」那一行（監測廠商、觀測項目不要） */
+  const eng=tok.find(t=>t.cy<top&&/^工程名稱/.test(t.s)),pv=eng&&tok.filter(t=>t.cy<eng.cy-eng.fs*.5).sort((a,b)=>b.cy-a.cy)[0],hs=eng?Math.max(0,Math.round(pv?Math.max((pv.cy+eng.cy)/2,eng.cy-eng.fs*.9):eng.cy-eng.fs*.7)):top;
+  /* 一頁裡的幾組表格：每組從「日期」那列開始；註解 (1)(2)… 在最後 */
+  const lineAbove=y=>{let r=null;lines.forEach(l=>{if(l[1]<y)r=l[0]});return r},G=tok.filter(t=>t.s==='日期'&&t.cy>top).map(t=>lineAbove(t.cy)).filter(v=>v!=null).filter((v,i,A)=>A.indexOf(v)===i).sort((a,b)=>a-b);
+  const fn=tok.filter(t=>t.cy>top&&/^\(\d+\)/.test(t.s)).sort((a,b)=>a.cy-b.cy)[0],fs0=fn?lineAbove(fn.cy):null,fst=fs0!=null&&(!G.length||fs0>G[G.length-1])?fs0:H;
+  const chunks=[];if(G.length>2)for(let i=0;i<G.length;i+=2)chunks.push([G[i],i+2<G.length?G[i+2]:fst]);else chunks.push([G.length?G[0]:top,fst]);
+  const KR0=keepOf(cutR,H),KC=keepOf(cutC,W),tw0=KC.reduce((s,[a,b])=>s+b-a,0),hd=tok.filter(t=>t.cy<top&&t.cy>hs&&!/^單位/.test(t.s)&&!/^\(|^kg|^\)/.test(t.s)),un=tok.find(t=>t.cy<top&&t.cy>hs&&/^單位/.test(t.s)),nw=Math.min(W,Math.max(tw0,...hd.map(t=>t.x2+30+(un?W-un.x:0))));
+  const cut=(R)=>R.flatMap(([a,b])=>KR0.map(([c,e])=>[Math.max(a,c),Math.min(b,e)]).filter(([c,e])=>e>c));
+  return chunks.map(([g0,g1])=>{const R=cut([[hs,top]].filter(([a,b])=>b>a).concat([[g0,g1]],fst<H?[[fst,H]]:[])),nh=R.reduce((s,[a,b])=>s+b-a,0),o=cv(nw,nh),ox=o.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,nw,nh);
+    let oy=0;R.forEach(([a,b])=>{if(b<=top&&cutC.length){/* 表格上面的字：右邊的「單位」靠右放 */const u=tok.find(t=>t.cy>a&&t.cy<b&&/^單位/.test(t.s));const ux=u?Math.max(0,u.x-8):W,lw=Math.min(ux,nw-(W-ux));ox.drawImage(C,X0,Y0+a,lw,b-a,0,oy,lw,b-a);if(u)ox.drawImage(C,X0+ux,Y0+a,W-ux,b-a,nw-(W-ux),oy,W-ux,b-a)}
+      else{let ox0=0;KC.forEach(([c,e])=>{ox.drawImage(C,X0+c,Y0+a,e-c,b-a,ox0,oy,e-c,b-a);ox0+=e-c})}oy+=b-a});return o})}
 /* 粉紅框的預設位置（照 B、C 基地的配置示意圖量的；比例座標 x,y,寬,高；pg＝第幾張配置圖） */
 const BOX0={C:{TI:{pg:0,r:[[.088,.325,.05,.08],[.165,.385,.05,.07],[.24,.47,.05,.07],[.345,.64,.048,.065],[.408,.68,.048,.065],[.436,.65,.048,.065],[.593,.655,.045,.065],[.683,.66,.045,.06],[.793,.665,.045,.065],[.825,.65,.045,.06],[.869,.65,.045,.065]]},
     SM:{pg:0,r:[[.09,.15,.83,.075],[.075,.28,.095,.28],[.13,.595,.815,.075],[.87,.28,.09,.27]]},
-    RB:{pg:1,r:[[.245,.185,.165,.07],[.58,.185,.145,.07],[.84,.32,.085,.14],[.07,.44,.075,.135],[.255,.685,.155,.07],[.585,.685,.14,.07]]},
+    RB:{pg:1,r:[[.245,.185,.165,.07],[.58,.185,.145,.07],[.84,.32,.085,.14],[.07,.44,.075,.135],[.255,.685,.155,.07],[.585,.685,.14,.07]],
+      /* 鋼筋計每 2 組一頁，右邊放大的局部（v＝範圍）和紅點（d） */
+      z:[{v:[.03,.12,.42,.5],d:[[.337,.241],[.136,.524]]},{v:[.55,.12,.42,.5],d:[[.67,.241],[.856,.41]]},{v:[.03,.58,.94,.3],d:[[.34,.703],[.67,.703]]}]},
     OW:{pg:1,r:[[.065,.22,.075,.045],[.855,.665,.075,.05]]}},
   B:{TI:{pg:0,r:[[.54,.19,.045,.055],[.545,.285,.045,.055],[.66,.255,.045,.055],[.49,.26,.045,.055],[.57,.905,.045,.055],[.62,.905,.045,.055]]},
     SM:{pg:0,r:[[.14,.16,.075,.56],[.77,.13,.075,.75],[.14,.83,.69,.06]]}}};
@@ -336,23 +350,34 @@ function mapWith(m,b){const src=m.c,c=cv(src.width,src.height),x=c.getContext('2
   const bx=m.ink||(m.ink=inkBox(src,0,src.height*.1,src.width,src.height)||[0,0,src.width,src.height]),o=cv(bx[2]-bx[0]+20,bx[3]-bx[1]+20),ox=o.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,o.width,o.height);ox.drawImage(c,bx[0]-10,bx[1]-10,o.width,o.height,0,0,o.width,o.height);return o}
 /* 拼成一頁的內容區（表格在左、配置圖在右），比例和簡報內容區一樣 */
 function compose(tab,map){const W=2424,H=1136,g=36,o=cv(W,H),x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  /* 很扁的局部圖：表格在上、圖在下 */
+  if(map&&map.width/map.height>2.6){const mh=Math.min(H*.36,W*map.height/map.width),s1=Math.min((H-mh-g)/tab.height,W/tab.width),th=tab.height*s1,tw=tab.width*s1,top=(H-th-g-mh)/2,mw=map.width*mh/map.height;x.drawImage(tab,(W-tw)/2,top,tw,th);x.drawImage(map,(W-mw)/2,top+th+g,mw,mh);return o}
   let s1=Math.min(H/tab.height,(map?W*.64:W)/tab.width),tw=tab.width*s1;
   if(map){let s2=Math.min(H/map.height,(W-tw-g)/map.width);if(map.width*s2<W*.3){s1=Math.min(H/tab.height,(W*.62)/tab.width);tw=tab.width*s1;s2=Math.min(H/map.height,(W-tw-g)/map.width)}
     const mw=map.width*s2,mh=map.height*s2,left=(W-tw-g-mw)/2;x.drawImage(tab,left,(H-tab.height*s1)/2,tw,tab.height*s1);x.drawImage(map,left+tw+g,(H-mh)/2,mw,mh)}
   else x.drawImage(tab,(W-tw)/2,(H-tab.height*s1)/2,tw,tab.height*s1);return o}
 const toImg=async c=>{const b=await new Promise(ok=>c.toBlob(ok,'image/png'));return{b,w:c.width,h:c.height,url:URL.createObjectURL(b)}};
-async function buildMon(r){for(const sh of r.shots){const code=(/\(([A-Z]+)\)/.exec(sh.type)||[])[1]||'',b=boxOf(r.site,code),m=r.mapC[b.pg]||r.mapC[0];if(sh.img)URL.revokeObjectURL(sh.img.url);sh.img=await toImg(compose(sh.c,m?mapWith(m,b):null))}}
+/* 放大的局部配置圖，畫紅點 */
+function zoomMap(m,z){const src=m.c,[x,y,w,h]=z.v,o=cv(w*src.width,h*src.height),ox=o.getContext('2d');ox.drawImage(src,x*src.width,y*src.height,o.width,o.height,0,0,o.width,o.height);ox.fillStyle='#e00000';
+  (z.d||[]).forEach(([a,b])=>{ox.beginPath();ox.arc((a-x)*src.width,(b-y)*src.height,Math.max(8,src.width*.009),0,Math.PI*2);ox.fill()});return o}
+/* 水位觀測井：表格疊在配置圖中間 */
+function composeOver(tab,map){const W=2424,H=1136,o=cv(W,H),x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);const s=Math.min(W/map.width,H/map.height),mw=map.width*s,mh=map.height*s,ml=(W-mw)/2,mt=(H-mh)/2;x.drawImage(map,ml,mt,mw,mh);
+  const t=Math.min(mw*.5/tab.width,mh*.62/tab.height),tw=tab.width*t,th=tab.height*t,tl=ml+mw*.45-tw/2,tt=mt+mh*.5-th/2;x.fillStyle='#fff';x.fillRect(tl-12,tt-12,tw+24,th+24);x.drawImage(tab,tl,tt,tw,th);return o}
+async function buildMon(r){r.ov={};for(const sh of r.shots){const code=(/\(([A-Z]+)\)/.exec(sh.type)||[])[1]||'',b=boxOf(r.site,code),m=r.mapC[b.pg]||r.mapC[0],z=b.z||(BOX0[r.site]&&BOX0[r.site][code]&&BOX0[r.site][code].z);if(sh.img)URL.revokeObjectURL(sh.img.url);
+    let c;if(!m)c=compose(sh.c,null);else if(code==='OW')c=composeOver(sh.c,mapWith(m,b));else if(z&&sh.of>1){c=compose(sh.c,zoomMap(m,z[sh.k%z.length]));if(!r.ov[code])r.ov[code]=await toImg(compose(mapWith(m,b),null))}else c=compose(sh.c,mapWith(m,b));
+    sh.img=await toImg(c)}}
 async function readPdf(f){const lib=await loadPdfjs(),doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,pages=[];
   for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);pages.push({n:i,items:(await pg.getTextContent()).items})}
   const r=monParse(pages);r.file=f.name;r.mapC=[];for(const n of r.maps)r.mapC.push(await pageCanvas(await doc.getPage(n),2.4));
-  for(const sh of r.shots){sh.c=await shotOf(lib,await doc.getPage(sh.n),pages[sh.n-1].items)}r.shots=r.shots.filter(s=>s.c);await buildMon(r);return r}
+  const out=[];for(const sh of r.shots){const L=await shotOf(lib,await doc.getPage(sh.n),pages[sh.n-1].items)||[];L.forEach((c,k)=>out.push(Object.assign({},sh,{c,k,of:L.length})))}r.shots=out;await buildMon(r);return r}
 async function addPdfs(files){let bad=0,net=0;for(const f of files){try{const r=await readPdf(f);if(!r.site||!r.from||!r.shots.length){bad++;continue}const i=MON.findIndex(x=>x.site===r.site&&x.from===r.from);if(i>=0)MON.splice(i,1,r);else MON.push(r)}catch(e){console.error(e);if(e.message==='net'){net=1;break}bad++}}
   MON.sort((a,b)=>a.site<b.site?-1:a.site>b.site?1:a.from<b.from?-1:1);render();
   toast(net?'讀 PDF 的工具載入失敗：可能是網路擋住了外部網址（cdnjs.cloudflare.com）':bad?bad+' 份 PDF 看不懂格式，沒有加入':'已讀入 PDF')}
 const monIn=()=>MON.filter(m=>m.to>=UI.a&&m.from<=UI.b);
 /* 每種儀器一塊；期間內有幾份 PDF 就有幾頁 */
 function monBlocks(){const o={};[...new Set(monIn().map(m=>m.site))].forEach(s=>{const L=monIn().filter(m=>m.site===s),types=[...new Set(L.flatMap(m=>m.shots.map(x=>x.type)))];
-  types.forEach(ty=>{const code=(/\(([A-Z]+)\)/.exec(ty)||[])[1]||ty;o['mt'+s+code]=()=>L.flatMap(m=>m.shots.filter(x=>x.type===ty&&x.img).map((x,j,A)=>({id:'mt'+s+code,band:'三、上週進度說明('+s+'基地-安全監測)',sub:ty+'（觀測日期 '+roc(m.from)+'～'+roc(m.to)+(A.length>1?'，第 '+(j+1)+' 張':'')+'）',img:[x.img],src:m.file})))})});return o}
+  types.forEach(ty=>{const code=(/\(([A-Z]+)\)/.exec(ty)||[])[1]||ty,band='三、上週進度說明('+s+'基地-安全監測)';o['mt'+s+code]=()=>L.flatMap(m=>{const S=m.shots.filter(x=>x.type===ty&&x.img),per='（觀測日期 '+roc(m.from)+'～'+roc(m.to)+'）';
+    return(m.ov&&m.ov[code]?[{id:'mt'+s+code,band,sub:ty+' 位置圖'+per,img:[m.ov[code]],src:m.file}]:[]).concat(S.map((x,j)=>({id:'mt'+s+code,band,sub:ty+per+(S.length>1?'（'+(j+1)+'/'+S.length+'）':''),img:[x.img],src:m.file})))})})});return o}
 /* 調整粉紅框：在配置圖上拖曳畫框，點框框刪掉 */
 const BXU={s:'',code:'',pg:0};
 function vBox(){const S=[...new Set(MON.map(m=>m.site))];if(!S.length)return'';if(!S.includes(BXU.s))BXU.s=S[0];const m=MON.filter(x=>x.site===BXU.s).pop(),codes=[...new Set(m.shots.map(x=>(/\(([A-Z]+)\)/.exec(x.type)||[])[1]).filter(Boolean))];
@@ -453,7 +478,7 @@ async function copyTbl(P){const st='border:1px solid #5a6f96;padding:3px 6px;tex
 /* ---------- 畫面 ---------- */
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;t.setAttribute('role','status');document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
 const TABS=[['chk','自主檢查'],['sub','送審管制'],['mon','安全監測'],['set','設定']];
-const htmlTbl=p=>`<div class="tw"><table class="t">${p.head.map(r=>'<tr>'+r.map(c=>`<th${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}">${E(c.t).replace(/\n/g,'<br>')}</th>`).join('')+'</tr>').join('')}${p.body.length?p.body.map(r=>'<tr>'+r.map(c=>`<td${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}">${c.ed?`<textarea class="pe" data-part="${E(c.ed)}" data-auto="${E(c.auto)}" rows="${Math.max(1,c.t.split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/22)),0))}" aria-label="自檢部分（可以改）">${E(c.t)}</textarea>`:E(c.t).replace(/\n/g,'<br>')}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${p.w.length}" class="mu">${E(p.empty||'沒有資料')}</td></tr>`}</table></div>`;
+const htmlTbl=p=>{const sw=p.w.reduce((a,b)=>a+b,0);return`<div class="tw"><table class="t fx"><colgroup>${p.w.map(w=>`<col style="width:${(w/sw*100).toFixed(2)}%">`).join('')}</colgroup>${p.head.map(r=>'<tr>'+r.map(c=>`<th${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}">${E(c.t).replace(/\n/g,'<br>')}</th>`).join('')+'</tr>').join('')}${p.body.length?p.body.map(r=>'<tr>'+r.map(c=>`<td${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}">${c.ed?`<textarea class="pe" data-part="${E(c.ed)}" data-auto="${E(c.auto)}" rows="${Math.max(1,c.t.split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/22)),0))}" aria-label="自檢部分（可以改）">${E(c.t)}</textarea>`:E(c.t).replace(/\n/g,'<br>')}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${p.w.length}" class="mu">${E(p.empty||'沒有資料')}</td></tr>`}</table></div>`};
 function card(id,f){let P;try{P=pages(f)}catch(e){console.error(e);return`<div class="card"><b>這一塊算不出來</b><div class="note">${E(e.message)}</div></div>`}
   const p=P[0],n=P.reduce((a,q)=>a+split(q).length,0);
   return`<section class="card blk"><div class="bh"><div class="bt"><input class="in tt" data-title="${E(p.id)}" value="${E(p.band)}" aria-label="簡報標題（可以改）" title="簡報上方的標題，可以直接改"><div class="sub">${E(p.sub||'')}${p.src?'<span class="mu">（'+E(p.src)+'）</span>':''}</div></div>
