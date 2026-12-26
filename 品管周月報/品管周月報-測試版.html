@@ -81,6 +81,25 @@ table.t.fx{table-layout:fixed}
 .t th.Q,.t td.Q{background:#b0bcde;color:#fff;font-weight:bold}.t td.q{background:#b0bcde;color:#fff}.t td.r{font-weight:normal}.t th.T{background:#e4e7f3;font-weight:normal}.t td.S{background:#f2f4f9}.t td.T{background:#e4e7f3}
 .t .bxl{border-left:3px solid #000}.t .bxr{border-right:3px solid #000}.t .bxt{border-top:3px solid #000}.t .bxb{border-bottom:3px solid #000}
 .ck{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:#3d4b57;margin-right:6px;cursor:pointer;white-space:nowrap}
+/* 按鈕動畫：照中間樁網頁的 anim.html（v2.5），只加「滑過」和「按下」的回饋，不改功能。時間 0.12～0.2 秒，曲線相同。 */
+:root{--pa-eo:cubic-bezier(.23,1,.32,1)}
+.btn{transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .2s ease,transform .18s var(--pa-eo)}
+.tabs button{transition:color .15s ease,background-color .15s ease}
+/* 滑過：只給有滑鼠的電腦（手機點一下不會卡在浮起來的樣子） */
+@media(hover:hover) and (pointer:fine){
+.btn:not(.p):not(.d):not(:disabled):hover{border-color:#0f7c86;color:#0b5f66}
+.btn.d:not(:disabled):hover{border-color:#b42318}
+.btn.p:not(:disabled):hover{background-color:#0b5f66;border-color:#0b5f66}
+.btn:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.12)}
+.tabs button:not(.on):hover{color:#0b5f66}
+}
+/* 按下：「壓下去」的感覺（電腦、手機都有） */
+.btn:not(:disabled):active{transform:scale(.97);box-shadow:none;transition-duration:.12s}
+/* 有開「減少動態效果」：不移動、不縮放，只保留顏色變化 */
+@media(prefers-reduced-motion:reduce){
+.btn,.tabs button{transition:none!important}
+.btn:hover,.btn:active{transform:none!important}
+}
 
 </style>
 </head>
@@ -193,7 +212,7 @@ function makeFake(today){
 
 /* 品管周月報（單機測試版）：資料是假資料，設定存在瀏覽器 localStorage，不上傳 */
 (()=>{
-const VER='v0.8 · 2026/12/27',KEY='qc_test_v1';
+const VER='v0.9 · 2026/12/27',KEY='qc_test_v1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- 日期 ---------- */
