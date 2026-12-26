@@ -168,8 +168,9 @@ a.card{border:0;border-radius:18px;padding:10px 14px 10px 10px;min-height:92px;b
 .sp:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 14px}.sp .grid{grid-template-columns:1fr}
 }
 @media(min-width:720px) and (max-width:999px){.scene{width:440px;right:0;top:37px}.truck{display:none}}
-/* 往下滑時上方縮成一條固定在最上面（工地圖藏起來，標題、工具、B/C 基地切換留著）；搜尋框固定在它下面 */
+/* 上方固定：電腦（寬 720 以上）整塊一直固定；手機往下滑時縮成一條固定在最上面（工地圖藏起來，標題、工具、B/C 基地切換留著）。搜尋框都固定在它下面 */
 .bar{top:var(--th,0px)}
+@media(min-width:720px){.topw{position:sticky;top:0;z-index:3}}
 body.mini .top{position:fixed;top:0;left:0;right:0;z-index:3;padding:8px 0;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 body.mini .top .wrap{min-height:0;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
 body.mini .trow{flex:1;align-items:center;min-width:0}
@@ -298,11 +299,11 @@ $('#ver').textContent=D.v||'';
 render();
 /* 手機點擊回饋 */
 document.addEventListener('touchstart',function(e){var a=e.target.closest&&e.target.closest('a.card');if(a){a.classList.add('tap');setTimeout(function(){a.classList.remove('tap')},250)}},{passive:true});
-/* 往下滑時上方縮小固定：外框先留住原本的高度，下面的內容不會跳動 */
-(function(){var w=$('.topw'),t=$('.top'),on=false;
-function set(){document.documentElement.style.setProperty('--th',(on?t.offsetHeight:0)+'px')}
-function chk(){var m=window.scrollY>60;if(m===on)return;w.style.height=m?w.offsetHeight+'px':'';on=m;document.body.classList.toggle('mini',m);set()}
-addEventListener('scroll',chk,{passive:true});addEventListener('resize',set);if(window.ResizeObserver)new ResizeObserver(set).observe(t);chk()})();
+/* 上方固定：電腦整塊固定；手機往下滑時縮小固定（外框先留住原本的高度，下面的內容不會跳動） */
+(function(){var w=$('.topw'),t=$('.top'),on=false,last='',pc=window.matchMedia('(min-width:720px)');
+function set(){var v=(pc.matches||on?t.offsetHeight:0)+'px';if(v!==last){last=v;document.documentElement.style.setProperty('--th',v)}}
+function chk(){var m=!pc.matches&&window.scrollY>60;if(m!==on){w.style.height=m?w.offsetHeight+'px':'';on=m;document.body.classList.toggle('mini',m)}set()}
+addEventListener('scroll',chk,{passive:true});addEventListener('resize',chk);if(window.ResizeObserver)new ResizeObserver(set).observe(t);chk()})();
 </script>
 </body>
 </html>
