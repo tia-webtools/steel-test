@@ -50,7 +50,7 @@ function monTables(T,start){
   close();return out}
 /* 整份 PDF：基地、觀測期間、彙整、各儀器讀數表、配置圖的頁碼 */
 function monParse(pages){
-  const r={site:'',from:'',to:'',sum:null,tabs:{},maps:[]};let type='';
+  const r={site:'',from:'',to:'',sum:null,tabs:{},maps:[],shots:[]};let type='';
   pages.forEach(p=>{const T=monTokens(p.items),all=T.map(t=>t.t).join('');
     if(!r.site){const m=/([A-Z])基地/.exec(all);if(m)r.site=m[1]}
     if(!r.from){const m=/觀測日期[:：](\d{2,3}\/\d{1,2}\/\d{1,2})[~～](\d{2,3}\/\d{1,2}\/\d{1,2})/.exec(all);if(m){r.from=monIso(m[1]);r.to=monIso(m[2])}}
@@ -58,6 +58,7 @@ function monParse(pages){
     if(all.includes('最大值資料彙整')){r.sum=monSummary(T);return}
     const ty=/觀測項目[:：]([^\s]+?\([A-Z]+\))/.exec(all);if(ty)type=ty[1].replace('璧','壁');
     if(!type||/傾斜儀/.test(type))return;
+    if(T.some(t=>t.t==='日期')&&!all.includes('歷時曲線'))r.shots.push({n:p.n,type});
     monTables(T,r.from).forEach(tb=>{const isR=tb.rows.some(x=>Object.values(x.v).some(v=>/^[-+]?1\//.test(v))),key=type+(isR?'－徑度量':'');
       const o=r.tabs[key]=r.tabs[key]||{type,key,cols:[],rows:{},init:{},init2:{}};
       tb.cols.forEach(c=>{if(!o.cols.includes(c))o.cols.push(c)});
