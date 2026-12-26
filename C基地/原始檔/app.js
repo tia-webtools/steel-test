@@ -8,6 +8,7 @@
    組員、休假、代理、填寫人名單的格式與中間樁相同（crew／sub／vac／crewNames／nm）。
    本網頁是 C基地版，從 B基地 v0.3 複製後改成 C基地的支撐位置、規格與資料存放位置（和 B基地網頁的資料分開）。
    更新紀錄：
+   v0.11 · 2026/12/27 用詞：畫面上的「送審資料」改叫「申請資料」；網址和檔名不變，舊的歷程照樣看得到。
    v0.10 · 2026/12/18 送審資料照片頁「位置」照中間樁寫法：C基地-鋼支撐（圍苓段：C基地-圍苓）／(第一層 X1～X2 第1段)；說明欄高程數值（GL-1.50M±20mm）另起一行，不會被切開。
    v0.9 · 2026/12/18 送審資料 ③ 自主檢查表照施工計畫 表 6-8.4 改：材料、高程、加壓三層都列出（拿掉 ±20mm）；140kgf/cm2、╳ 照計畫寫法。填寫畫面不變。
    v0.8 · 2026/12/17 送審資料「4 匯出」加「👁 預覽 Word」：先在網頁上看 Word 的樣子（按了才從網站載入 lib/ 的預覽工具；不產生檔案、不留紀錄）。
@@ -22,7 +23,7 @@
                       自主檢查表改為表 6-8.4；功能同 B基地 v0.3。
                       支撐圖和匯出圖加「施工構台」淡紫色斜線（照支撐施工圖第 5 張；只顯示，不能點；Word 位置圖不畫）。
    ========================================================================== */
-var VER='v0.10 · 2026/12/18';
+var VER='v0.11 · 2026/12/27';
 
 /* ---------- 支撐幾何（單位 cm；原點＝連續壁內側西北角，x 向東、y 向南）----------
    依 C基地支撐施工圖第 2～4 張尺寸線：內淨 9550×4630，直向 16 根、橫向 7 根，三層位置相同，長方形沒有缺角。
@@ -370,7 +371,7 @@ function mSheet(){
   rows.push(['加壓（整根）',prTxt(pr,kL(k))]);
   return'<div class="mshade" data-a="mClose"></div><div class="msheet" role="dialog" aria-label="'+E(fullName(k))+'"><div class="hd"></div><h3>'+E(segName(kS(k)))+'<span>'+LY(kL(k)).nm+'・'+stTxt(p.s)+'</span></h3>'+
     rows.map(function(x){return'<div class="rw"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join('')+
-    '<div class="bt"><button data-a="mClose">關閉</button><button class="p" data-a="mOpen" data-v="'+k+'">✏️ '+(r.st==='done'?'查看／補填':r.st==='wip'?'繼續填寫':'開始填寫')+'</button><button class="w" data-a="hist1" data-v="'+k+'">🕘 這段的歷程</button><button class="w" data-a="sup" data-v="'+sp.id+'">整根支撐：'+E(sp.name)+'</button>'+(r.st==='done'?'<a class="w" href="'+E(docUrl(k))+'" target="_blank" rel="noopener">📄 產生這段的送審資料 ↗</a>':'')+'</div></div>';
+    '<div class="bt"><button data-a="mClose">關閉</button><button class="p" data-a="mOpen" data-v="'+k+'">✏️ '+(r.st==='done'?'查看／補填':r.st==='wip'?'繼續填寫':'開始填寫')+'</button><button class="w" data-a="hist1" data-v="'+k+'">🕘 這段的歷程</button><button class="w" data-a="sup" data-v="'+sp.id+'">整根支撐：'+E(sp.name)+'</button>'+(r.st==='done'?'<a class="w" href="'+E(docUrl(k))+'" target="_blank" rel="noopener">📄 產生這段的申請資料 ↗</a>':'')+'</div></div>';
 }
 function prTxt(pr,n){var P=PRE(n);return'50% '+(pr.v50?E(pr.v50)+'T':'—')+'／100% '+(pr.v100?E(pr.v100)+'T':'—')+' <span class="mu">（目標 '+P/2+'／'+P+'T）</span>'}
 function mFind(q){
@@ -716,9 +717,9 @@ function vAdm(){
   pcCard()+'<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-top:12px">'+
   '<div class="card"><h2 style="margin:0 0 8px;font-size:16px">預壓值（每層）</h2><div class="note" style="margin-bottom:8px">依施工計畫。加壓分兩階段：50%、100%，畫面上的目標值照這裡算。</div><div class="grid" style="grid-template-columns:1fr 1fr 1fr">'+[1,2,3].map(function(n){return'<label class="lb">'+LY(n).nm+'（T）<input class="in" id="pre'+n+'" value="'+PRE(n)+'" inputmode="decimal"></label>'}).join('')+'</div><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn p" data-a="savePre">儲存預壓值</button></div></div>'+
   '<div class="card"><h2 style="margin:0 0 8px;font-size:16px">照片項目</h2><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">'+
-  '<label class="lb">自主檢查照片項目<span class="note" style="font-size:12px">一行一項；送審資料的「自主檢查照片」每項一頁</span><textarea class="in" id="phSelf" style="min-height:190px">'+E(PHS().join('\n'))+'</textarea></label>'+
+  '<label class="lb">自主檢查照片項目<span class="note" style="font-size:12px">一行一項；申請資料的「自主檢查照片」每項一頁</span><textarea class="in" id="phSelf" style="min-height:190px">'+E(PHS().join('\n'))+'</textarea></label>'+
   '<label class="lb">監造查驗項目<span class="note" style="font-size:12px">一行一項；填寫時勾選監造這次查驗了哪些項目</span><textarea class="in" id="phIns" style="min-height:190px">'+E(PHI().join('\n'))+'</textarea></label></div>'+
-  '<div class="note" style="margin-top:6px">送審資料的「查驗照片」只放填寫時有勾的監造查驗項目。這兩份是支撐用的；圍苓的項目在下面「圍苓檢查項目」（v0.3 起圍苓有自己的送審資料，清單裡如果還有「圍苓安裝」「圍苓背填」可以自己刪掉）。</div><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn p" data-a="savePh">儲存</button></div></div>'+
+  '<div class="note" style="margin-top:6px">申請資料的「查驗照片」只放填寫時有勾的監造查驗項目。這兩份是支撐用的；圍苓的項目在下面「圍苓檢查項目」（v0.3 起圍苓有自己的申請資料，清單裡如果還有「圍苓安裝」「圍苓背填」可以自己刪掉）。</div><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn p" data-a="savePh">儲存</button></div></div>'+
   '<div class="card"><h2 style="margin:0 0 8px;font-size:16px">圍苓檢查項目（暫定）</h2><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">'+
   '<label class="lb">自主檢查項目<span class="note" style="font-size:12px">一行一項；「項目：標準」用全形冒號分開</span><textarea class="in" id="wck" style="min-height:150px">'+E(WCK().join('\n'))+'</textarea></label>'+
   '<label class="lb">監造查驗項目<span class="note" style="font-size:12px">一行一項；填寫圍苓時勾選</span><textarea class="in" id="wphi" style="min-height:150px">'+E(WPHI().join('\n'))+'</textarea></label></div>'+
@@ -912,7 +913,7 @@ function segHist(k,H){
   var inList=function(t){var s=String(t).split(' → ')[0];return s.split('、').indexOf(nm)>=0};
   return H.filter(function(x){if(x[2]===nm)return true;if(x[2])return false;
     if(LS.indexOf(x[3])>=0)return inList(x[4]);
-    if(x[3]==='送審資料')return String(x[4]).split('・').indexOf(nm)>=0;if((x[3]==='加壓'||x[3]==='自主檢查')&&String(x[4]).indexOf(sn)===0)return true;return false}).map(function(x){return x.concat([!x[2]&&(x[3]==='加壓'||x[3]==='自主檢查')?'整根':''])});
+    if(x[3]==='申請資料'||x[3]==='送審資料')return String(x[4]).split('・').indexOf(nm)>=0;if((x[3]==='加壓'||x[3]==='自主檢查')&&String(x[4]).indexOf(sn)===0)return true;return false}).map(function(x){return x.concat([!x[2]&&(x[3]==='加壓'||x[3]==='自主檢查')?'整根':''])});
 }
 function histSeg(k){
   if(!k)return;var fromF=!!(F&&F.k===k&&document.querySelector('.dlg.f'));
@@ -1197,16 +1198,16 @@ function PHS(){var a=D&&D.s&&D.s.phSelf;return a&&a.length?a:PHDEF.slice()}
 function PHI(){var a=D&&D.s&&D.s.phIns;return a&&a.length?a:PHDEF.slice()}
 function docUrl(k){return'鋼支撐送審資料-測試版.html?k='+encodeURIComponent(k)}
 function pdocBtn(k){if(R(k).st!=='done')return'';var dn=(D.dn||{})[k],pk=k;
-  return'<a class="btn" style="min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border:2px solid #0f7c86;color:#0b5f66;font-weight:700;text-decoration:none" href="'+E(docUrl(pk))+'" target="_blank" rel="noopener">📄 產生這段的送審資料 ↗<span style="font-size:12px;font-weight:400;color:#4a5a6b">開新分頁，照片和 Word 都在那邊做；這裡的資料會自動帶過去</span></a>'+(dn&&dn.no?'<div class="note" style="text-align:center;font-size:12px">上次產生的文件編號：'+E(dn.no)+'</div>':'')}
+  return'<a class="btn" style="min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border:2px solid #0f7c86;color:#0b5f66;font-weight:700;text-decoration:none" href="'+E(docUrl(pk))+'" target="_blank" rel="noopener">📄 產生這段的申請資料 ↗<span style="font-size:12px;font-weight:400;color:#4a5a6b">開新分頁，照片和 Word 都在那邊做；這裡的資料會自動帶過去</span></a>'+(dn&&dn.no?'<div class="note" style="text-align:center;font-size:12px">上次產生的文件編號：'+E(dn.no)+'</div>':'')}
 /* 整根視窗：每段一列，各自產生送審資料（一段一個 Word） */
 function segDocList(s){var rows=s.segs.map(function(g){var k=K(g.id),r=R(k),dn=(D.dn||{})[k],done=r.st==='done';
     return'<tr><td style="padding:6px 5px">第'+g.k+'段</td><td style="padding:6px 5px">'+(done?md(r.date):'<span class="mu">'+(r.st==='wip'?'施工中':'未完成')+'</span>')+'</td><td style="padding:6px 5px">'+(done&&r.ins==='y'?'<b style="color:#9a6a00">有抽查</b>':r.ip==='1'?'<span style="color:#8b3fc6">預定抽查</span>':done?(r.ins==='w'?'等整層抽查':'無'):'—')+'</td><td style="padding:6px 5px;white-space:normal;word-break:break-all">'+(dn&&dn.no?E(dn.no):done?'<span class="mu">（還沒產生）</span>':'—')+'</td><td style="padding:6px 5px">'+
       (done?'<a class="btn" style="min-height:36px;padding:0 8px;white-space:nowrap;text-decoration:none;color:#0b5f66;border-color:#0f7c86;font-weight:700" href="'+E(docUrl(k))+'" target="_blank" rel="noopener">📄 產生 ↗</a>':'<span class="mu" style="font-size:12px">完成後才能產生</span>')+'</td></tr>'}).join('');
-  return'<div class="sb"><div class="sec" style="cursor:default"><span style="flex:1">送審資料（每段一個 Word）</span></div><div style="padding:8px 12px 12px"><div class="note" style="margin-bottom:6px">每段的施工日期、抽查不一定相同，所以一段產生一個 Word。按「產生」會開新分頁。</div><div class="tw"><table class="tbl"><thead><tr><th style="padding:6px 5px">段</th><th style="padding:6px 5px">日期</th><th style="padding:6px 5px">抽查</th><th style="padding:6px 5px">文件編號</th><th style="padding:6px 5px"></th></tr></thead><tbody>'+rows+'</tbody></table></div></div></div>'}
+  return'<div class="sb"><div class="sec" style="cursor:default"><span style="flex:1">申請資料（每段一個 Word）</span></div><div style="padding:8px 12px 12px"><div class="note" style="margin-bottom:6px">每段的施工日期、抽查不一定相同，所以一段產生一個 Word。按「產生」會開新分頁。</div><div class="tw"><table class="tbl"><thead><tr><th style="padding:6px 5px">段</th><th style="padding:6px 5px">日期</th><th style="padding:6px 5px">抽查</th><th style="padding:6px 5px">文件編號</th><th style="padding:6px 5px"></th></tr></thead><tbody>'+rows+'</tbody></table></div></div></div>'}
 /* 監造查驗項目勾選（勾的是「監造這次查驗了哪些項目」） */
 function phList(){var L=phI().slice();(F.phA||[]).forEach(function(x){if(L.indexOf(x)<0)L.push(x)});return L}
 function phCnt(){var L=phI();return'（已勾 '+(F.phA||[]).filter(function(x){return L.indexOf(x)>=0}).length+' / '+L.length+'）'}
-function phBox(){var L=phList();return'<div style="margin-top:10px;border:1.5px solid #c9a5e8;background:#faf5ff;border-radius:10px;padding:8px 10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap"><b style="font-size:16px">監造查驗項目</b><span class="mu" id="phCnt">'+phCnt()+'</span></div><div class="note" style="font-size:12px;margin:2px 0 4px">勾選監造這次查驗了哪些項目；送審資料的「查驗照片」只放有勾的項目。</div>'+
+function phBox(){var L=phList();return'<div style="margin-top:10px;border:1.5px solid #c9a5e8;background:#faf5ff;border-radius:10px;padding:8px 10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap"><b style="font-size:16px">監造查驗項目</b><span class="mu" id="phCnt">'+phCnt()+'</span></div><div class="note" style="font-size:12px;margin:2px 0 4px">勾選監造這次查驗了哪些項目；申請資料的「查驗照片」只放有勾的項目。</div>'+
   L.map(function(x,i){return'<label class="ck" style="display:flex;gap:8px;align-items:center;min-height:38px;font-size:15px"><input type="checkbox" data-ph="'+i+'" style="width:22px;height:22px"'+(F.phA.indexOf(x)>=0?' checked':'')+'> '+E(x)+(phI().indexOf(x)<0?' <span class="mu" style="font-size:12px">（已從清單移除）</span>':'')+'</label>'}).join('')+'</div>'}
 /* --- 圍苓的自主檢查、監造查驗項目（v0.2，暫定；管理頁一行一項可改）。自檢結果存在每段的 wk：{項目:'o'／'x'} --- */
 var WCKDEF=['圍苓安裝：安裝尺寸、位置正確','圍苓背填：確實背填無空隙','背填混凝土：強度 140 kgf/cm²'],WPHDEF=['圍苓安裝','圍苓背填','背填混凝土 140 kgf/cm²'];
@@ -1217,13 +1218,13 @@ function wkJ(wk){var ng=[],pend=[];wk=wk||{};WCK().forEach(function(c){var v=wk[
 function wkTxt(k){var j=wkJ(R(k).wk);return j.empty?'':j.ng.length?'不合格（'+j.ng.join('、')+'）':j.pend.length?'未填完':'合格'}
 function wkSum(wk){var j=wkJ(wk);return j.ng.length?'<span class="ng">'+j.ng.length+' 項不合格</span>':j.empty?'<span class="mu">尚未填寫</span>':j.pend.length?'<span class="mu">未填完</span>':'<span class="ok">目前合格</span>'}
 function wkFields(wk){return'<div class="note" style="margin-bottom:6px">○ 合格・╳ 不合格。項目是暫定的，品管後台可在管理頁修改（一行一項）。</div>'+WCK().map(function(c,i){var v=(wk||{})[c],p=c.split('：'),b=function(t,val,col){var on=v===val;return'<button type="button" data-a="wkOx" data-v="'+i+'|'+val+'" aria-pressed="'+on+'" style="min-width:44px;min-height:42px;border-radius:8px;border:2px solid '+col+';background:'+(on?col:'#fff')+';color:'+(on?'#fff':col)+';font-size:18px;font-weight:700;cursor:pointer">'+t+'</button>'};
-  return'<div style="'+ckBad(v==='x')+';display:flex;align-items:center;gap:8px">'+spCk(i,p[0])+'<div style="flex:1"><b>'+E(p[0])+'</b>'+(p[1]?'<div class="note" style="font-size:12px">標準：'+E(p.slice(1).join('：'))+'</div>':'')+'</div><div style="display:flex;gap:6px">'+b('○','o','#15803d')+b('╳','x','#b42318')+'</div></div>'}).join('')+'<div class="note" style="font-size:12px;margin-top:4px">☑＝要拍自主檢查照片 <span id="spCnt">'+spCnt()+'</span>：送審資料的「自主檢查照片」只放有勾的項目</div>'}
+  return'<div style="'+ckBad(v==='x')+';display:flex;align-items:center;gap:8px">'+spCk(i,p[0])+'<div style="flex:1"><b>'+E(p[0])+'</b>'+(p[1]?'<div class="note" style="font-size:12px">標準：'+E(p.slice(1).join('：'))+'</div>':'')+'</div><div style="display:flex;gap:6px">'+b('○','o','#15803d')+b('╳','x','#b42318')+'</div></div>'}).join('')+'<div class="note" style="font-size:12px;margin-top:4px">☑＝要拍自主檢查照片 <span id="spCnt">'+spCnt()+'</span>：申請資料的「自主檢查照片」只放有勾的項目</div>'}
 /* 自主檢查照片項目（v0.8）：每段存在 sp（用「、」接），預設都不勾 */
 function spI(){return F&&F.w?WCK().map(function(c){return c.split('：')[0]}):PHS()}
 function spList(){var L=spI().slice();(F.spA||[]).forEach(function(x){if(L.indexOf(x)<0)L.push(x)});return L}
 function spCnt(){var L=spI();return'（已勾 '+(F.spA||[]).filter(function(x){return L.indexOf(x)>=0}).length+' / '+L.length+'）'}
 function spCk(i,x){return'<input type="checkbox" data-sp="'+i+'" aria-label="'+E(x)+' 要拍自主檢查照片" style="width:22px;height:22px;flex:none;accent-color:#15803d"'+((F.spA||[]).indexOf(x)>=0?' checked':'')+'>'}
-function spBox(){return'<div style="margin-bottom:10px;border:1.5px solid #86c79a;background:#f0faf3;border-radius:10px;padding:8px 10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap"><b style="font-size:16px">這一段的自主檢查照片項目</b><span class="mu" id="spCnt">'+spCnt()+'</span></div><div class="note" style="font-size:12px;margin:2px 0 4px">勾選這一段要拍哪些項目；送審資料的「自主檢查照片」只放有勾的項目。</div>'+
+function spBox(){return'<div style="margin-bottom:10px;border:1.5px solid #86c79a;background:#f0faf3;border-radius:10px;padding:8px 10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap"><b style="font-size:16px">這一段的自主檢查照片項目</b><span class="mu" id="spCnt">'+spCnt()+'</span></div><div class="note" style="font-size:12px;margin:2px 0 4px">勾選這一段要拍哪些項目；申請資料的「自主檢查照片」只放有勾的項目。</div>'+
   spList().map(function(x,i){return'<label class="ck" style="display:flex;gap:8px;align-items:center;min-height:38px;font-size:15px">'+spCk(i,x)+' '+E(x)+(spI().indexOf(x)<0?' <span class="mu" style="font-size:12px">（已從清單移除）</span>':'')+'</label>'}).join('')+'</div>'}
 function spTxt(r){return(r.sp||'').split('、').filter(Boolean)}
 function phTxt(r){return(r.ph||'').split('、').filter(Boolean)}

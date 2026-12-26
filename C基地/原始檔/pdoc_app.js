@@ -202,7 +202,7 @@ function after(){document.querySelectorAll('img[data-key]').forEach(function(im)
 function others(){return Object.keys(S.sups).filter(function(k){return k!==S.cur}).sort()}
 function nPut(pk){var p=S.sups[pk],n=0;Object.keys(p.ph).forEach(function(nm){n+=p.ph[nm].filter(Boolean).length});return n}
 function chipsOf(o){return'<div class="chips">'+o.map(function(k){return'<button class="pchip" data-act="swSup" data-id="'+k+'">'+esc(supTxt(k))+'（照片 '+nPut(k)+'/'+PHS(k).length*3+'）</button>'}).join('')+'</div>'}
-function noSup(){var o=others();return'<div class="card"><h3>還沒選支撐</h3><p>請從鋼支撐網頁點已完成的段 → 「產生這段的送審資料 ↗」進來（整根視窗也有每段的「產生」）。一次做一段，產生 1 個 Word。</p>'+
+function noSup(){var o=others();return'<div class="card"><h3>還沒選支撐</h3><p>請從鋼支撐網頁點已完成的段 → 「產生這段的申請資料 ↗」進來（整根視窗也有每段的「產生」）。一次做一段，產生 1 個 Word。</p>'+
   (o.length?'<p>這台裝置上還有沒做完的：</p>'+chipsOf(o):'')+'<p><a class="btn" href="鋼支撐網頁-測試版.html" target="_self">回鋼支撐網頁</a></p></div>'}
 function vInfo(){if(!S.cur)return noSup()+nextCard();var pk=S.cur,n=pkN(pk),sp=pkS(pk),r=RR(pk),o=others(),c=CK(pk),pr=PR(pk);
   var row=function(k,v,need){return'<tr><th>'+k+'</th><td>'+(v?esc(v):(need?'<span class="miss">（待補）</span>':'<span class="hint">—</span>'))+'</td></tr>'};
@@ -261,7 +261,7 @@ function docState(pk){var p=S.sups[pk],ps=PHS(),IS=insItems(pk),d4=nDone(p,0,ps)
   return[{ok:!!p.no,t:p.no?'✔':'缺'},{ok:true,t:'✔'},{ok:!!p.no,t:p.no?'✔':'缺'},{na:!ps.length,ok:d4,t:ps.length?(d4?'✔':'缺'):'—'},{na:!hasIns(pk),ok:d5,t:hasIns(pk)?(d5?'✔':'缺'):'—'}]}
 function vDoc(){if(!S.cur)return noSup();var pk=S.cur,p=cp(),ds=docState(pk),dup=dupNo(pk),h='',IS=insItems(pk);
   var hrs=function(v){return'<option value="">（不填）</option>'+Array.from({length:24},function(_,i){return'<option value="'+i+'"'+(String(v)===String(i)?' selected':'')+'>'+p2(i)+' 時</option>'}).join('')};
-  h+='<div class="card"><h3>'+esc(supTxt(pk))+' 送審資料（'+esc(locOf(pk))+'）</h3><div class="grid2">'+
+  h+='<div class="card"><h3>'+esc(supTxt(pk))+' 申請資料（'+esc(locOf(pk))+'）</h3><div class="grid2">'+
     '<label class="fld"><span class="t">文件編號</span><span class="h">① ③ 共用</span><input id="fNo" data-fld="no" value="'+esc(p.no)+'" placeholder="例：E2建-B0-05-001" autocomplete="off"></label>'+
     '<label class="fld"><span class="t">申請日期</span><span class="h">預設＝這段的施工日期</span><input type="date" data-fld="apD" value="'+esc(apDate(pk))+'"></label>'+
     '<label class="fld"><span class="t">申請時間</span><span class="h"></span><select data-fld="apH">'+hrs(apHour(pk))+'</select></label>'+
@@ -381,7 +381,7 @@ async function buildDoc(pk){var db=new DocB(),warn=[],p=S.sups[pk];
 async function writeBack(pk,name){var p=S.sups[pk];if(!p.no)return'skip';var x=dbRead();if(!x)return'fail';x.dn=x.dn||{};
   var dup=Object.keys(x.dn).filter(function(k){return k!==pk&&String(x.dn[k].no||'').trim()===String(p.no).trim()});
   if(dup.length){busyN=1;busy(false);if(!await ask('文件編號 <b>'+esc(p.no)+'</b> 已經用在 <b>'+esc(dup.map(supTxt).join('、'))+'</b>。<br>確定要用同一個編號嗎？','仍要使用'))return'cancel'}
-  var ts=nowTs2();x.dn[pk]={no:p.no,fn:name,who:WHO,ts:ts};(x.h=x.h||[]).unshift([ts,WHO,'','送審資料','文件編號 '+p.no+'・'+supTxt(pk)+'・'+name]);
+  var ts=nowTs2();x.dn[pk]={no:p.no,fn:name,who:WHO,ts:ts};(x.h=x.h||[]).unshift([ts,WHO,'','申請資料','文件編號 '+p.no+'・'+supTxt(pk)+'・'+name]);
   try{localStorage.setItem(DBK,JSON.stringify(x))}catch(e){return'fail'}D=x;return'ok'}
 function nowTs2(){var d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes())}
 async function doExport(){if(exporting||!S.cur)return;var pk=S.cur,p=cp();exporting=true;
