@@ -1,6 +1,6 @@
 /* 品管周月報（單機測試版）：資料是假資料，設定存在瀏覽器 localStorage，不上傳 */
 (()=>{
-const VER='v0.5 · 2026/12/27',KEY='qc_test_v1';
+const VER='v0.6 · 2026/12/27',KEY='qc_test_v1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- 日期 ---------- */
@@ -68,20 +68,24 @@ const num=(v,red)=>C(fmt(v),red&&v>0?'r':'');
 /* 自主檢查的表格：8 個數字欄每欄一樣寬（7.5%），每張表都一樣；左邊文字欄合計 40% */
 const N8=Array(8).fill(7.5);
 const H4=['檢查\n次數','合格\n次數','不合格\n次數','改善完成\n次數'];
-const statCells=s=>[num(s.c),num(s.ok),num(s.d,1),num(s.f),num(s.C),num(s.OK),num(s.D,1),num(s.F)];
-const headPC=(first)=>[[...first,C(nowLab(),'l',4),C('累計','l',4)],[...H4,...H4].map(t=>C(t,'h'))];
+/* 紅字照範本：這段期間有檢查的列，本期四格紅字；累計那四格，對應的本期數字不是 0 才紅字 */
+const statCells=s=>{const R=(v,on)=>C(fmt(v),on?'r':'');return[R(s.c,s.c>0),R(s.ok,s.c>0),R(s.d,s.c>0),R(s.f,s.c>0),R(s.C,s.c>0),R(s.OK,s.ok>0),R(s.D,s.d>0),R(s.F,s.f>0)]};
+/* 範本配色：表頭和項次 #b0bcde 白字、小表頭 #e4e7f3、內容一列淺一列深交錯；「本期」那一塊外面加黑色實線框 */
+const zebra=b=>b.map((r,i)=>r.map(c=>c.k.split(' ').some(z=>FILL[z])?c:Object.assign({},c,{k:(c.k+' '+(i%2?'T':'S')).trim()})));
+const SC=o=>Object.assign(o,{body:zebra(o.body),box:[o.head[0].length-2,4]});
+const headPC=(first)=>[[...first,C(nowLab(),'Q',4),C('累計','Q',4)],[...H4,...H4].map(t=>C(t,'T'))];
 /* 每一塊：id、預設標題、副標、做表格（回傳一頁或多頁） */
 const CHK=[['土建','材料','1.土建-材料自主檢查'],['土建','施工','2.土建-施工自主檢查'],['機電','材料','3.機電-材料自主檢查'],['機電','施工','4.機電-施工自主檢查']];
 const blocks={
-  sum:()=>({id:'sum',band:'三、施工及材料品質管制(一)',sub:'(一)營造自主檢查(土建+機電)',per:1,w:[6,10,24,...N8],
-    head:headPC([C('項次','h',1,2),C('類別','h',1,2),C('項目名稱','h',1,2)]),
-    body:CHK.map(([p,t],i)=>[C(i+1,'n'),...(i%2?[]:[C(p,'',1,2)]),C(t+'自主檢查'),...statCells(grpStat(p,t))])}),
+  sum:()=>SC({id:'sum',band:'三、施工及材料品質管制(一)',sub:'(一)營造自主檢查(土建+機電)',per:1,w:[6,10,24,...N8],
+    head:headPC([C('項次','Q',1,2),C('類別','Q',1,2),C('項目名稱','Q',1,2)]),
+    body:CHK.map(([p,t],i)=>[C(i+1,'q'),...(i%2?[]:[C(p,'',1,2)]),C(t+'自主檢查'),...statCells(grpStat(p,t))])}),
   ...Object.fromEntries(CHK.map(([p,t,lab],j)=>['d'+j,()=>{const L=CFG.items.map((it,i)=>[it,i]).filter(x=>x[0].pro===p&&x[0].typ===t);
-    return{id:'d'+j,band:'三、施工及材料品質管制('+['二','三','四','五'][j]+')',sub:(j?'':'(二)統計項目　')+lab,per:1,w:[6,12,4,18,...N8],
-      head:headPC([C('項次','h',1,2),C('工程項目','h',1,2),C('單位','h',1,2),C('自檢部分','h',1,2)]),
-      body:L.map(([it,i],n)=>{const o=itemStat(i,UI.a,UI.b),key='d'+j+'|'+it.name+'|'+UI.a+'|'+UI.b,v=CFG.part&&CFG.part[key];return[C(n+1,'n'),C(it.name),C('次'),Object.assign(C(v!=null?v:o.part,'L'+(v!=null?' ed':'')),{ed:key,auto:o.part}),...statCells(o)]}),note:'「自檢部分」是自動整理的，可以直接點格子改字（改過的格子是淡黃色；整格清空＝恢復自動）。'}}])),
-  ...Object.fromEntries(['土建','機電'].map((p,j)=>['site'+j,()=>({id:'site'+j,band:'三、施工及材料品質管制',sub:p+' 自主檢查統計（B基地、C基地）',per:1,w:[15,25,...N8],
-    head:headPC([C('基地','h',1,2),C('項目名稱','h',1,2)]),
+    return SC({id:'d'+j,band:'三、施工及材料品質管制('+['二','三','四','五'][j]+')',sub:(j?'':'(二)統計項目　')+lab,per:1,w:[6,12,4,18,...N8],
+      head:headPC([C('項次','Q',1,2),C('工程項目','Q',1,2),C('單位','Q',1,2),C('自檢部分','Q',1,2)]),
+      body:L.map(([it,i],n)=>{const o=itemStat(i,UI.a,UI.b),key='d'+j+'|'+it.name+'|'+UI.a+'|'+UI.b,v=CFG.part&&CFG.part[key];return[C(n+1,'q'),C(it.name),C('次'),Object.assign(C(v!=null?v:o.part,'L'+(v!=null?' ed':'')),{ed:key,auto:o.part}),...statCells(o)]}),note:'「自檢部分」是自動整理的，可以直接點格子改字（改過的格子是淡黃色；整格清空＝恢復自動）。'})}])),
+  ...Object.fromEntries(['土建','機電'].map((p,j)=>['site'+j,()=>SC({id:'site'+j,band:'三、施工及材料品質管制',sub:p+' 自主檢查統計（B基地、C基地）',per:1,w:[15,25,...N8],
+    head:headPC([C('基地','Q',1,2),C('項目名稱','Q',1,2)]),
     body:[['B+C 合計',''],['B基地','B'],['C基地','C']].flatMap(([lab,s])=>['材料','施工'].map((t,i)=>[...(i?[]:[C(lab,'',1,2)]),C(t+'自主檢查'),...statCells(s?siteStat(p,t,s):grpStat(p,t))])),
     note:'B+C 合計有套用起始累計；B基地、C基地的累計是從原表全部加總（起始累計沒有分基地），和原試算表一樣。'})]))
 };
@@ -93,21 +97,19 @@ const subBlocks=()=>{const S=DATA.sub,o={};
   o.sub1=()=>({id:'sub1',band:'五、送審進度說明-送審管制總表',sub:S.wkLabel+'與累計',per:0,w:[4.5,15,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,9],
     head:[[C('項次','h',1,2),C('類別','h',1,2),C(S.wkLabel,'l',5),C('累計','l',8),C('說明','h',1,2)],['營造\n修正','監造\n審查','專管\n審查','監造\n審定','專管\n核定','總件數','至本月\n應提送','已送審','逾期\n件數','營造\n修正','審核/\n備查中','監造\n審定','專管\n核定'].map(t=>C(t,'h'))],
     body:S.wk.map((r,i)=>[C(i+1,'n'),C(r[0],'L'),...r.slice(1,14).map((v,j)=>num(v,j===8)),C(r[14])])});
-  /* 明細（優化版）：序號、文件編號、送審項目、預定送審、第一～三次（送審 → 回復＋結果）、備查文號；
-     左邊色條：綠＝已審定、橘＝還沒完成；這段期間有新送審或新回復的格子紅字黃底；一張 8 列；只列已經送過、或 3 個月內要送的 */
+  /* 明細：簡報和圖片照範本（序號、文件編號、送審項目、內控啟動日期、預定送審日期、是否廠驗、第一～三次、備查文號、備註；
+     一階整列綠底、二階粉橘底；這段期間內的日期紅字；一張 9 列）。網頁、圖片、簡報都一樣。只列已經送過、或 3 個月內要送的 */
   const lim=(()=>{const d=new Date(UI.b+'T00:00:00');d.setMonth(d.getMonth()+3);return iso(d)})(),inP=v=>{const t=pDate(v);return!!t&&t>=UI.a&&t<=UI.b},T=v=>String(v==null?'':v).replace(/\s*\n\s*/g,'\n').trim(),D1=v=>T(v).split('\n')[0],RS=v=>String(v||'').replace(/\s+/g,''),ZH='一二三四五六七八';
-  const COL={ok:'#2e7d32',bad:'#c62828',wait:'#b26a00'},resOf=d=>{const l=d.R[d.R.length-1];if(!l)return'尚未送審';const r=RS(l[2]);return!r?'審查中':r.startsWith('審定')?'審定':/退回/.test(r)?'退回修正':r};
-  [...new Set(S.det.map(d=>d.cat))].forEach((cat,j)=>{o['sd'+j]=()=>{const L=S.det.filter(d=>d.cat===cat),soon=d=>{const t=pDate(d.plan);return!!t&&t<=lim},pick=UI.subAll?L:L.filter(d=>d.R.length||soon(d));
-    const n=Math.max(3,...pick.map(d=>d.R.length)),rw=48/n,rounds=[...Array(n)].map((_,i)=>i),ref=String(((S.hd||{})[cat]||{}).ref||'備查文號');
-    return{id:'sd'+j,band:'五、送審進度說明-'+cat,sub:'統計期間 '+roc(UI.a)+'～'+roc(UI.b)+'　共 '+pick.length+' 件',per:0,rows:8,fs:13,w:[4,8,15,9,...Array(n).fill(rw),16],
-      chip:B=>{const c={};B.forEach(r=>{const k=r[0].res;c[k]=(c[k]||0)+1});return'本頁：'+['審定','審查中','退回修正','尚未送審'].filter(k=>c[k]).map(k=>k+' '+c[k]).join('　')},
-      head:[[C('序號','B'),C('文件編號','B'),C('送審項目','B'),C('預定送審','B'),...rounds.map(i=>Object.assign(C('第'+ZH[i]+'次'+(i?'':'\n送審 → 回復／結果'),'B'),i?{}:{c2:'#666666'})),C(ref.length>6?ref.replace(/備查文號$/,'\n備查文號'):ref,'B')]],
-      body:pick.map(d=>{const res=resOf(d),first=Object.assign(C(T(d.no)),{bar:res==='審定'?'#43a047':'#fb8c00',res});
-        const cells=d.R.length?rounds.map(i=>{const r=d.R[i];if(!r)return C('');const a=inP(r[0])||inP(r[1]),rr=RS(r[2]),t=D1(r[0])+' → '+(D1(r[1])||'審查中')+(rr?'\n'+rr:'');
-          return Object.assign(C(t,a?'Y r':''),rr?{c2:rr.startsWith('審定')?COL.ok:/退回/.test(rr)?COL.bad:COL.wait,pill:1}:{})}):[Object.assign(C('尚未送審','',n),{col:COL.wait})];
-        return[first,C(T(d.code)),C(T(d.name),'L'),C(D1(d.plan)),...cells,Object.assign(C(T(d.ref).replace(/\n/g,' '),'L'),{col:'#555555'})]}),
-      foot:'左邊綠線＝已審定、橘線＝還沒完成；紅字黃底＝這段期間有新送審或新回復。',
-      note:UI.subAll?'列出全部 '+L.length+' 件':'只列已經送過、或 '+roc(lim)+' 以前要送的（共 '+pick.length+' 件，另有 '+(L.length-pick.length)+' 件還很久才送，沒有列）',empty:'這段期間沒有要列的件數'}}});
+  [...new Set(S.det.map(d=>d.cat))].forEach((cat,j)=>{o['sd'+j]=()=>{const hd=(S.hd||{})[cat]||{ref:'備查文號',start:false,fac:false,n:3};let cur=/一階/.test(cat)?'G':/二階/.test(cat)?'P':'';
+    const L=S.det.filter(d=>d.cat===cat).map(d=>{if(/一階/.test(d.note))cur='G';else if(/二階/.test(d.note))cur='P';return{d,bg:d.bg!=null?'':cur,hx:d.bg!=null?d.bg||'#ffffff':''}}),soon=d=>{const t=pDate(d.plan);return!!t&&t<=lim},pick=UI.subAll?L:L.filter(({d})=>d.R.length||soon(d));
+    const n=Math.max(3,...pick.map(({d})=>d.R.length)),dw=Math.min(5.6,52/(3*n)),fix=2.6+4.6+5.3+(hd.start?5.3:0)+(hd.fac?3.2:0),rest=100-fix-3*n*dw,rounds=[...Array(n)].map((_,i)=>i);
+    const w=[2.6,4.6,rest*.5,...(hd.start?[5.3]:[]),5.3,...(hd.fac?[3.2]:[]),...Array(3*n).fill(dw),rest*.32,rest*.18],R3=k=>C(k,'B'),ref=String(hd.ref||'備查文號');
+    return{id:'sd'+j,band:'五、送審進度說明-'+cat,sub:'',per:0,w,fs:9*dw/5.6,rows:9,top:90,
+      head:[[R3('序號'),R3('文件\n編號'),R3('送審項目'),...(hd.start?[R3('內控\n啟動日期')]:[]),R3('預定送審\n日期'),...(hd.fac?[C('是否\n廠驗','B')]:[]),...rounds.map(i=>C('第'+ZH[i]+'次','B',3)),R3(ref.replace(/備查文號$/,'\n備查文號')),R3('備註')].map(c=>c.cs>1||c.t==='是否\n廠驗'?c:Object.assign(c,{rs:3})),
+        [...(hd.fac?[C('廠驗\n日期','B',1,2)]:[]),...rounds.flatMap(()=>['送審','回復','審核'].map(t=>C(t,'B')))],rounds.flatMap(()=>['日期','日期','結果'].map(t=>C(t,'B')))],
+      body:pick.map(({d,bg,hx})=>{const k=x=>(bg+' '+x).trim(),Cc=(t,kk)=>hx?Object.assign(C(t,kk),{bg:hx}):C(t,kk);return[Cc(T(d.no),k('')),Cc(T(d.code),k('')),Cc(T(d.name),k('L')),...(hd.start?[Cc(T(d.start),k(''))]:[]),Cc(T(d.plan),k('')),...(hd.fac?[Cc(T(d.fac),k(''))]:[]),
+        ...rounds.flatMap(i=>{const r=d.R[i]||['','',''],a=inP(r[0]),b=inP(r[1]);return[Cc(T(r[0]),k(a?'r':'')),Cc(T(r[1]),k(b?'r':'')),Cc(T(r[2]),k(a||b?'r':''))]}),Cc(T(d.ref),k('L'+(inP(d.ref)?' r':''))),Cc(T(d.note),k('L'))]}),
+      note:'照範本格式：一階綠底、二階粉橘底、統計期間內的日期紅字、一張 9 列。'+(UI.subAll?'列出全部 '+L.length+' 件':'只列已經送過、或 '+roc(lim)+' 以前要送的（共 '+pick.length+' 件，另有 '+(L.length-pick.length)+' 件還很久才送，沒有列）'),empty:'這段期間沒有要列的件數'}}});
   return o};
 /* ---------- 安全監測（PDF）：把報告的表格直接截圖，配上配置示意圖和粉紅框，拼成簡報頁 ---------- */
 const MON=[];let PDFJS=null;
@@ -243,19 +245,20 @@ function layout(p){const rows=p.head.concat(p.body),nc=p.w.length,G=grid(rows,nc
   if(p.rows){const hh=H.slice(0,p.head.length).reduce((a,b)=>a+b,0),rh=(avail-hh-14)/p.rows;for(let y=p.head.length;y<H.length;y++)H[y]=Math.max(H[y],Math.min(rh,fs*5))}
   const Y=[ty];H.forEach(h=>Y.push(Y[Y.length-1]+h));return{G,W,X,H,Y,fs,nh:p.head.length}}
 /* ---------- 存成圖片：SVG 畫好再轉 PNG ---------- */
-const FONT="'DFKai-SB','BiauKai','標楷體','KaiTi','Noto Serif TC',serif";
-const FILL={h:'#4f6fa8',l:'#7d95c4',n:'#4f6fa8',y:'#fff59d',x:'#ffcdd2',B:'#dbe5f1',G:'#e2efda',P:'#fce4d6',Y:'#fff4c2'};
+const FONT="'DFKai-SB','BiauKai','標楷體','KaiTi','AR PL UKai TW','Noto Serif TC',serif";
+const FILL={Q:'#b0bcde',q:'#b0bcde',S:'#f2f4f9',T:'#e4e7f3',h:'#4f6fa8',l:'#7d95c4',n:'#4f6fa8',y:'#fff59d',x:'#ffcdd2',B:'#dbe5f1',G:'#e2efda',P:'#fce4d6',Y:'#fff4c2'};
 function svgOf(p,L){const o=[`<svg xmlns="http://www.w3.org/2000/svg" width="${SW}" height="${SH}" viewBox="0 0 ${SW} ${SH}" font-family="${FONT}"><rect width="${SW}" height="${SH}" fill="#fff"/><rect width="${SW}" height="74" fill="#eef1f5"/><text x="24" y="50" font-size="34" fill="#000">${E(p.band)}</text>`];
   o.push(`<text x="${TX}" y="108" font-size="20" font-weight="bold">${E(p.sub||'')}</text>`);
-  if(p.per)o.push(`<text x="${SW-TX}" y="108" font-size="17" text-anchor="end">統計期間 ${E(perTxt())}</text>`);
+  if(p.per){const t=perTxt(),w=tw(t,17)+16;o.push(`<rect x="${SW-TX-w}" y="90" width="${w}" height="25" fill="#fff2cc"/><text x="${SW-TX-8}" y="108" font-size="17" text-anchor="end" fill="#0000ff">${E(t)}</text><text x="${SW-TX-w-8}" y="108" font-size="17" text-anchor="end">統計期間</text>`)}
   if(p.unit)o.push(`<text x="${SW-TX}" y="110" font-size="20" text-anchor="end">${E(p.unit)}</text>`);
   if(p.img){const m=p.img[0],k=Math.min(TW/m.w,(SH-TY-20)/m.h),w=m.w*k,h=m.h*k;o.push(`<image href="${m.data||m.url}" x="${(SW-w)/2}" y="${TY}" width="${w}" height="${h}"/>`)}
   else{L=L||layout(p);const{G,W,X,Y,fs}=L;
-    G.forEach((r,y)=>r.forEach((g,x)=>{if(!g||!g.c)return;const c=g.c,w=W.slice(x,x+c.cs).reduce((a,b)=>a+b,0),h=Y[y+c.rs]-Y[y],k=c.k.split(' ').find(z=>FILL[z]),fill=k?FILL[k]:'#fff',dark=['h','l','n'].includes(k);
+    G.forEach((r,y)=>r.forEach((g,x)=>{if(!g||!g.c)return;const c=g.c,w=W.slice(x,x+c.cs).reduce((a,b)=>a+b,0),h=Y[y+c.rs]-Y[y],k=c.k.split(' ').find(z=>FILL[z]),fill=c.bg||(k?FILL[k]:'#fff'),dark=['h','l','n','Q','q'].includes(k);
       o.push(`<rect x="${X[x]}" y="${Y[y]}" width="${w}" height="${h}" fill="${fill}" stroke="#5a6f96" stroke-width="1.2"/>`);if(c.bar)o.push(`<rect x="${X[x]}" y="${Y[y]}" width="6" height="${h}" fill="${c.bar}"/>`);
       const ln=wrap(c.t,w-8,fs),left=/L/.test(c.k),lh=fs*1.25,y0=Y[y]+h/2-(ln.length-1)*lh/2+fs*.36;
       ln.forEach((t,i)=>{const c2=i>0&&c.c2,col=c2?c.c2:dark?'#fff':/r/.test(c.k)?'#d32f2f':c.col||'#000';if(c2&&c.pill){const pw=tw(t,fs)+fs*.9;o.push(`<rect x="${(left?X[x]+6:X[x]+w/2-pw/2)}" y="${y0+i*lh-fs*.95}" width="${pw}" height="${fs*1.3}" rx="${fs*.65}" fill="${c2}" fill-opacity=".14"/>`)}
-        o.push(`<text x="${left?X[x]+6:X[x]+w/2}" y="${y0+i*lh}" font-size="${c2&&!c.pill?fs*.82:fs}" text-anchor="${left?'start':'middle'}" fill="${col}"${/r/.test(c.k)&&!c2?' font-weight="bold"':''}>${E(t)}</text>`)})}));
+        o.push(`<text x="${left?X[x]+6:X[x]+w/2}" y="${y0+i*lh}" font-size="${c2&&!c.pill?fs*.82:fs}" text-anchor="${left?'start':'middle'}" fill="${col}"${k==='Q'?' font-weight="bold"':''}>${E(t)}</text>`)})}));
+    if(p.box){const[a,n]=p.box;o.push(`<rect x="${X[a]}" y="${Y[0]}" width="${X[a+n]-X[a]}" height="${Y[Y.length-1]-Y[0]}" fill="none" stroke="#000" stroke-width="3"/>`)}
     if(p.foot){const fl=wrap(p.foot,TW-20,15).slice(0,4);fl.forEach((t,i)=>o.push(`<text x="${TX}" y="${SH-70+i*19}" font-size="15">${E(t)}</text>`))}}
   return o.join('')+'</svg>'}
 async function pngOf(p){if(p.img&&!p.img[0].data)p.img[0].data=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(p.img[0].b)});
@@ -265,15 +268,17 @@ const EM=px=>Math.round(px*9525);
 function pptx(P,name){const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',O='http://schemas.openxmlformats.org/',N=`xmlns:a="${O}drawingml/2006/main" xmlns:r="${O}officeDocument/2006/relationships" xmlns:p="${O}presentationml/2006/main"`,RT=O+'officeDocument/2006/relationships/',CT='application/vnd.openxmlformats-officedocument.';
   const X=s=>E(String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'')),rel=L=>H+`<Relationships xmlns="${O}package/2006/relationships">${L.map((x,i)=>`<Relationship Id="rId${i+1}" Type="${RT+x[0]}" Target="${x[1]}"/>`).join('')}</Relationships>`,sf=c=>`<a:solidFill><a:srgbClr val="${c}"/></a:solidFill>`,ft='<a:latin typeface="標楷體"/><a:ea typeface="標楷體"/><a:cs typeface="標楷體"/>';
   const ROOT='<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
-  let sid=10;const tb=(x,y,w,h,txt,sz,o={})=>`<p:sp><p:nvSpPr><p:cNvPr id="${++sid}" name="文字 ${sid}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${EM(x)}" y="${EM(y)}"/><a:ext cx="${EM(w)}" cy="${EM(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="${o.anc||'ctr'}"/><a:lstStyle/>${String(txt).split('\n').map(t=>`<a:p><a:pPr algn="${o.al||'l'}"/><a:r><a:rPr lang="zh-TW" sz="${Math.round(sz*100)}"${o.b?' b="1"':''}>${sf('000000')}${ft}</a:rPr><a:t>${X(t)}</a:t></a:r></a:p>`).join('')}</p:txBody></p:sp>`;
-  const media=[],slides=P.map((p,si)=>{const sp=[tb(24,0,SW-40,74,p.band,25.5),tb(TX,90,800,30,p.sub||'',15,{b:1})];if(p.per)sp.push(tb(SW-TX-420,90,420,30,'統計期間 '+perTxt(),13,{al:'r'}));if(p.unit)sp.push(tb(SW-TX-420,90,420,30,p.unit,15,{al:'r'}));let rels=[['slideLayout','../slideLayouts/slideLayout1.xml']];
+  let sid=10;const box=(x,y,w,h,fill,line)=>`<p:sp><p:nvSpPr><p:cNvPr id="${++sid}" name="框 ${sid}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${EM(x)}" y="${EM(y)}"/><a:ext cx="${EM(w)}" cy="${EM(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${fill?sf(fill):'<a:noFill/>'}${line?`<a:ln w="38100">${sf(line)}</a:ln>`:'<a:ln><a:noFill/></a:ln>'}</p:spPr></p:sp>`;
+  const tb=(x,y,w,h,txt,sz,o={})=>`<p:sp><p:nvSpPr><p:cNvPr id="${++sid}" name="文字 ${sid}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${EM(x)}" y="${EM(y)}"/><a:ext cx="${EM(w)}" cy="${EM(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="${o.anc||'ctr'}"/><a:lstStyle/>${String(txt).split('\n').map(t=>`<a:p><a:pPr algn="${o.al||'l'}"/><a:r><a:rPr lang="zh-TW" sz="${Math.round(sz*100)}"${o.b?' b="1"':''}>${sf(o.c||'000000')}${ft}</a:rPr><a:t>${X(t)}</a:t></a:r></a:p>`).join('')}</p:txBody></p:sp>`;
+  const media=[],slides=P.map((p,si)=>{const sp=[tb(24,0,SW-40,74,p.band,25.5),tb(TX,90,800,30,p.sub||'',15,{b:1})];if(p.per){const t=perTxt(),w=tw(t,17)+16;sp.push(box(SW-TX-w,90,w,25,'FFF2CC',''),tb(SW-TX-w,90,w-8,25,t,13,{al:'r',c:'0000FF'}),tb(SW-TX-w-300,90,292,25,'統計期間',13,{al:'r'}))}if(p.unit)sp.push(tb(SW-TX-420,90,420,30,p.unit,15,{al:'r'}));let rels=[['slideLayout','../slideLayouts/slideLayout1.xml']];
     if(p.img){const m=p.img[0],k=Math.min(TW/m.w,(SH-TY-20)/m.h),w=m.w*k,h=m.h*k;media.push(m.b);rels.push(['image','../media/image'+media.length+'.png']);
       sp.push(`<p:pic><p:nvPicPr><p:cNvPr id="${++sid}" name="圖片 ${sid}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${EM((SW-w)/2)}" y="${EM(TY)}"/><a:ext cx="${EM(w)}" cy="${EM(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`)}
     else{const L=layout(p),{G,W,H:RH,fs}=L,pt=fs*72/96,ln=['lnL','lnR','lnT','lnB'].map(k=>`<a:${k} w="12700">${sf('5A6F96')}</a:${k}>`).join('');
-      const cell=(c,at)=>{const k=c?c.k.split(' ').find(z=>FILL[z]):'',dark=['h','l','n'].includes(k),red=c&&/r/.test(c.k),hx=v=>v.slice(1).toUpperCase(),lnC=c&&c.bar?ln.replace(/<a:lnL w="12700"><a:solidFill><a:srgbClr val="5A6F96"\/><\/a:solidFill><\/a:lnL>/,`<a:lnL w="57150">${sf(hx(c.bar))}</a:lnL>`):ln;
-        return`<a:tc${at}><a:txBody><a:bodyPr/><a:lstStyle/>${(c?c.t:'').split('\n').map((t,li)=>`<a:p><a:pPr algn="${c&&/L/.test(c.k)?'l':'ctr'}"/>${t?`<a:r><a:rPr lang="zh-TW" sz="${Math.round(pt*100*(li&&c.c2&&!c.pill?.82:1))}"${red&&!(li&&c.c2)||li&&c.pill?' b="1"':''}>${sf(li&&c.c2?hx(c.c2):dark?'FFFFFF':red?'D32F2F':c&&c.col?hx(c.col):'000000')}${ft}</a:rPr><a:t>${X(t)}</a:t></a:r>`:`<a:endParaRPr lang="zh-TW" sz="${Math.round(pt*100)}"/>`}</a:p>`).join('')}</a:txBody><a:tcPr marL="45720" marR="45720" marT="22860" marB="22860" anchor="ctr">${lnC}${sf(k?FILL[k].slice(1).toUpperCase():'FFFFFF')}</a:tcPr></a:tc>`};
+      const cell=(c,at)=>{const k=c?c.k.split(' ').find(z=>FILL[z]):'',dark=['h','l','n','Q','q'].includes(k),red=c&&/r/.test(c.k),hx=v=>v.slice(1).toUpperCase(),lnC=c&&c.bar?ln.replace(/<a:lnL w="12700"><a:solidFill><a:srgbClr val="5A6F96"\/><\/a:solidFill><\/a:lnL>/,`<a:lnL w="57150">${sf(hx(c.bar))}</a:lnL>`):ln;
+        return`<a:tc${at}><a:txBody><a:bodyPr/><a:lstStyle/>${(c?c.t:'').split('\n').map((t,li)=>`<a:p><a:pPr algn="${c&&/L/.test(c.k)?'l':'ctr'}"/>${t?`<a:r><a:rPr lang="zh-TW" sz="${Math.round(pt*100*(li&&c.c2&&!c.pill?.82:1))}"${li&&c.pill||k==='Q'?' b="1"':''}>${sf(li&&c.c2?hx(c.c2):dark?'FFFFFF':red?'D32F2F':c&&c.col?hx(c.col):'000000')}${ft}</a:rPr><a:t>${X(t)}</a:t></a:r>`:`<a:endParaRPr lang="zh-TW" sz="${Math.round(pt*100)}"/>`}</a:p>`).join('')}</a:txBody><a:tcPr marL="45720" marR="45720" marT="22860" marB="22860" anchor="ctr">${lnC}${sf(c&&c.bg?hx(c.bg):k?FILL[k].slice(1).toUpperCase():'FFFFFF')}</a:tcPr></a:tc>`};
       const tr=G.map((r,y)=>`<a:tr h="${EM(RH[y])}">${r.map(g=>!g?cell(null,''):g.c?cell(g.c,(g.c.rs>1?` rowSpan="${g.c.rs}"`:'')+(g.c.cs>1?` gridSpan="${g.c.cs}"`:'')):cell(null,(g.v?' vMerge="1"':'')+(g.h||g.v&&g.by.cs>1&&r.indexOf(g)>0&&r[r.indexOf(g)-1]&&r[r.indexOf(g)-1].by===g.by?' hMerge="1"':''))).join('')}</a:tr>`).join('');
       sp.push(`<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${++sid}" name="表格 ${sid}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${EM(TX)}" y="${EM(L.Y[0])}"/><a:ext cx="${EM(TW)}" cy="${EM(RH.reduce((a,b)=>a+b,0))}"/></p:xfrm><a:graphic><a:graphicData uri="${O}drawingml/2006/table"><a:tbl><a:tblPr firstRow="1" bandRow="0"/><a:tblGrid>${W.map(w=>`<a:gridCol w="${EM(w)}"/>`).join('')}</a:tblGrid>${tr}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`);
+      if(p.box){const[a,n]=p.box;sp.push(box(L.X[a],L.Y[0],L.X[a+n]-L.X[a],L.Y[L.Y.length-1]-L.Y[0],'','000000'))}
       if(p.foot)sp.push(tb(TX,SH-84,TW,74,p.foot,11.5,{anc:'t'}))}
     return[H+`<p:sld ${N}><p:cSld><p:spTree>${ROOT}${sp.join('')}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`,rel(rels)]});
   const band='<p:sp><p:nvSpPr><p:cNvPr id="2" name="標題底色"/><p:cNvSpPr/><p:nvPr userDrawn="1"/></p:nvSpPr><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="12192000" cy="704850"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="EEF1F5"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="zh-TW"/></a:p></p:txBody></p:sp>';
@@ -300,14 +305,14 @@ function saveFile(b,n){const a=document.createElement('a'),u=URL.createObjectURL
 /* 表格攤平成一般的列（試算表、純文字用）：合併的格子只在第一格寫字 */
 const flat=p=>{const G=grid(p.head.concat(p.body),p.w.length);return G.map(r=>r.map(g=>g&&g.c?(/^-?[\d,]+$/.test(g.c.t)&&g.c.t!==''?+g.c.t.replace(/,/g,''):g.c.t.replace(/\n/g,'')):''))};
 /* 複製表格：貼到 PowerPoint、Word、Excel 都是表格 */
-async function copyTbl(P){const st='border:1px solid #5a6f96;padding:3px 6px;text-align:center;font-family:標楷體',html=P.filter(p=>!p.img).map(p=>`<p><b>${E(p.band)}</b>　${E(p.sub||'')}${p.per?'　統計期間 '+E(perTxt()):''}</p><table style="border-collapse:collapse">${p.head.concat(p.body).map((r,y)=>'<tr>'+r.map(c=>{const k=c.k.split(' ').find(z=>FILL[z]),dark=['h','l','n'].includes(k);return`<td${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} style="${st};${k?'background:'+FILL[k]+';':''}${dark?'color:#fff;':/r/.test(c.k)?'color:#d32f2f;font-weight:bold;':''}${/L/.test(c.k)?'text-align:left;':''}">${E(c.t).replace(/\n/g,'<br>')}</td>`}).join('')+'</tr>').join('')}</table>`).join(''),
+async function copyTbl(P){const st='border:1px solid #5a6f96;padding:3px 6px;text-align:center;font-family:標楷體',html=P.filter(p=>!p.img).map(p=>`<p><b>${E(p.band)}</b>　${E(p.sub||'')}${p.per?'　統計期間 '+E(perTxt()):''}</p><table style="border-collapse:collapse">${p.head.concat(p.body).map((r,y)=>'<tr>'+r.map(c=>{const k=c.k.split(' ').find(z=>FILL[z]),dark=['h','l','n','Q','q'].includes(k);return`<td${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} style="${st};${c.bg?'background:'+c.bg+';':k?'background:'+FILL[k]+';':''}${dark?'color:#fff;':/r/.test(c.k)?'color:#d32f2f;font-weight:bold;':''}${/L/.test(c.k)?'text-align:left;':''}">${E(c.t).replace(/\n/g,'<br>')}</td>`}).join('')+'</tr>').join('')}</table>`).join(''),
   txt=P.filter(p=>!p.img).map(p=>flat(p).map(r=>r.join('\t')).join('\n')).join('\n\n');
   try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);toast('已複製，可以貼到 PowerPoint、Word 或 Excel')}
   catch(e){try{await navigator.clipboard.writeText(txt);toast('已複製（純文字），貼到 Excel 會分好格子')}catch(e2){toast('這個瀏覽器不能複製，請改用下載')}}}
 /* ---------- 畫面 ---------- */
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;t.setAttribute('role','status');document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
 const TABS=[['chk','自主檢查'],['sub','送審管制'],['mon','安全監測'],['set','設定']];
-const htmlTbl=p=>{const sw=p.w.reduce((a,b)=>a+b,0);return`<div class="tw"><table class="t fx"><colgroup>${p.w.map(w=>`<col style="width:${(w/sw*100).toFixed(2)}%">`).join('')}</colgroup>${p.head.map(r=>'<tr>'+r.map(c=>`<th${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}">${E(c.t).replace(/\n/g,'<br>')}</th>`).join('')+'</tr>').join('')}${p.body.length?p.body.map(r=>'<tr>'+r.map(c=>`<td${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}">${c.ed?`<textarea class="pe" data-part="${E(c.ed)}" data-auto="${E(c.auto)}" rows="${Math.max(1,c.t.split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/22)),0))}" aria-label="自檢部分（可以改）">${E(c.t)}</textarea>`:E(c.t).replace(/\n/g,'<br>')}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${p.w.length}" class="mu">${E(p.empty||'沒有資料')}</td></tr>`}</table></div>`};
+const htmlTbl=p=>{const sw=p.w.reduce((a,b)=>a+b,0),G=p.box?grid(p.head.concat(p.body),p.w.length):null,nr=G?G.length:0,bx=(c,y)=>{if(!G)return'';const x=G[y].findIndex(g=>g&&g.c===c),[a,n]=p.box;if(x<0||x+c.cs<=a||x>=a+n)return'';return(x===a?' bxl':'')+(x+c.cs===a+n?' bxr':'')+(y===0?' bxt':'')+(y+c.rs===nr?' bxb':'')};return`<div class="tw"><table class="t fx"><colgroup>${p.w.map(w=>`<col style="width:${(w/sw*100).toFixed(2)}%">`).join('')}</colgroup>${p.head.map((r,y)=>'<tr>'+r.map(c=>`<th${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}${bx(c,y)}">${E(c.t).replace(/\n/g,'<br>')}</th>`).join('')+'</tr>').join('')}${p.body.length?p.body.map((r,y)=>'<tr>'+r.map(c=>`<td${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}${bx(c,y+p.head.length)}"${c.bar||c.col||c.bg?` style="${c.bar?'border-left:6px solid '+c.bar+';':''}${c.col?'color:'+c.col+';':''}${c.bg?'background:'+c.bg+';':''}"`:''}>${c.ed?`<textarea class="pe" data-part="${E(c.ed)}" data-auto="${E(c.auto)}" rows="${Math.max(1,c.t.split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/22)),0))}" aria-label="自檢部分（可以改）">${E(c.t)}</textarea>`:c.c2?c.t.split('\n').map((t,i)=>i?`<br><span class="pl" style="color:${c.c2}">${E(t)}</span>`:E(t)).join(''):E(c.t).replace(/\n/g,'<br>')}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${p.w.length}" class="mu">${E(p.empty||'沒有資料')}</td></tr>`}</table></div>`};
 function card(id,f,sl){let P;try{P=pages(f)}catch(e){console.error(e);return`<div class="card"><b>這一塊算不出來</b><div class="note">${E(e.message)}</div></div>`}
   const p=P[0],n=P.reduce((a,q)=>a+split(q).length,0);
   return`<section class="card blk"><div class="bh"><div class="bt"><input class="in tt" data-title="${E(p.id)}" value="${E(p.band)}" aria-label="簡報標題（可以改）" title="簡報上方的標題，可以直接改"><div class="sub">${E(p.sub||'')}${p.src?'<span class="mu">（'+E(p.src)+'）</span>':''}</div></div>
@@ -326,7 +331,7 @@ function vWarn(){return DATA.warn&&DATA.warn.length?`<div class="card r">${DATA.
 function vPeriod(){const Q=[['w','最近一週（日～六）'],['pw','上一週'],['m','本月'],['pm','上個月']];
   return`<div class="card per"><b>統計期間</b>${Q.map(([k,t])=>`<button class="btn${UI.q===k?' on':''}" data-a="q" data-v="${k}">${t}</button>`).join('')}<span class="mu">或自己選：</span><input type="date" class="in" data-d="a" value="${UI.a}" aria-label="開始日期"><span>到</span><input type="date" class="in" data-d="b" value="${UI.b}" aria-label="結束日期">
     <label class="mu">欄位寫<select class="in" data-lab>${[['auto','自動（'+(span()<=7?'本週':'本月')+'）'],['本週','本週'],['本月','本月'],['本期','本期']].map(([v,t])=>`<option value="${v}"${UI.lab===v?' selected':''}>${t}</option>`).join('')}</select></label>
-    <span class="mu rt">資料讀取：${E(DATA.at)}　<button class="lnk" data-a="reload">重新讀取</button></span></div>`}
+    <button class="btn p" data-a="pptAll" title="自主檢查 → 安全監測 → 送審管制，合成一份">下載合併簡報 .pptx</button><span class="mu rt">資料讀取：${E(DATA.at)}　<button class="lnk" data-a="reload">重新讀取</button></span></div>`}
 function vChk(){const L=DATA.src.filter(r=>r.date>=UI.a&&r.date<=UI.b&&(!UI.sp||r.pro===UI.sp)&&(!UI.ss||r.site===UI.ss)&&(!UI.sq||(r.item+r.name).includes(UI.sq))).sort((a,b)=>a.date<b.date?1:-1);
   return cards(blocks)+`<section class="card"><div class="bh"><b>明細查詢（期間內的原始資料）</b><div class="acts"><button class="btn" data-a="xlList">下載試算表 (.xlsx)</button></div></div>
     <div class="flt"><select class="in" data-f="sp"><option value="">全部專業</option>${['土建','機電'].map(x=>`<option${UI.sp===x?' selected':''}>${x}</option>`).join('')}</select><select class="in" data-f="ss"><option value="">全部基地</option>${['B','C'].map(x=>`<option value="${x}"${UI.ss===x?' selected':''}>${x}基地</option>`).join('')}</select><input class="in" data-f="sq" value="${E(UI.sq)}" placeholder="🔍 搜尋工項、檢查項目"></div>
@@ -361,6 +366,8 @@ const A={
   q(v){setQ(v);render()},
   async reload(){toast('正在重新讀取…');try{await loadData();render();toast('已重新讀取')}catch(e){if(e.code==='login'){BACK.logout();UI.login=false;ERR=e.message;render()}else toast('讀取失敗：'+e.message)}},
   more(){UI.lim+=200;render()},
+  async pptAll(){try{const P=[blocks,monBlocks(),subBlocks()].flatMap(o=>Object.values(o).flatMap(f=>{try{return pages(f).flatMap(split)}catch(e){console.error(e);return[]}}));if(!P.length)return toast('沒有可以放進簡報的內容');
+    await pptx(P,'品管月會簡報_'+rocN(UI.a)+'-'+rocN(UI.b));if(!MON.length)toast('安全監測還沒選 PDF，這次的合併簡報沒有安全監測')}catch(e){console.error(e);toast('簡報產生失敗：'+e.message)}},
   async ppt(v){try{const P=allPages(v);await pptx(P,fname(P[0]))}catch(e){console.error(e);toast('簡報產生失敗：'+e.message)}},
   cp(v){copyTbl(pages(REG[v]))},
   async png(v){try{const P=allPages(v);for(let i=0;i<P.length;i++)saveFile(await pngOf(P[i]),fname(P[0])+(P.length>1?'_'+(i+1):'')+'.png')}catch(e){console.error(e);toast('圖片產生失敗')}},

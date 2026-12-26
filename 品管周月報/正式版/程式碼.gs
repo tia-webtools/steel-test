@@ -44,6 +44,9 @@ function src_(warn) { const P = P_(), out = [];
 /* 送審管制：統計總表（兩張表）＋各分頁的明細 */
 function sub_(warn) { const id = P_().getProperty('SRC_sub'), o = { upd: '', st: [], wk: [], wkLabel: '上週', det: [], hd: {} }; if (!id) { warn.push('送審管制總表還沒設定'); return o } let ss; try { ss = open_(id) } catch (e) { warn.push('送審管制總表打不開（' + why_(e) + '）'); return o }
   const tabs = ss.sheets.filter(s => s.name === '統計總表' || !(/空白|舊|副本/.test(s.name) || s.hidden)), all = vals_(id, tabs.map(s => s.rng()), false), VV = {}; tabs.forEach((s, i) => VV[s.name] = all[i]);
+  /* 明細每一列的底色（試算表裡手動塗的綠、粉橘、白），簡報照這個顏色 */
+  const BG = {}, dt = tabs.filter(s => s.name !== '統計總表'), hx = c => { const v = ['red', 'green', 'blue'].map(k => Math.round(((c || {})[k] || 0) * 255)); return v.every(x => x === 255) ? '' : '#' + v.map(x => ('0' + x.toString(16)).slice(-2)).join('') };
+  if (dt.length) try { (Sheets.Spreadsheets.get(id, { ranges: dt.map(s => s.rng('A1:A')), fields: 'sheets(properties.title,data.rowData.values.effectiveFormat.backgroundColor)' }).sheets || []).forEach(sh => { const d = (sh.data || [])[0] || {}; BG[sh.properties.title] = (d.rowData || []).map(r => { const v = (r.values || [])[0]; return v && v.effectiveFormat ? hx(v.effectiveFormat.backgroundColor) : '' }) }) } catch (e) { warn.push('讀不到送審明細的底色（' + why_(e) + '）') }
   const st = VV['統計總表']; if (st) { const V = st, t = r => r.map(x => String(x).replace(/\s+/g, ''));
     V.forEach(r => r.forEach(c => { const m = /更新日期[:：]\s*(\S+)/.exec(c); if (m) o.upd = m[1] }));
     const h1 = V.findIndex(r => t(r).includes('總件數') && t(r).includes('業主核定')), h2 = V.findIndex((r, i) => i > h1 && t(r)[1] === '類別');
@@ -56,7 +59,7 @@ function sub_(warn) { const id = P_().getProperty('SRC_sub'), o = { upd: '', st:
     for (let i = h + 3; i < V.length; i++) { const r = V[i], name = cName >= 0 ? String(r[cName]).trim() : ''; if (!name) continue; const R = [];
       G.forEach(g => { const a = [r[g], r[g + 1], r[g + 2]].map(x => String(x || '').trim()); if (a.some(Boolean)) R.push(a) });
       const cv = c => c >= 0 ? String(r[c] == null ? '' : r[c]).trim() : '';
-      o.det.push({ cat: nm, no: String(r[0]).trim(), code: cv(cCode), name, plan: cv(cPlan), R, ref: cv(cRef), start: cv(cStart), fac: cv(cFac), note: cv(cNote) }) }
+      o.det.push({ cat: nm, no: String(r[0]).trim(), code: cv(cCode), name, plan: cv(cPlan), R, ref: cv(cRef), start: cv(cStart), fac: cv(cFac), note: cv(cNote), bg: (BG[nm] || [])[i] || '' }) }
     /* 明細照範本的欄位：有哪些欄、備查文號的欄名、最多幾次 */
     o.hd[nm] = { ref: cRef >= 0 ? String(V[h][cRef]).replace(/\s+/g, '') : '備查文號', start: cStart >= 0, fac: cFac >= 0, n: G.length } });
   return o }
