@@ -12,13 +12,24 @@ function hash_(pw, salt) { let h = salt + '|' + pw; for (let i = 0; i < 60; i++)
 const chk_ = (v, pw) => { if (!v) return false; const a = v.split(':'); return hash_(pw, a[0]) === a[1] };
 function sign_(exp) { const P = P_(); return hex_(Utilities.computeHmacSha256Signature('qc.' + exp, P.getProperty('KEY') + P.getProperty('PW'), Utilities.Charset.UTF_8)) }
 function auth_(tok) { const a = String(tok || '').split('.'); if (!P_().getProperty('PW')) throw err_('還沒有設定密碼，請按「第一次設定」', 'login'); if (a.length !== 2 || !(+a[0] > Date.now()) || sign_(a[0]) !== a[1]) throw err_('請重新輸入密碼', 'login') }
+/* 設定密碼（改共用設定、logo、密碼要用）：存在指令碼屬性 ADM；還沒有時沿用目前的登入密碼並存起來。檢查都在這裡（後端），不是只在畫面上擋 */
+function adm_() { const P = P_(); let v = P.getProperty('ADM'); if (!v) { v = P.getProperty('PW') || ''; if (v) P.setProperty('ADM', v) } return v }
+function asig_(exp) { const P = P_(); return hex_(Utilities.computeHmacSha256Signature('qa.' + exp, P.getProperty('KEY') + adm_(), Utilities.Charset.UTF_8)) }
+function aauth_(t) { const a = String(t || '').split('.'); if (a.length !== 2 || !(+a[0] > Date.now()) || asig_(a[0]) !== a[1]) throw err_('請先在「設定」頁輸入設定密碼', 'adm') }
+function admIn_(p) { const C = CacheService.getScriptCache(), n = +(C.get('afail') || 0); if (n >= 5) throw err_('設定密碼錯太多次，請 10 分鐘後再試');
+  if (!chk_(adm_(), String(p.apw || ''))) { C.put('afail', String(n + 1), 600); throw err_('設定密碼不對') } const exp = Date.now() + 8 * 36e5; return { atok: exp + '.' + asig_(exp) } }
+/* 改密碼：要先輸入設定密碼。改登入密碼＝所有已登入的裝置都要重新登入；改設定密碼＝要重新輸入設定密碼 */
+function pwSet_(p) { aauth_(p.atok); const pw = String(p.pw || ''), P = P_(), s = Utilities.getUuid();
+  if (p.kind === 'login') { if (pw.length < 4) throw err_('登入密碼至少 4 個字'); adm_(); P.setProperty('PW', s + ':' + hash_(pw, s)); return { msg: '登入密碼改好了，所有裝置都要用新密碼重新登入' } }
+  if (p.kind === 'adm') { if (pw.length < 6) throw err_('設定密碼至少 6 個字'); P.setProperty('ADM', s + ':' + hash_(pw, s)); return { msg: '設定密碼改好了，請用新的設定密碼再解鎖一次' } }
+  throw err_('不認得的要求') }
 /* 失敗太多次先擋 10 分鐘 */
 function login_(p) { const C = CacheService.getScriptCache(), n = +(C.get('fail') || 0); if (n >= 8) throw err_('密碼錯太多次，請 10 分鐘後再試'); const v = P_().getProperty('PW'); if (!v) throw err_('還沒有設定密碼，請按「第一次設定」');
   if (!chk_(v, String(p.pw || ''))) { C.put('fail', String(n + 1), 600); throw err_('密碼不對') } const exp = Date.now() + 30 * 864e5; return { tok: exp + '.' + sign_(exp) } }
 const idOf_ = u => { const m = /\/d\/([A-Za-z0-9_-]{20,})/.exec(u) || /^([A-Za-z0-9_-]{20,})$/.exec(u); if (!m) throw err_('這不是 Google 試算表的連結：' + String(u).slice(0, 40)); return m[1] };
 function setup_(p) { const C = CacheService.getScriptCache(), n = +(C.get('sfail') || 0); if (n >= 5) throw err_('設定碼錯太多次，請 10 分鐘後再試');
   if (!chk_(SETUP, String(p.code || ''))) { C.put('sfail', String(n + 1), 600); throw err_('設定碼不對') }
-  const pw = String(p.pw || ''); if (pw.length < 6) throw err_('密碼至少 6 個字'); const P = P_(), S = p.src || {}, got = {};
+  const pw = String(p.pw || ''); if (pw.length < 4) throw err_('密碼至少 4 個字'); const P = P_(), S = p.src || {}, got = {}; adm_();
   Object.keys(S).forEach(k => { if (!SRC_KEYS[k] && k !== 'sub') return; const id = idOf_(S[k]); let ss; try { ss = open_(id) } catch (e) { throw err_('打不開「' + NAMES_[k] + '」的試算表（' + why_(e) + '）') }
     if (k === 'sub') { if (!ss.get('統計總表')) throw err_('送審管制總表裡找不到「統計總表」分頁') } else if (!ss.get('(施工)總表') && !ss.get('(材料)總表')) throw err_('「' + ss.title + '」裡找不到「(施工)總表」或「(材料)總表」分頁'); got[k] = id });
   const miss = Object.keys(SRC_KEYS).concat('sub').filter(k => !got[k] && !P.getProperty('SRC_' + k)); if (miss.length) throw err_('第一次設定要填全部 5 個試算表連結');
@@ -76,7 +87,9 @@ function api(s) { try { const p = JSON.parse(s);
     if (p.op === 'login') return login_(p); if (p.op === 'setup') return setup_(p);
     auth_(p.tok);
     if (p.op === 'data') { const warn = []; return { src: src_(warn), sub: sub_(warn), cfg: cfgGet_(), logo: logoGet_(), warn } }
-    if (p.op === 'logo') return logoPut_(p.logo);
-    if (p.op === 'cfg') return cfgPut_(p.cfg);
+    if (p.op === 'adm') return admIn_(p);
+    if (p.op === 'pw') return pwSet_(p);
+    if (p.op === 'logo') { aauth_(p.atok); return logoPut_(p.logo) }
+    if (p.op === 'cfg') { aauth_(p.atok); return cfgPut_(p.cfg) }
     throw err_('不認得的要求') } catch (e) { return { err: e.message || String(e), code: e.code || '' } } }
 function doGet() { return HtmlService.createHtmlOutputFromFile('網頁').setTitle('品管周月報').addMetaTag('viewport', 'width=device-width,initial-scale=1,viewport-fit=cover') }
