@@ -98,6 +98,10 @@ table.t.fx{table-layout:fixed}
 .btn,.tabs button{transition:none!important}
 .btn:hover,.btn:active{transform:none!important}
 }
+/* 沒輸入設定密碼時，標題和自檢部分只能看不能改 */
+.tt[readonly],.pe[readonly]{cursor:default}
+.tt[readonly]:hover,.tt[readonly]:focus{border-color:transparent;background:#f6f8f7}
+.pe[readonly]:hover,.pe[readonly]:focus{border-color:transparent}
 
 </style>
 </head>
@@ -210,7 +214,7 @@ function makeFake(today){
 
 /* 品管周月報（單機測試版）：資料是假資料，設定存在瀏覽器 localStorage，不上傳 */
 (()=>{
-const VER='v1.0 · 2026/12/27',KEY='qc_test_v1';
+const VER='v1.1 · 2026/12/27',KEY='qc_test_v1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- 日期 ---------- */
@@ -232,17 +236,24 @@ let CFG=Object.assign(blankCfg(),{me:myName()});
 const fixCfg=v=>v&&v.items?Object.assign(blankCfg(),v,{me:CFG.me}):null;
 /* 存設定：一次送一個，照順序送；失敗會提醒 */
 let saveQ=Promise.resolve();
-function save(){const c=JSON.parse(JSON.stringify(CFG));delete c.me;saveQ=saveQ.then(()=>BACK.saveCfg(c)).catch(e=>{toast('設定沒有存到：'+e.message+'（請重新讀取後再改一次）')});return true}
+/* 設定密碼：改大家共用的設定要先解鎖（真正的檢查在後端） */
+const ADM=()=>!BACK.admOk||BACK.admOk();
+function save(){if(!ADM()){toast('要改設定請先到「設定」頁輸入設定密碼');return false}const c=JSON.parse(JSON.stringify(CFG));delete c.me;saveQ=saveQ.then(()=>BACK.saveCfg(c)).catch(e=>{if(e.code==='adm'){BACK.admOut();render()}toast('設定沒有存到：'+e.message+(e.code==='adm'?'':'（請重新讀取後再改一次）'))});return true}
 const log=(what,txt)=>{CFG.log.push({t:new Date().toLocaleString('zh-TW',{hour12:false}),who:CFG.me,what,txt});if(CFG.log.length>300)CFG.log.splice(0,CFG.log.length-300)};
 /* ---------- 資料 ---------- */
 let DATA=null,ERR='';
 /* 測試版：假資料、設定存在這台裝置的瀏覽器 */
-const BACK={name:'測試版',hint:'（測試版密碼：5678）',about:'測試版的資料是假的；設定只存在這台裝置。',
+const BACK={name:'測試版',hint:'（測試版密碼：5678）',ahint:'（測試版設定密碼：1234）',about:'測試版的資料是假的；設定只存在這台裝置。',
   tok:()=>sessionStorage.getItem(KEY+'_in')==='1',
   login:async pw=>{if(pw!=='5678')throw Error('密碼不對');sessionStorage.setItem(KEY+'_in','1')},
   logout(){sessionStorage.removeItem(KEY+'_in')},
   data:async()=>{const d=makeFake(today());let cfg=null;try{cfg=JSON.parse(localStorage.getItem(KEY))}catch(e){}return Object.assign(d,{cfg})},
-  saveCfg:async c=>{localStorage.setItem(KEY,JSON.stringify(c))}};
+  /* 設定密碼（測試版 1234）：和正式版一樣，解鎖只記在這個分頁、8 小時後失效 */
+  admOk:()=>+(sessionStorage.getItem(KEY+'_adm')||0)>Date.now(),
+  adm:async apw=>{if(apw!=='1234')throw Error('設定密碼不對');sessionStorage.setItem(KEY+'_adm',String(Date.now()+8*36e5))},
+  admOut(){sessionStorage.removeItem(KEY+'_adm')},
+  setPw:async()=>{throw Error('測試版的密碼是固定的，不能改（正式版才能改）')},
+  saveCfg:async c=>{if(!BACK.admOk())throw Object.assign(Error('請先在「設定」頁輸入設定密碼'),{code:'adm'});localStorage.setItem(KEY,JSON.stringify(c))}};
 
 async function loadData(){const r=await BACK.data();DATA={src:r.src,sub:r.sub,warn:r.warn||[],at:new Date().toLocaleString('zh-TW',{hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})};const c=fixCfg(r.cfg);if(c)CFG=c;await useLogo(r.logo);assign()}
 /* 讀資料；登入過期就回到登入畫面 */
@@ -298,7 +309,7 @@ const blocks={
   ...Object.fromEntries(CHK.map(([p,t,lab],j)=>['d'+j,()=>{const L=CFG.items.map((it,i)=>[it,i]).filter(x=>x[0].pro===p&&x[0].typ===t);
     return SC({id:'d'+j,band:'三、施工及材料品質管制('+['二','三','四','五'][j]+')',sub:(j?'':'(二)統計項目\n　')+lab,per:1,w:[4,15,4,17,...N8],
       head:headPC([C('項次','Q',1,2),C('工程項目','Q',1,2),C('單位','Q',1,2),C('自檢部分','Q',1,2)]),
-      body:L.map(([it,i],n)=>{const o=itemStat(i,UI.a,UI.b),key='d'+j+'|'+it.name+'|'+UI.a+'|'+UI.b,v=CFG.part&&CFG.part[key];return[C(n+1,'q'),C(it.name),C('次'),Object.assign(C(v!=null?v:o.part,'L'+(v!=null?' ed':'')),{ed:key,auto:o.part}),...statCells(o)]}),note:'「自檢部分」是自動整理的，可以直接點格子改字（改過的格子是淡黃色；整格清空＝恢復自動）。'})}])),
+      body:L.map(([it,i],n)=>{const o=itemStat(i,UI.a,UI.b),key='d'+j+'|'+it.name+'|'+UI.a+'|'+UI.b,v=CFG.part&&CFG.part[key];return[C(n+1,'q'),C(it.name),C('次'),Object.assign(C(v!=null?v:o.part,'L'+(v!=null?' ed':'')),{ed:key,auto:o.part}),...statCells(o)]}),note:'「自檢部分」是自動整理的，輸入設定密碼後可以直接點格子改字（改過的格子是淡黃色；整格清空＝恢復自動）。'})}])),
 };
 /* ---------- 送審管制 ---------- */
 const subBlocks=()=>{const S=DATA.sub,o={};
@@ -420,7 +431,7 @@ function monBlocks(){const o={};[...new Set(monIn().map(m=>m.site))].forEach(s=>
     return(m.ov&&m.ov[code]?[{id:'mt'+s+code,band,sub:'',src:ty+' 位置圖（'+per(m)+'）',img:[m.ov[code]]}]:[]).concat(S.map((x,j)=>({id:'mt'+s+code,band,sub:ty,unit:x.unit,src:per(m)+(S.length>1?'，第 '+(j+1)+'/'+S.length+' 張':''),img:[x.img]})))})})});return o}
 /* 調整粉紅框：在配置圖上拖曳畫框，點框框刪掉 */
 const BXU={s:'',code:'',pg:0};
-function vBox(){const S=[...new Set(MON.map(m=>m.site))];if(!S.length)return'';if(!S.includes(BXU.s))BXU.s=S[0];const m=MON.filter(x=>x.site===BXU.s).pop(),codes=[...new Set(m.shots.map(x=>(/\(([A-Z]+)\)/.exec(x.type)||[])[1]).filter(Boolean))];
+function vBox(){const S=[...new Set(MON.map(m=>m.site))];if(!S.length)return'';if(!ADM())return'<div class="card note">要調整配置圖上的粉紅框，請先到「設定」頁輸入設定密碼。</div>';if(!S.includes(BXU.s))BXU.s=S[0];const m=MON.filter(x=>x.site===BXU.s).pop(),codes=[...new Set(m.shots.map(x=>(/\(([A-Z]+)\)/.exec(x.type)||[])[1]).filter(Boolean))];
   if(!codes.includes(BXU.code))BXU.code=codes[0]||'';const b=boxOf(BXU.s,BXU.code),pg=Math.min(b.pg,m.mapC.length-1),mc=m.mapC[pg];if(!mc)return'';if(!mc.url)mc.url=mc.c.toDataURL('image/jpeg',.85);
   const own=!!(CFG.box&&CFG.box[BXU.s]&&CFG.box[BXU.s][BXU.code]);
   return`<details class="card"${UI.boxOpen?' open':''} data-boxd><summary><b>調整配置圖的粉紅框</b> <span class="mu">（每週的配置圖一樣，框好一次之後都會照這個位置）</span></summary>
@@ -539,10 +550,10 @@ async function copyTbl(P){const st='border:1px solid #5a6f96;padding:3px 6px;tex
 /* ---------- 畫面 ---------- */
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;t.setAttribute('role','status');document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
 const TABS=[['chk','自主檢查'],['sub','送審管制'],['mon','安全監測'],['set','設定']];
-const htmlTbl=p=>{const sw=p.w.reduce((a,b)=>a+b,0),G=p.box?grid(p.head.concat(p.body),p.w.length):null,nr=G?G.length:0,bx=(c,y)=>{if(!G)return'';const x=G[y].findIndex(g=>g&&g.c===c),[a,n]=p.box;if(x<0||x+c.cs<=a||x>=a+n)return'';return(x===a?' bxl':'')+(x+c.cs===a+n?' bxr':'')+(y===0?' bxt':'')+(y+c.rs===nr?' bxb':'')};return`<div class="tw"><table class="t fx"><colgroup>${p.w.map(w=>`<col style="width:${(w/sw*100).toFixed(2)}%">`).join('')}</colgroup>${p.head.map((r,y)=>'<tr>'+r.map(c=>`<th${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}${bx(c,y)}">${E(c.t).replace(/\n/g,'<br>')}</th>`).join('')+'</tr>').join('')}${p.body.length?p.body.map((r,y)=>'<tr>'+r.map(c=>`<td${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}${bx(c,y+p.head.length)}"${c.bar||c.col||c.bg?` style="${c.bar?'border-left:6px solid '+c.bar+';':''}${c.col?'color:'+c.col+';':''}${c.bg?'background:'+c.bg+';':''}"`:''}>${c.ed?`<textarea class="pe" data-part="${E(c.ed)}" data-auto="${E(c.auto)}" rows="${Math.max(1,c.t.split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/22)),0))}" aria-label="自檢部分（可以改）">${E(c.t)}</textarea>`:c.c2?c.t.split('\n').map((t,i)=>i?`<br><span class="pl" style="color:${c.c2}">${E(t)}</span>`:E(t)).join(''):E(c.t).replace(/\n/g,'<br>')}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${p.w.length}" class="mu">${E(p.empty||'沒有資料')}</td></tr>`}</table></div>`};
+const htmlTbl=p=>{const sw=p.w.reduce((a,b)=>a+b,0),G=p.box?grid(p.head.concat(p.body),p.w.length):null,nr=G?G.length:0,bx=(c,y)=>{if(!G)return'';const x=G[y].findIndex(g=>g&&g.c===c),[a,n]=p.box;if(x<0||x+c.cs<=a||x>=a+n)return'';return(x===a?' bxl':'')+(x+c.cs===a+n?' bxr':'')+(y===0?' bxt':'')+(y+c.rs===nr?' bxb':'')};return`<div class="tw"><table class="t fx"><colgroup>${p.w.map(w=>`<col style="width:${(w/sw*100).toFixed(2)}%">`).join('')}</colgroup>${p.head.map((r,y)=>'<tr>'+r.map(c=>`<th${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}${bx(c,y)}">${E(c.t).replace(/\n/g,'<br>')}</th>`).join('')+'</tr>').join('')}${p.body.length?p.body.map((r,y)=>'<tr>'+r.map(c=>`<td${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}${bx(c,y+p.head.length)}"${c.bar||c.col||c.bg?` style="${c.bar?'border-left:6px solid '+c.bar+';':''}${c.col?'color:'+c.col+';':''}${c.bg?'background:'+c.bg+';':''}"`:''}>${c.ed?`<textarea class="pe" data-part="${E(c.ed)}" data-auto="${E(c.auto)}" rows="${Math.max(1,c.t.split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/22)),0))}" aria-label="自檢部分"${ADM()?'':' readonly title="要改字請先到「設定」頁輸入設定密碼"'}>${E(c.t)}</textarea>`:c.c2?c.t.split('\n').map((t,i)=>i?`<br><span class="pl" style="color:${c.c2}">${E(t)}</span>`:E(t)).join(''):E(c.t).replace(/\n/g,'<br>')}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${p.w.length}" class="mu">${E(p.empty||'沒有資料')}</td></tr>`}</table></div>`};
 function card(id,f,sl){let P;try{P=pages(f)}catch(e){console.error(e);return`<div class="card"><b>這一塊算不出來</b><div class="note">${E(e.message)}</div></div>`}
   const p=P[0],n=P.reduce((a,q)=>a+split(q).length,0);
-  return`<section class="card blk"><div class="bh"><div class="bt"><input class="in tt" data-title="${E(p.id)}" value="${E(p.band)}" aria-label="簡報標題（可以改）" title="簡報上方的標題，可以直接改"><div class="sub">${E(p.sub||'')}${p.src?'<span class="mu">（'+E(p.src)+'）</span>':''}</div></div>
+  return`<section class="card blk"><div class="bh"><div class="bt"><input class="in tt" data-title="${E(p.id)}" value="${E(p.band)}" aria-label="簡報標題（可以改）" title="${ADM()?'簡報上方的標題，可以直接改':'要改標題請先到「設定」頁輸入設定密碼'}"${ADM()?'':' readonly'}><div class="sub">${E(p.sub||'')}${p.src?'<span class="mu">（'+E(p.src)+'）</span>':''}</div></div>
     <div class="acts"><label class="ck" title="勾起來的才會放進「下載合併簡報」"><input type="checkbox" data-a="inAll" data-v="${E(id)}"${inAll(id)?' checked':''}> 放進合併簡報</label><button class="btn p" data-a="ppt" data-v="${id}">下載簡報頁 .pptx</button>${p.img?'':`<button class="btn" data-a="cp" data-v="${id}">複製表格</button>`}<button class="btn" data-a="png" data-v="${id}">存成圖片</button></div></div>
     ${sl?`<div class="sls">${[...Array(n)].map((_,i)=>`<img class="sl" data-sl="${E(id)}" data-i="${i}" alt="第 ${i+1} 張投影片">`).join('')}</div>`:P.map(q=>q.img?`<div class="imgs">${q.img.map(m=>`<img src="${m.url}" alt="${E(q.sub)}">`).join('')}</div>`:(P.length>1?`<div class="note">${E(q.sub)}</div>`:'')+htmlTbl(q)).join('')}
     ${p.note?`<div class="note">${E(p.note)}</div>`:''}${p.foot&&!sl?`<div class="foot">${E(p.foot).replace(/\n/g,'<br>')}</div>`:''}<div class="note">簡報會是 ${n} 頁</div></section>`}
@@ -569,7 +580,13 @@ function vSub(){return`<div class="card per"><label><input type="checkbox" data-
 function vMon(){const L=monIn();return`<div class="card per"><b>廠商的監測 PDF</b><label class="btn p">選 PDF（可以一次選好幾份）<input type="file" accept="application/pdf" multiple data-pdf hidden></label><span class="mu">PDF 只在這台電腦讀，不會上傳。重新整理網頁後要再選一次。</span></div>
   ${MON.length?`<div class="card"><b>已讀入</b><div class="li">${MON.map((m,i)=>`<div>${m.site}基地　${roc(m.from)}～${roc(m.to)}　<span class="mu">${E(m.file)}</span>${m.to>=UI.a&&m.from<=UI.b?'':' <span class="mu">（不在統計期間）</span>'}<button class="lnk" data-a="monX" data-v="${i}">移除</button></div>`).join('')}</div></div>`:''}
   ${MON.length&&!L.length?'<div class="card empty">已讀入的 PDF 都不在選的統計期間裡，請改統計期間。</div>':''}${cards(monBlocks(),1)}${vBox()}`}
-function vSet(){const I=CFG.items;return(BACK.saveLogo?`<section class="card stack"><b>簡報右上角的 logo 和 QR code</b><div class="note">圖存在 Google（不在網頁檔裡），輸入密碼登入後才會出現在簡報上。</div><div class="flt">${LOGO?`<img src="${LOGO}" alt="目前的 logo" style="height:48px">`:'<span class="mu">目前沒有圖</span>'}<label class="btn p">${LOGO?'換一張圖':'選圖片'}<input type="file" accept="image/png,image/jpeg" data-logo hidden></label>${LOGO?'<button class="btn" data-a="logoDel">拿掉</button>':''}</div></section>`:'')+`<section class="card stack"><b>起始累計</b><div class="note">累計＝這裡填的起始數字＋<b>基準日之後</b>原表的資料。基準日（含）以前的原表資料不會再算，避免重複。合格＝檢查－不合格，自動算。</div>
+function vSet(){if(!ADM())return`<section class="card stack" style="max-width:560px"><b>設定密碼</b><div class="note">改起始累計、工程項目、簡報標題、自檢部分、粉紅框、logo 和密碼，要先輸入設定密碼。${BACK.ahint?'<br>'+BACK.ahint:''}</div><div class="flt"><input class="in" id="apw" type="password" autocomplete="off" aria-label="設定密碼"><button class="btn p" data-a="admIn">解鎖</button></div></section>
+  <section class="card stack"><b>其他</b><div class="flt"><button class="btn d" data-a="lock">登出</button></div><div class="note">品管周月報 ${BACK.name} ${VER}｜${E(BACK.about)}</div></section>`;return vSetOpen()+vPw()}
+const vPw=()=>`<section class="card stack"><b>密碼</b><div class="note">改登入密碼後，所有已登入的電腦都要用新密碼重新登入。設定密碼解鎖後 8 小時內有效，關掉這個分頁就要重新輸入。</div>
+  <div class="flt"><b>登入密碼</b><input class="in" id="pl1" type="password" autocomplete="new-password" placeholder="新的登入密碼（至少 4 個字）"><input class="in" id="pl2" type="password" autocomplete="new-password" placeholder="再輸入一次"><button class="btn" data-a="pwSet" data-v="login">改登入密碼</button></div>
+  <div class="flt"><b>設定密碼</b><input class="in" id="pa1" type="password" autocomplete="new-password" placeholder="新的設定密碼（至少 6 個字）"><input class="in" id="pa2" type="password" autocomplete="new-password" placeholder="再輸入一次"><button class="btn" data-a="pwSet" data-v="adm">改設定密碼</button></div>
+  <div class="flt"><button class="btn" data-a="admLock">鎖上設定</button><span class="note">不用的時候可以先鎖上</span></div></section>`;
+function vSetOpen(){const I=CFG.items;return(BACK.saveLogo?`<section class="card stack"><b>簡報右上角的 logo 和 QR code</b><div class="note">圖存在 Google（不在網頁檔裡），輸入密碼登入後才會出現在簡報上。</div><div class="flt">${LOGO?`<img src="${LOGO}" alt="目前的 logo" style="height:48px">`:'<span class="mu">目前沒有圖</span>'}<label class="btn p">${LOGO?'換一張圖':'選圖片'}<input type="file" accept="image/png,image/jpeg" data-logo hidden></label>${LOGO?'<button class="btn" data-a="logoDel">拿掉</button>':''}</div></section>`:'')+`<section class="card stack"><b>起始累計</b><div class="note">累計＝這裡填的起始數字＋<b>基準日之後</b>原表的資料。基準日（含）以前的原表資料不會再算，避免重複。合格＝檢查－不合格，自動算。</div>
   <div class="flt"><label>基準日 <input type="date" class="in" data-base value="${CFG.base}"></label><button class="btn" data-a="pull">從原表帶入（加總到基準日）</button></div>
   <div class="tw"><table class="t set"><tr><th>專業</th><th>類型</th><th>工程項目</th><th>比對關鍵字</th><th>檢查次數</th><th>不合格次數</th><th>改善完成</th><th>備註</th><th></th></tr>
   ${I.map((it,i)=>`<tr><td>${it.pro}</td><td>${it.typ}</td><td><input class="in" data-it="${i}" data-k="name" value="${E(it.name)}" maxlength="20"></td><td><input class="in" data-it="${i}" data-k="kw" value="${E(it.kw)}" maxlength="20"></td>${['c','d','f'].map(k=>`<td><input class="in n" type="number" min="0" data-it="${i}" data-k="${k}" value="${E(it[k])}"></td>`).join('')}<td><input class="in" data-it="${i}" data-k="note" value="${E(it.note)}" maxlength="60" placeholder="例：依週報 1151103-V2"></td><td><button class="lnk r" data-a="itX" data-v="${i}">刪除</button></td></tr>`).join('')}</table></div>
@@ -580,7 +597,7 @@ function vSet(){const I=CFG.items;return(BACK.saveLogo?`<section class="card sta
 function vLogin(){if(UI.setup)return vSetup();return`<div class="login card stack"><h2>品管周月報</h2><div class="note">這個網頁只給品管和主管使用，請輸入密碼。${BACK.hint?'<br>'+BACK.hint:''}</div>${ERR?`<div class="r">${E(ERR)}</div>`:''}<input class="in" id="pw" type="password" autocomplete="off" aria-label="密碼"><button class="btn p" data-a="login">進入</button>${BACK.doSetup?'<button class="lnk" data-a="setupGo">第一次設定／換密碼、換試算表</button>':''}</div>`}
 const SRCS=[['cb','土建 B基地 自主檢查統計表'],['cc','土建 C基地 自主檢查統計表'],['eb','機電 B基地 自主檢查統計表'],['ec','機電 C基地 自主檢查統計表'],['sub','送審管制總表']];
 function vSetup(){return`<div class="login card stack" style="max-width:560px"><h2>設定</h2><div class="note">需要「設定碼」才能改。試算表連結只要第一次填；之後只想換密碼，連結可以空白（會沿用原本的）。</div>${ERR?`<div class="r">${E(ERR)}</div>`:''}
-  <label class="col">設定碼<input class="in" id="sc" autocomplete="off"></label><label class="col">新的密碼（至少 6 個字）<input class="in" id="np1" type="password" autocomplete="new-password"></label><label class="col">再輸入一次<input class="in" id="np2" type="password" autocomplete="new-password"></label>
+  <label class="col">設定碼<input class="in" id="sc" autocomplete="off"></label><label class="col">新的密碼（至少 4 個字）<input class="in" id="np1" type="password" autocomplete="new-password"></label><label class="col">再輸入一次<input class="in" id="np2" type="password" autocomplete="new-password"></label>
   ${SRCS.map(([k,t])=>`<label class="col">${t} 的連結<input class="in" id="src_${k}" placeholder="整串網址貼上"></label>`).join('')}
   <div class="acts"><button class="btn" data-a="setupX">取消</button><button class="btn p" data-a="setupOk">儲存設定</button></div></div>`}
 function render(){const app=$('#app');if(!UI.login){app.innerHTML=vLogin();const p=$('#pw');if(p)p.focus();return}
@@ -590,6 +607,11 @@ function render(){const app=$('#app');if(!UI.login){app.innerHTML=vLogin();const
 const fname=p=>(p.sub||p.band).replace(/[\\/:*?"<>|\s（）()]/g,'').slice(0,24)+'_'+rocN(UI.a)+'-'+rocN(UI.b);
 const allPages=id=>pages(REG[id]).flatMap(split);
 const A={
+  async admIn(){const v=($('#apw')||{}).value||'';if(!v)return toast('請輸入設定密碼');const b=$('[data-a=admIn]');b.disabled=true;b.textContent='確認中…';try{await BACK.adm(v);render();toast('已解鎖，可以改設定了')}catch(e){b.disabled=false;b.textContent='解鎖';if(e.code==='login'){BACK.logout();UI.login=false;ERR=e.message;render()}else toast(e.message)}},
+  admLock(){BACK.admOut();render();toast('設定已鎖上')},
+  async pwSet(k){const L=k==='login',a=$(L?'#pl1':'#pa1').value,b2=$(L?'#pl2':'#pa2').value;if(!a)return toast('請輸入新密碼');if(a!==b2)return toast('兩次輸入的密碼不一樣');if(a.length<(L?4:6))return toast(L?'登入密碼至少 4 個字':'設定密碼至少 6 個字');
+    if(!confirmBox(L?'確定要改登入密碼？所有已登入的電腦都要用新密碼重新登入。':'確定要改設定密碼？'))return;
+    try{const r=await BACK.setPw(k,a);if(L){BACK.logout();BACK.admOut();UI.login=false;ERR=r.msg||'登入密碼改好了，請用新密碼登入';render()}else{BACK.admOut();render();toast(r.msg||'設定密碼改好了')}}catch(e){if(e.code==='adm'){BACK.admOut();render()}toast('沒有改成：'+e.message)}},
   tab(v){UI.tab=v;UI.lim=200;render();scrollTo(0,0)},
   q(v){setQ(v);render()},
   async reload(){toast('正在重新讀取…');try{await loadData();render();toast('已重新讀取')}catch(e){if(e.code==='login'){BACK.logout();UI.login=false;ERR=e.message;render()}else toast('讀取失敗：'+e.message)}},
@@ -621,7 +643,7 @@ const A={
 const confirmBox=m=>window.confirm(m);
 function needMe(fn){if(CFG.me)return fn();const n=(window.prompt('請輸入你的名字（記在修改紀錄，只要填一次）')||'').trim().slice(0,20);if(!n)return toast('沒有填名字，沒有存');CFG.me=n;try{localStorage.setItem(KEY+'_me',n)}catch(e){}fn()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='INPUT'&&b.type!=='checkbox')return;const f=A[b.dataset.a];if(f)f(b.dataset.v)});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw')A.login()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw')A.login();if(e.key==='Enter'&&e.target.id==='apw')A.admIn()});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if('logo' in d){const f=t.files&&t.files[0];t.value='';if(f)setLogo(f);return}
   if(d.d){if(!okD(t.value))return toast('日期格式不對');UI[d.d]=t.value;UI.q='';if(UI.a>UI.b){toast('開始日期不能比結束日期晚');return}render()}

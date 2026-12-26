@@ -90,3 +90,7 @@ table.t.fx{table-layout:fixed}
 .btn,.tabs button{transition:none!important}
 .btn:hover,.btn:active{transform:none!important}
 }
+/* 沒輸入設定密碼時，標題和自檢部分只能看不能改 */
+.tt[readonly],.pe[readonly]{cursor:default}
+.tt[readonly]:hover,.tt[readonly]:focus{border-color:transparent;background:#f6f8f7}
+.pe[readonly]:hover,.pe[readonly]:focus{border-color:transparent}
