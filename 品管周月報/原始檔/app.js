@@ -1,6 +1,6 @@
 /* 品管周月報（單機測試版）：資料是假資料，設定存在瀏覽器 localStorage，不上傳 */
 (()=>{
-const VER='v0.9 · 2026/12/27',KEY='qc_test_v1';
+const VER='v1.0 · 2026/12/27',KEY='qc_test_v1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- 日期 ---------- */

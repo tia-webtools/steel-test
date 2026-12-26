@@ -7,13 +7,13 @@
 <title>品管周月報</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#eef2f0;color:#22303c;font:15px/1.55 "標楷體","DFKai-SB","BiauKai","KaiTi","AR PL UKai TW","Noto Serif TC",serif;-webkit-text-size-adjust:100%}
+body{margin:0;background:#fafcf8;color:#1b2a3a;font:15px/1.55 "標楷體","DFKai-SB","BiauKai","KaiTi","AR PL UKai TW","Noto Serif TC",serif;-webkit-text-size-adjust:100%}
 .top{height:44px;background:#007a87;color:#fff;display:flex;align-items:center;padding:0 16px;font-size:15px;letter-spacing:1px}
 .hd{background:#fff;border-bottom:1px solid #d5dbd6;padding:10px 16px 0;position:sticky;top:0;z-index:5}
-.hd h1{margin:0 0 6px;font-size:20px}
-.tabs{display:flex;gap:4px;overflow-x:auto}
-.tabs button{border:0;background:none;font:inherit;padding:9px 16px;border-radius:8px 8px 0 0;color:#4c5b68;cursor:pointer;white-space:nowrap}
-.tabs button.on{background:#007a87;color:#fff}
+.hd h1{margin:0 0 4px;font-size:20px;font-weight:700;color:#0b5f66}
+.tabs{display:flex;gap:0;overflow-x:auto;margin:0 -8px}
+.tabs button{border:0;border-bottom:3px solid transparent;background:transparent;font:inherit;padding:12px 16px 9px;color:#4a5a6b;cursor:pointer;white-space:nowrap}
+.tabs button.on{color:#0b5f66;font-weight:700;border-bottom-color:#0f7c86}
 .wrap{padding:14px 16px 60px;display:flex;flex-direction:column;gap:12px;max-width:1400px;margin:0 auto}
 .card{background:#fff;border:1px solid #d5dbd6;border-radius:10px;padding:12px 14px}
 .stack{display:flex;flex-direction:column;gap:10px}
@@ -21,12 +21,10 @@ body{margin:0;background:#eef2f0;color:#22303c;font:15px/1.55 "標楷體","DFKai
 .per .rt{margin-left:auto}
 .in{border:1px solid #b9c4c0;border-radius:8px;padding:6px 9px;background:#fff;font:inherit;color:inherit;min-height:38px}
 .in.n{width:90px}
-.btn{border:1px solid #b9c4c0;border-radius:8px;padding:7px 12px;background:#fff;font:inherit;color:inherit;cursor:pointer;white-space:nowrap;min-height:38px;display:inline-flex;align-items:center}
-.btn:hover{background:#f2f6f5}
-.btn.p{background:#007a87;color:#fff;border-color:#007a87}
-.btn.p:hover{background:#006874}
-.btn.d{color:#b3261e;border-color:#e0a9a5}
-.btn.on{background:#e3f2f3;border-color:#007a87;color:#00626c;font-weight:bold}
+.btn{border:1px solid #d9c4a3;border-radius:999px;padding:7px 16px;background:#fff;font:inherit;color:#7a5a32;cursor:pointer;white-space:nowrap;min-height:40px;display:inline-flex;align-items:center;justify-content:center}
+.btn.p{background:#0f7c86;color:#fff;border-color:#0f7c86;font-weight:700}
+.btn.d{color:#b42318;border-color:#f0b8b1}
+.btn.on{background:#e3f3f4;border-color:#0f7c86;color:#0b5f66;font-weight:700}
 .lnk{border:0;background:none;color:#00707c;text-decoration:underline;cursor:pointer;font:inherit;padding:2px 4px}
 .lnk.r{color:#b3261e}
 .bh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;flex-wrap:wrap}
@@ -84,14 +82,14 @@ table.t.fx{table-layout:fixed}
 /* 按鈕動畫：照中間樁網頁的 anim.html（v2.5），只加「滑過」和「按下」的回饋，不改功能。時間 0.12～0.2 秒，曲線相同。 */
 :root{--pa-eo:cubic-bezier(.23,1,.32,1)}
 .btn{transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .2s ease,transform .18s var(--pa-eo)}
-.tabs button{transition:color .15s ease,background-color .15s ease}
+.tabs button{transition:color .15s ease,border-bottom-color .2s ease}
 /* 滑過：只給有滑鼠的電腦（手機點一下不會卡在浮起來的樣子） */
 @media(hover:hover) and (pointer:fine){
 .btn:not(.p):not(.d):not(:disabled):hover{border-color:#0f7c86;color:#0b5f66}
 .btn.d:not(:disabled):hover{border-color:#b42318}
 .btn.p:not(:disabled):hover{background-color:#0b5f66;border-color:#0b5f66}
 .btn:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.12)}
-.tabs button:not(.on):hover{color:#0b5f66}
+.tabs button:not(.on):hover{color:#0b5f66;border-bottom-color:#cfe5e6}
 }
 /* 按下：「壓下去」的感覺（電腦、手機都有） */
 .btn:not(:disabled):active{transform:scale(.97);box-shadow:none;transition-duration:.12s}
@@ -178,7 +176,7 @@ function monParse(pages){
 
 /* 品管周月報（正式版）：由 build.mjs 產生，請勿直接修改 */
 (()=>{
-const VER='v1.7 · 2026/12/27',KEY='qc_v1';
+const VER='v1.8 · 2026/12/27',KEY='qc_v1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- 日期 ---------- */
