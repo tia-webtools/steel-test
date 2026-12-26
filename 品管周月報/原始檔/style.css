@@ -62,3 +62,4 @@ label{display:inline-flex;align-items:center;gap:6px}
 .pe{width:100%;min-width:12em;border:1px dashed transparent;background:transparent;font:inherit;resize:vertical;padding:2px;line-height:1.35}
 .pe:hover,.pe:focus{border-color:#8aa;background:#fff}
 td.ed,td.ed .pe{background:#fff8d6}
+.pe{field-sizing:content}
