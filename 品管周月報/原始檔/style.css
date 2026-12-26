@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-body{margin:0;background:#eef2f0;color:#22303c;font:15px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{margin:0;background:#eef2f0;color:#22303c;font:15px/1.55 "標楷體","DFKai-SB","BiauKai","KaiTi","AR PL UKai TW","Noto Serif TC",serif;-webkit-text-size-adjust:100%}
 .top{height:44px;background:#007a87;color:#fff;display:flex;align-items:center;padding:0 16px;font-size:15px;letter-spacing:1px}
 .hd{background:#fff;border-bottom:1px solid #d5dbd6;padding:10px 16px 0;position:sticky;top:0;z-index:5}
 .hd h1{margin:0 0 6px;font-size:20px}
@@ -69,3 +69,6 @@ table.t.fx{table-layout:fixed}
 .t .G{background:#e2efda}.t .P{background:#fce4d6}.t th.B{background:#dbe5f1;font-weight:normal}.t th.G,.t th.P{font-weight:normal}
 .sls{display:flex;flex-direction:column;gap:10px;margin:8px 0}.sl{width:100%;max-width:1120px;aspect-ratio:16/9;border:1px solid #c9d2df;background:#f4f6f9;display:block}
 .t .Y{background:#fff4c2}
+.t .pl{display:inline-block;margin-top:2px;padding:0 8px;border-radius:9px;background:rgba(0,0,0,.06);font-weight:600}
+.t th.Q,.t td.Q{background:#b0bcde;color:#fff;font-weight:bold}.t td.q{background:#b0bcde;color:#fff}.t td.r{font-weight:normal}.t th.T{background:#e4e7f3;font-weight:normal}.t td.S{background:#f2f4f9}.t td.T{background:#e4e7f3}
+.t .bxl{border-left:3px solid #000}.t .bxr{border-right:3px solid #000}.t .bxt{border-top:3px solid #000}.t .bxb{border-bottom:3px solid #000}
