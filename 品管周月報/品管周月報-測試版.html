@@ -61,6 +61,15 @@ label{display:inline-flex;align-items:center;gap:6px}
 .t.set td:nth-child(-n+2),.t.lg td:nth-child(-n+3){white-space:nowrap}
 .t.set td:nth-child(n+5):nth-child(-n+7){width:110px}
 .col{flex-direction:column;align-items:stretch;gap:4px}
+.bxw{position:relative;display:inline-block;max-width:100%;margin-top:8px;cursor:crosshair;user-select:none;touch-action:none;border:1px solid #d5dbd6}
+.bxw img{display:block;max-width:100%;height:auto}
+.bx{position:absolute;border:3px solid #e4007f;box-sizing:border-box;cursor:pointer}
+.bx:hover{background:rgba(228,0,127,.15)}
+.bx.new{pointer-events:none;border-style:dashed}
+.imgs img{max-height:none}
+.pe{width:100%;min-width:12em;border:1px dashed transparent;background:transparent;font:inherit;resize:vertical;padding:2px;line-height:1.35}
+.pe:hover,.pe:focus{border-color:#8aa;background:#fff}
+td.ed,td.ed .pe{background:#fff8d6}
 
 </style>
 </head>
@@ -120,7 +129,7 @@ function monTables(T,start){
   close();return out}
 /* 整份 PDF：基地、觀測期間、彙整、各儀器讀數表、配置圖的頁碼 */
 function monParse(pages){
-  const r={site:'',from:'',to:'',sum:null,tabs:{},maps:[]};let type='';
+  const r={site:'',from:'',to:'',sum:null,tabs:{},maps:[],shots:[]};let type='';
   pages.forEach(p=>{const T=monTokens(p.items),all=T.map(t=>t.t).join('');
     if(!r.site){const m=/([A-Z])基地/.exec(all);if(m)r.site=m[1]}
     if(!r.from){const m=/觀測日期[:：](\d{2,3}\/\d{1,2}\/\d{1,2})[~～](\d{2,3}\/\d{1,2}\/\d{1,2})/.exec(all);if(m){r.from=monIso(m[1]);r.to=monIso(m[2])}}
@@ -128,6 +137,7 @@ function monParse(pages){
     if(all.includes('最大值資料彙整')){r.sum=monSummary(T);return}
     const ty=/觀測項目[:：]([^\s]+?\([A-Z]+\))/.exec(all);if(ty)type=ty[1].replace('璧','壁');
     if(!type||/傾斜儀/.test(type))return;
+    if(T.some(t=>t.t==='日期')&&!all.includes('歷時曲線'))r.shots.push({n:p.n,type});
     monTables(T,r.from).forEach(tb=>{const isR=tb.rows.some(x=>Object.values(x.v).some(v=>/^[-+]?1\//.test(v))),key=type+(isR?'－徑度量':'');
       const o=r.tabs[key]=r.tabs[key]||{type,key,cols:[],rows:{},init:{},init2:{}};
       tb.cols.forEach(c=>{if(!o.cols.includes(c))o.cols.push(c)});
@@ -171,7 +181,7 @@ function makeFake(today){
 
 /* 品管周月報（單機測試版）：資料是假資料，設定存在瀏覽器 localStorage，不上傳 */
 (()=>{
-const VER='v0.2 · 2026/12/26',KEY='qc_test_v1';
+const VER='v0.3 · 2026/12/26',KEY='qc_test_v1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- 日期 ---------- */
@@ -187,7 +197,7 @@ const pDate=s=>{const m=/(\d{2,4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})/.exec(String(
 const DEF_ITEMS=[['土建','材料','假設工程','假設',33,0,0],['土建','材料','連續壁工程','連續壁',43,1,1],['土建','材料','安全監測工程','安全監測',9,0,0],['土建','材料','安全支撐工程','安全支撐',5,0,0],['土建','材料','土方開挖工程','土方',0,0,0],
   ['土建','施工','假設工程','假設',31,3,3],['土建','施工','測量放樣工程','測量',24,0,0],['土建','施工','連續壁工程','連續壁',370,16,16],['土建','施工','安全監測工程','安全監測',577,0,0],['土建','施工','安全支撐工程','安全支撐',135,0,0],['土建','施工','土方開挖工程','土方',5,0,0],
   ...['材料','施工'].flatMap(t=>[['假設工程','假設',t==='材料'?4:14],['接地工程','接地',0],['配管工程','配管',0],['電氣工程','電氣',0],['給排水工程','給排水',0],['弱電工程','弱電',0],['空調通風工程','空調',0],['其他','(其他)',0]].map(x=>['機電',t,x[0],x[1],x[2],0,0]))];
-const blankCfg=()=>({base:'2026-10-31',items:DEF_ITEMS.map(x=>({pro:x[0],typ:x[1],name:x[2],kw:x[3],c:x[4],d:x[5],f:x[6],note:''})),title:{},log:[],me:''});
+const blankCfg=()=>({base:'2026-10-31',items:DEF_ITEMS.map(x=>({pro:x[0],typ:x[1],name:x[2],kw:x[3],c:x[4],d:x[5],f:x[6],note:''})),title:{},log:[],me:'',box:{},part:{}});
 const myName=()=>{try{return localStorage.getItem(KEY+'_me')||''}catch(e){return''}};
 let CFG=Object.assign(blankCfg(),{me:myName()});
 const fixCfg=v=>v&&v.items?Object.assign(blankCfg(),v,{me:CFG.me}):null;
@@ -221,9 +231,20 @@ const perTxt=()=>slash(UI.a)+' ～ '+slash(UI.b);
 /* ---------- 計算（照原試算表的公式） ----------
    本期：期間內的自檢次數、缺失數；合格＝檢查－不合格；改善完成＝不合格
    累計：起始累計＋基準日之後到期間結束；改善完成＝起始改善＋（累計不合格－起始不合格） */
-function itemStat(i,a,b){const it=CFG.items[i],o={c:0,d:0,C:+it.c||0,D:+it.d||0,parts:new Set(),wk:new Set()};
-  DATA.src.forEach(r=>{if(r.k!==i)return;if(r.date>=a&&r.date<=b){o.c+=r.cnt;o.d+=r.def;o.parts.add(r.site+'基地-'+r.name);o.wk.add(r.site+'基地-'+r.item)}if(r.date>CFG.base&&r.date<=b){o.C+=r.cnt;o.D+=r.def}});
-  o.ok=o.c-o.d;o.f=o.d;o.OK=o.C-o.D;o.F=(+it.f||0)+(o.D-(+it.d||0));o.part=[...(o.parts.size>3?o.wk:o.parts)].sort().join('\n');return o}
+/* 自檢部分：從「檢查項目」整理出細項。單元編號 → 連續壁工程 (42.14.58)；樁號 → 構台樁鑽掘 H35～H50；其他列名稱，(第N次) 合併寫在後面 */
+const runs=a=>a.reduce((o,n)=>{const l=o[o.length-1];if(l&&n===l[1]+1)l[1]=n;else o.push([n,n]);return o},[]);
+function partOf(R){const by={};R.forEach(r=>{(by[r.site]=by[r.site]||[]).push(r)});
+  return Object.keys(by).sort().map(s=>{const L=by[s].slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0),unit={},pile={},plain=[],rounds=new Set();
+    L.forEach(r=>{let n=String(r.name).normalize('NFKC').replace(/\s+/g,''),m;n=n.replace(/\(第(\d+)次\)/g,(x,k)=>{rounds.add(+k);return''}).replace(/\([^)]*\)/g,'').replace(/[-－+＋、,，.。]+$/,'');
+      if((m=/^([A-Z]*\d+[A-Z]?)[公母]*單?元/.exec(n))){const k=r.item||'單元';unit[k]=unit[k]||[];if(!unit[k].includes(m[1]))unit[k].push(m[1]);return}
+      if((m=/^(.*?[^A-Z\d])([A-Z]{1,3})-?(\d+)$/.exec(n))){const P=pile[m[1]]=pile[m[1]]||{};(P[m[2]]=P[m[2]]||new Set()).add(+m[3]);return}
+      n=n.replace(/檢測$/,'');if(n&&!plain.includes(n))plain.push(n)});
+    const seg=Object.entries(unit).map(([k,v])=>k+' ('+v.join('.')+')').concat(Object.entries(pile).map(([st,P])=>st+' '+Object.entries(P).map(([p,v])=>runs([...v].sort((a,b)=>a-b)).map(([a,b])=>a===b?p+a:p+a+'～'+p+b).join('、')).join('、')));
+    if(plain.length)seg.push(plain.join('、'));const rd=rounds.size?'（第'+runs([...rounds].sort((a,b)=>a-b)).map(([a,b])=>a===b?a:a+'～'+b).join('、')+'次）':'';
+    return s+'基地-'+seg.join('；')+rd}).join('\n')}
+function itemStat(i,a,b){const it=CFG.items[i],o={c:0,d:0,C:+it.c||0,D:+it.d||0,recs:[]};
+  DATA.src.forEach(r=>{if(r.k!==i)return;if(r.date>=a&&r.date<=b){o.c+=r.cnt;o.d+=r.def;o.recs.push(r)}if(r.date>CFG.base&&r.date<=b){o.C+=r.cnt;o.D+=r.def}});
+  o.ok=o.c-o.d;o.f=o.d;o.OK=o.C-o.D;o.F=(+it.f||0)+(o.D-(+it.d||0));o.part=partOf(o.recs);return o}
 const grpStat=(pro,typ)=>{const s={c:0,ok:0,d:0,f:0,C:0,OK:0,D:0,F:0};CFG.items.forEach((it,i)=>{if(it.pro!==pro||it.typ!==typ)return;const o=itemStat(i,UI.a,UI.b);Object.keys(s).forEach(k=>s[k]+=o[k])});return s};
 /* 分基地：原試算表是直接從原表全部加總（起始累計沒有分基地） */
 const siteStat=(pro,typ,site)=>{const s={c:0,d:0,C:0,D:0};DATA.src.forEach(r=>{if(r.pro!==pro||r.typ!==typ||site&&r.site!==site||r.date>UI.b)return;s.C+=r.cnt;s.D+=r.def;if(r.date>=UI.a){s.c+=r.cnt;s.d+=r.def}});s.ok=s.c-s.d;s.f=s.d;s.OK=s.C-s.D;s.F=s.D;return s};
@@ -244,7 +265,7 @@ const blocks={
   ...Object.fromEntries(CHK.map(([p,t,lab],j)=>['d'+j,()=>{const L=CFG.items.map((it,i)=>[it,i]).filter(x=>x[0].pro===p&&x[0].typ===t);
     return{id:'d'+j,band:'三、施工及材料品質管制('+['二','三','四','五'][j]+')',sub:(j?'':'(二)統計項目　')+lab,per:1,w:[5,13,4,18,7.5,7.5,7.5,7.5,7.5,7.5,7.5,7.5],
       head:headPC([C('項次','h',1,2),C('工程項目','h',1,2),C('單位','h',1,2),C('自檢部分','h',1,2)]),
-      body:L.map(([it,i],n)=>{const o=itemStat(i,UI.a,UI.b);return[C(n+1,'n'),C(it.name),C('次'),C(o.part,'L'),...statCells(o)]})}}])),
+      body:L.map(([it,i],n)=>{const o=itemStat(i,UI.a,UI.b),key='d'+j+'|'+it.name+'|'+UI.a+'|'+UI.b,v=CFG.part&&CFG.part[key];return[C(n+1,'n'),C(it.name),C('次'),Object.assign(C(v!=null?v:o.part,'L'+(v!=null?' ed':'')),{ed:key,auto:o.part}),...statCells(o)]}),note:'「自檢部分」是自動整理的，可以直接點格子改字（改過的格子是淡黃色；整格清空＝恢復自動）。'}}])),
   ...Object.fromEntries(['土建','機電'].map((p,j)=>['site'+j,()=>({id:'site'+j,band:'三、施工及材料品質管制',sub:p+' 自主檢查統計（B基地、C基地）',per:1,w:[11,17,9,9,9,9,9,9,9,9],
     head:headPC([C('基地','h',1,2),C('項目名稱','h',1,2)]),
     body:[['B+C 合計',''],['B基地','B'],['C基地','C']].flatMap(([lab,s])=>['材料','施工'].map((t,i)=>[...(i?[]:[C(lab,'',1,2)]),C(t+'自主檢查'),...statCells(s?siteStat(p,t,s):grpStat(p,t))])),
@@ -265,43 +286,91 @@ const subBlocks=()=>{const S=DATA.sub,o={};
   return o};
 const subRes=d=>{const l=d.R[d.R.length-1];if(!l)return'尚未送審';const r=String(l[2]||'').replace(/\s+/g,'');return!r?'審查中':r.startsWith('審定')?'審定':r},rocT=s=>{const t=pDate(s);return t?roc(t):String(s||'').replace(/\s+/g,' ')};
 const subMoved=d=>d.R.some(r=>r.slice(0,2).some(x=>{const t=pDate(x);return t&&t>=UI.a&&t<=UI.b}));
-/* ---------- 安全監測（PDF） ---------- */
+/* ---------- 安全監測（PDF）：把報告的表格直接截圖，配上配置示意圖和粉紅框，拼成簡報頁 ---------- */
 const MON=[];let PDFJS=null;
-const UNIT={RB:'kg/cm²',SM:'mm',OW:'GL.m',TI:'秒',SI:'cm'};
 function loadPdfjs(){if(PDFJS)return PDFJS;PDFJS=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';ok(window.pdfjsLib)};s.onerror=()=>{PDFJS=null;no(Error('net'))};document.head.appendChild(s)});return PDFJS}
+const cv=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+async function pageCanvas(pg,scale){const vp=pg.getViewport({scale}),c=cv(vp.width,vp.height),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;return{c,vp}}
+/* 轉 k×90 度（順時針），點的座標一起換 */
+function rot(c,k){k=((k%4)+4)%4;if(!k)return{c,f:(x,y)=>[x,y]};const W=c.width,H=c.height,o=k%2?cv(H,W):cv(W,H),x=o.getContext('2d');x.translate(o.width/2,o.height/2);x.rotate(k*Math.PI/2);x.drawImage(c,-W/2,-H/2);
+  return{c:o,f:k===1?(a,b)=>[H-b,a]:k===2?(a,b)=>[W-a,H-b]:(a,b)=>[b,W-a]}}
+/* 非白色的範圍 */
+function inkBox(c,x0,y0,x1,y1){const d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data,W=c.width;let a=1e9,b=1e9,e=-1,f=-1;x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);x1=Math.min(c.width,x1|0);y1=Math.min(c.height,y1|0);
+  for(let y=y0;y<y1;y+=1)for(let x=x0;x<x1;x+=1){const i=(y*W+x)*4;if(d[i]+d[i+1]+d[i+2]<690){if(x<a)a=x;if(x>e)e=x;if(y<b)b=y;if(y>f)f=y}}return e<0?null:[a,b,e+1,f+1]}
+/* 一頁儀器表格 → 裁好的圖（拿掉空白列） */
+async function shotOf(lib,pg,items){const S=3,{c,vp}=await pageCanvas(pg,S);
+  const T=items.filter(it=>it.str.trim()).map(it=>{const m=lib.Util.transform(vp.transform,it.transform),l=Math.hypot(m[0],m[1])||1;return{s:it.str.normalize('NFKC').trim(),x:m[4],y:m[5],u:[m[0]/l,m[1]/l],fs:Math.hypot(m[2],m[3])||l,w:(it.width||0)*S}});
+  const key=T.find(t=>t.s==='日期')||T[0];if(!key)return null;const[ux,uy]=key.u,k=Math.abs(ux)>=Math.abs(uy)?(ux>0?0:2):(uy<0?1:3),R=rot(c,k),C=R.c;
+  const tk=T.map(t=>{const[x,y]=R.f(t.x,t.y);return{s:t.s,x,y,fs:t.fs,w:t.w}});
+  /* 頁碼（底下單獨一個數字）不算 */
+  const Hh=C.height,body=tk.filter(t=>!(/^\d{1,3}$/.test(t.s)&&t.y>Hh*.93));if(!body.length)return null;
+  let x0=Math.min(...body.map(t=>t.x)),x1=Math.max(...body.map(t=>t.x+t.w)),y0=Math.min(...body.map(t=>t.y-t.fs)),y1=Math.max(...body.map(t=>t.y+t.fs*.3));const pad=C.width*.02;
+  const bx=inkBox(C,x0-pad,y0-pad,x1+pad,y1+pad)||[x0,y0,x1,y1];const[X0,Y0,X1,Y1]=[bx[0]-6,bx[1]-6,bx[2]+6,bx[3]+6].map(Math.round);
+  /* 找表格的橫線、直線（一整排有一半以上是深色），沒有字的列、欄拿掉 */
+  const W=X1-X0,H=Y1-Y0,d=C.getContext('2d',{willReadFrequently:true}).getImageData(X0,Y0,W,H).data,dk=i=>d[i]*.3+d[i+1]*.59+d[i+2]*.11<200;
+  const segs=(n,len,at)=>{const L=[],cnt=[];for(let a=0;a<n;a++){let c=0;for(let b=0;b<len;b++)if(at(a,b))c++;cnt.push(c)}const mx=Math.max(...cnt,1);for(let a=0;a<n;a++){if(cnt[a]>Math.max(mx*.6,len*.1)){const l=L[L.length-1];if(l&&a-l[1]<=1)l[1]=a;else L.push([a,a])}}return L};
+  const lines=segs(H,W,(y,x)=>dk((y*W+x)*4)),tok=tk.filter(t=>!/^([-–—_.]+|#N\/A)$/i.test(t.s)).map(t=>({x:t.x-X0,x2:t.x-X0+t.w,cx:t.x-X0+t.w/2,cy:t.y-Y0-t.fs*.35,s:t.s}));
+  let cutC=[],top=0,cutR=[];if(lines.length>1){top=lines[0][0];const t0=lines[0][0],t1=lines[lines.length-1][1],th=t1-t0,cols=segs(W,th,(x,y)=>dk(((y+t0)*W+x)*4));
+    /* 看格子裡有沒有深色的點（不算格線），沒有就是空白列／空白欄（有些空格子裡有白色的字，所以看圖不看字） */
+    const vm=new Uint8Array(W),hm=new Uint8Array(H);cols.forEach(([a,b])=>{for(let x=Math.max(0,a-2);x<=Math.min(W-1,b+2);x++)vm[x]=1});lines.forEach(([a,b])=>{for(let y=Math.max(0,a-2);y<=Math.min(H-1,b+2);y++)hm[y]=1});
+    const xl=cols.length>1?cols[0][0]:0,xr=cols.length>1?cols[cols.length-1][1]:W;
+    for(let i=0;i+1<lines.length;i++){const a=lines[i][1],b=lines[i+1][0];if(b-a<8)continue;let n=0;for(let y=a+1;y<b;y++){if(hm[y])continue;for(let x=xl;x<xr;x++)if(!vm[x]&&dk((y*W+x)*4))n++}if(n<(xr-xl)*.01)cutR.push([a+1,lines[i+1][1]+1])}
+    for(let i=0;i+1<cols.length;i++){const a=cols[i][1],b=cols[i+1][0];if(b-a<8)continue;let n=0;for(let x=a+1;x<b;x++){if(vm[x])continue;for(let y=t0;y<t1;y++)if(!hm[y]&&dk((y*W+x)*4))n++}if(n<th*.01)cutC.push([a+1,cols[i+1][1]+1])}}
+  const keepOf=(cut,n)=>{const k=[];let p=0;cut.forEach(([a,b])=>{if(a>p)k.push([p,a]);p=b});k.push([p,n]);return k};
+  const KR=keepOf(cutR,H).flatMap(([a,b])=>a<top&&b>top?[[a,top],[top,b]]:[[a,b]]),KC=keepOf(cutC,W),tw0=KC.reduce((s,[a,b])=>s+b-a,0),hd=tok.filter(t=>t.cy<top&&!/^單位/.test(t.s)&&!/^\(|^kg|^\)/.test(t.s)),un=tok.find(t=>t.cy<top&&/^單位/.test(t.s)),nw=Math.min(W,Math.max(tw0,...hd.map(t=>t.x2+30+(un?W-un.x:0)))),nh=KR.reduce((s,[a,b])=>s+b-a,0),o=cv(nw,nh),ox=o.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,nw,nh);
+  let oy=0;KR.forEach(([a,b])=>{if(b<=top&&cutC.length){/* 表格上面的字（標題、單位）：右邊的「單位」靠右放 */const u=tok.find(t=>t.cy>a&&t.cy<b&&/^單位/.test(t.s));const ux=u?Math.max(0,u.x-8):W,lw=Math.min(ux,nw-(W-ux));ox.drawImage(C,X0,Y0+a,lw,b-a,0,oy,lw,b-a);if(u)ox.drawImage(C,X0+ux,Y0+a,W-ux,b-a,nw-(W-ux),oy,W-ux,b-a)}
+    else{let ox0=0;KC.forEach(([c,e])=>{ox.drawImage(C,X0+c,Y0+a,e-c,b-a,ox0,oy,e-c,b-a);ox0+=e-c})}oy+=b-a});return o}
+/* 粉紅框的預設位置（照 B、C 基地的配置示意圖量的；比例座標 x,y,寬,高；pg＝第幾張配置圖） */
+const BOX0={C:{TI:{pg:0,r:[[.088,.325,.05,.08],[.165,.385,.05,.07],[.24,.47,.05,.07],[.345,.64,.048,.065],[.408,.68,.048,.065],[.436,.65,.048,.065],[.593,.655,.045,.065],[.683,.66,.045,.06],[.793,.665,.045,.065],[.825,.65,.045,.06],[.869,.65,.045,.065]]},
+    SM:{pg:0,r:[[.09,.15,.83,.075],[.075,.28,.095,.28],[.13,.595,.815,.075],[.87,.28,.09,.27]]},
+    RB:{pg:1,r:[[.245,.185,.165,.07],[.58,.185,.145,.07],[.84,.32,.085,.14],[.07,.44,.075,.135],[.255,.685,.155,.07],[.585,.685,.14,.07]]},
+    OW:{pg:1,r:[[.065,.22,.075,.045],[.855,.665,.075,.05]]}},
+  B:{TI:{pg:0,r:[[.54,.19,.045,.055],[.545,.285,.045,.055],[.66,.255,.045,.055],[.49,.26,.045,.055],[.57,.905,.045,.055],[.62,.905,.045,.055]]},
+    SM:{pg:0,r:[[.14,.16,.075,.56],[.77,.13,.075,.75],[.14,.83,.69,.06]]}}};
+const boxOf=(s,code)=>(CFG.box&&CFG.box[s]&&CFG.box[s][code])||(BOX0[s]&&BOX0[s][code])||{pg:0,r:[]};
+const PINK='#e4007f';
+/* 配置圖畫上粉紅框，裁掉標題和白邊 */
+function mapWith(m,b){const src=m.c,c=cv(src.width,src.height),x=c.getContext('2d');x.drawImage(src,0,0);x.strokeStyle=PINK;x.lineWidth=Math.max(3,src.width/300);
+  b.r.forEach(([a,y,w,h])=>x.strokeRect(a*c.width,y*c.height,w*c.width,h*c.height));
+  const bx=m.ink||(m.ink=inkBox(src,0,src.height*.1,src.width,src.height)||[0,0,src.width,src.height]),o=cv(bx[2]-bx[0]+20,bx[3]-bx[1]+20),ox=o.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,o.width,o.height);ox.drawImage(c,bx[0]-10,bx[1]-10,o.width,o.height,0,0,o.width,o.height);return o}
+/* 拼成一頁的內容區（表格在左、配置圖在右），比例和簡報內容區一樣 */
+function compose(tab,map){const W=2424,H=1136,g=36,o=cv(W,H),x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  let s1=Math.min(H/tab.height,(map?W*.64:W)/tab.width),tw=tab.width*s1;
+  if(map){let s2=Math.min(H/map.height,(W-tw-g)/map.width);if(map.width*s2<W*.3){s1=Math.min(H/tab.height,(W*.62)/tab.width);tw=tab.width*s1;s2=Math.min(H/map.height,(W-tw-g)/map.width)}
+    const mw=map.width*s2,mh=map.height*s2,left=(W-tw-g-mw)/2;x.drawImage(tab,left,(H-tab.height*s1)/2,tw,tab.height*s1);x.drawImage(map,left+tw+g,(H-mh)/2,mw,mh)}
+  else x.drawImage(tab,(W-tw)/2,(H-tab.height*s1)/2,tw,tab.height*s1);return o}
+const toImg=async c=>{const b=await new Promise(ok=>c.toBlob(ok,'image/png'));return{b,w:c.width,h:c.height,url:URL.createObjectURL(b)}};
+async function buildMon(r){for(const sh of r.shots){const code=(/\(([A-Z]+)\)/.exec(sh.type)||[])[1]||'',b=boxOf(r.site,code),m=r.mapC[b.pg]||r.mapC[0];if(sh.img)URL.revokeObjectURL(sh.img.url);sh.img=await toImg(compose(sh.c,m?mapWith(m,b):null))}}
 async function readPdf(f){const lib=await loadPdfjs(),doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,pages=[];
   for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);pages.push({n:i,items:(await pg.getTextContent()).items})}
-  const r=monParse(pages);r.file=f.name;r.maps=await Promise.all(r.maps.map(async n=>{const pg=await doc.getPage(n),vp=pg.getViewport({scale:2.2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const b=await new Promise(ok=>c.toBlob(ok,'image/png'));return{b,w:c.width,h:c.height,url:URL.createObjectURL(b)}}));
-  return r}
-async function addPdfs(files){let bad=0,net=0;for(const f of files){try{const r=await readPdf(f);if(!r.site||!r.from){bad++;continue}const i=MON.findIndex(x=>x.site===r.site&&x.from===r.from);if(i>=0)MON.splice(i,1,r);else MON.push(r)}catch(e){if(e.message==='net'){net=1;break}bad++}}
+  const r=monParse(pages);r.file=f.name;r.mapC=[];for(const n of r.maps)r.mapC.push(await pageCanvas(await doc.getPage(n),2.4));
+  for(const sh of r.shots){sh.c=await shotOf(lib,await doc.getPage(sh.n),pages[sh.n-1].items)}r.shots=r.shots.filter(s=>s.c);await buildMon(r);return r}
+async function addPdfs(files){let bad=0,net=0;for(const f of files){try{const r=await readPdf(f);if(!r.site||!r.from||!r.shots.length){bad++;continue}const i=MON.findIndex(x=>x.site===r.site&&x.from===r.from);if(i>=0)MON.splice(i,1,r);else MON.push(r)}catch(e){console.error(e);if(e.message==='net'){net=1;break}bad++}}
   MON.sort((a,b)=>a.site<b.site?-1:a.site>b.site?1:a.from<b.from?-1:1);render();
   toast(net?'讀 PDF 的工具載入失敗：可能是網路擋住了外部網址（cdnjs.cloudflare.com）':bad?bad+' 份 PDF 看不懂格式，沒有加入':'已讀入 PDF')}
-const limN=s=>{const m=/([-+]?\d+(?:\.\d+)?)(?:\/(\d+))?/.exec(String(s||''));if(!m)return null;return m[2]?1/+m[2]:Math.abs(+m[1])};
-const valN=s=>{const m=/^([-+]?)1\/(\d+)$/.exec(s);return m?1/+m[2]:Math.abs(+s)};
-/* 狀態燈號：超過注意值黃、超過警戒值紅；水位要看變化量、沒資料的不判斷 */
-function light(r){if(/#N\/A/.test(r.max)&&!/[\d]/.test(r.max.replace(/#N\/A/g,'')))return['無資料',''];const v=limN(r.max),a=limN(r.a),b=limN(r.b);if(/驟/.test(r.a+r.b+r.c)||/±/.test(r.a))return['看變化量',''];if(v==null||a==null)return['—',''];return v>=b?['超過警戒值','x']:v>=a?['超過注意值','y']:['正常','']}
 const monIn=()=>MON.filter(m=>m.to>=UI.a&&m.from<=UI.b);
-function monBlocks(){const o={},sites=[...new Set(monIn().map(m=>m.site))];
-  sites.forEach(s=>{const L=monIn().filter(m=>m.site===s),last=L[L.length-1];
-    L.forEach((m,j)=>{if(!m.sum)return;o['ms'+s+j]=()=>{const R=m.sum.rows.filter(r=>!/^#N\/A/.test(r.max)),lim=r=>r.replace(/驟升驟降/g,'').trim();
-      return{id:'ms'+s,band:'三、上週進度說明('+s+'基地-安全監測)',sub:'觀測結果最大值彙整（觀測日期 '+roc(m.from)+'～'+roc(m.to)+'）',per:0,w:[16,30,11,11,11,13],
-        head:[['儀器','本期最大值（點位）','注意值','警戒值','行動值','狀態'].map(t=>C(t,'h'))],
-        body:R.map(r=>{const[l,k]=light(r);return[C(r.name),C(r.max,'L'),C(lim(r.a)),C(lim(r.b)),C(lim(r.c)),C(l,k)]}),
-        foot:[m.sum.prog?'工程進度：'+m.sum.prog:'',m.sum.conc.length?'廠商結論：'+m.sum.conc.join(''):''].filter(Boolean).join('\n'),src:m.file}}});
-    if(last.maps.length)o['mm'+s]=()=>({id:'mm'+s,band:'三、上週進度說明('+s+'基地-安全監測)',sub:'安全監測系統配置示意圖',img:last.maps,src:last.file});
-    const keys=[...new Set(L.flatMap(m=>Object.keys(m.tabs)))];
-    keys.forEach((k,j)=>{o['mt'+s+j]=()=>{const T=L.map(m=>m.tabs[k]).filter(Boolean),cols=[...new Set(T.flatMap(t=>t.cols))],rows={},init={},init2={};let idt='';
-      T.forEach(t=>{Object.values(t.rows).forEach(w=>{if(w.date>=UI.a&&w.date<=UI.b)rows[w.date+w.time]=w});Object.assign(init,t.init);Object.assign(init2,t.init2);idt=t.initDate||idt});
-      const code=(/\(([A-Z]+)\)/.exec(k)||[])[1],isR=/徑度量/.test(k),sr=last.sum&&last.sum.rows.find(r=>k.startsWith(r.name)),A=sr&&limN(sr.a),B=sr&&limN(sr.b),cmp=(code==='TI')===isR&&code!=='OW'&&A;
-      const cell=v=>{if(v==null||v==='')return C('');if(!cmp)return C(v);const n=valN(v);return C(v,n>=B?'x':n>=A?'y':'')};
-      const W=Object.values(rows).sort((a,b)=>a.date+a.time<b.date+b.time?-1:1),pages=[],per=12;
-      for(let i=0;i<Math.max(1,cols.length);i+=per){const cs=cols.slice(i,i+per);
-        pages.push({id:'mt'+s+j,band:'三、上週進度說明('+s+'基地-安全監測)',sub:k+'　單位：'+(isR?'徑度量':UNIT[code]||'')+(cols.length>per?'（'+(i/per+1)+'/'+Math.ceil(cols.length/per)+'）':''),per:1,w:[11,6,6,6,...cs.map(()=>71/Math.max(cs.length,6))],fs:cs.length>8?11:13,
-          head:[['日期','時間','天氣','溫度',...cs].map(t=>C(t,'h'))],
-          body:W.map(w=>[C(roc(w.date)),C(w.time),C(w.wx),C(w.temp.replace('°C','℃')),...cs.map(c=>cell(w.v[c]))]).concat(Object.keys(init).length?[[C('初始值'+(idt?'\n'+roc(idt):''),'',1,Object.keys(init2).length?2:1),C('',  '',3,Object.keys(init2).length?2:1),...cs.map(c=>C(init[c]))]].concat(Object.keys(init2).length?[cs.map(c=>C(init2[c]))]:[]):[]),
-          empty:'選的期間沒有讀數',note:cmp?'黃底＝超過注意值、紅底＝超過警戒值（照 PDF 第 1 頁的管理值）':''})}
-      return pages}})});
-  return o}
+/* 每種儀器一塊；期間內有幾份 PDF 就有幾頁 */
+function monBlocks(){const o={};[...new Set(monIn().map(m=>m.site))].forEach(s=>{const L=monIn().filter(m=>m.site===s),types=[...new Set(L.flatMap(m=>m.shots.map(x=>x.type)))];
+  types.forEach(ty=>{const code=(/\(([A-Z]+)\)/.exec(ty)||[])[1]||ty;o['mt'+s+code]=()=>L.flatMap(m=>m.shots.filter(x=>x.type===ty&&x.img).map((x,j,A)=>({id:'mt'+s+code,band:'三、上週進度說明('+s+'基地-安全監測)',sub:ty+'（觀測日期 '+roc(m.from)+'～'+roc(m.to)+(A.length>1?'，第 '+(j+1)+' 張':'')+'）',img:[x.img],src:m.file})))})});return o}
+/* 調整粉紅框：在配置圖上拖曳畫框，點框框刪掉 */
+const BXU={s:'',code:'',pg:0};
+function vBox(){const S=[...new Set(MON.map(m=>m.site))];if(!S.length)return'';if(!S.includes(BXU.s))BXU.s=S[0];const m=MON.filter(x=>x.site===BXU.s).pop(),codes=[...new Set(m.shots.map(x=>(/\(([A-Z]+)\)/.exec(x.type)||[])[1]).filter(Boolean))];
+  if(!codes.includes(BXU.code))BXU.code=codes[0]||'';const b=boxOf(BXU.s,BXU.code),pg=Math.min(b.pg,m.mapC.length-1),mc=m.mapC[pg];if(!mc)return'';if(!mc.url)mc.url=mc.c.toDataURL('image/jpeg',.85);
+  const own=!!(CFG.box&&CFG.box[BXU.s]&&CFG.box[BXU.s][BXU.code]);
+  return`<details class="card"${UI.boxOpen?' open':''} data-boxd><summary><b>調整配置圖的粉紅框</b> <span class="mu">（每週的配置圖一樣，框好一次之後都會照這個位置）</span></summary>
+  <div class="flt">${S.map(x=>`<button class="btn${x===BXU.s?' on':''}" data-a="bxS" data-v="${x}">${x}基地</button>`).join('')}<span class="mu">儀器：</span>${codes.map(x=>`<button class="btn${x===BXU.code?' on':''}" data-a="bxC" data-v="${x}">${x}</button>`).join('')}
+  ${m.mapC.length>1?`<span class="mu">用第幾張配置圖：</span>${m.mapC.map((_,i)=>`<button class="btn${i===pg?' on':''}" data-a="bxP" data-v="${i}">${i+1}</button>`).join('')}`:''}<button class="btn" data-a="bxR">${own?'恢復預設位置':'（目前是預設位置）'}</button></div>
+  <div class="note">在圖上<b>按住拖曳</b>畫一個新框；<b>點一下框框</b>刪掉它。改完會自動存起來，同事也會看到。</div>
+  <div class="bxw" data-bxw><img src="${mc.url}" alt="配置示意圖" draggable="false">${b.r.map((q,i)=>`<i class="bx" data-bxi="${i}" style="left:${q[0]*100}%;top:${q[1]*100}%;width:${q[2]*100}%;height:${q[3]*100}%"></i>`).join('')}</div></details>`}
+async function boxSave(b,what){CFG.box=CFG.box||{};CFG.box[BXU.s]=CFG.box[BXU.s]||{};if(b)CFG.box[BXU.s][BXU.code]=b;else delete CFG.box[BXU.s][BXU.code];log('改粉紅框',BXU.s+'基地 '+BXU.code+'：'+what);save();
+  for(const m of MON)if(m.site===BXU.s)await buildMon(m);render()}
+let drag=null;
+document.addEventListener('pointerdown',e=>{const w=e.target.closest('[data-bxw]');if(!w)return;const bi=e.target.closest('[data-bxi]'),R=w.getBoundingClientRect();
+  if(bi){const b=JSON.parse(JSON.stringify(boxOf(BXU.s,BXU.code)));b.r.splice(+bi.dataset.bxi,1);needMe(()=>boxSave(b,'刪掉一個框'));return}
+  e.preventDefault();const el=document.createElement('i');el.className='bx new';w.appendChild(el);drag={w,R,el,x:(e.clientX-R.left)/R.width,y:(e.clientY-R.top)/R.height,q:null}});
+document.addEventListener('pointermove',e=>{if(!drag)return;const{R,el}=drag,x=Math.min(1,Math.max(0,(e.clientX-R.left)/R.width)),y=Math.min(1,Math.max(0,(e.clientY-R.top)/R.height)),q=[Math.min(x,drag.x),Math.min(y,drag.y),Math.abs(x-drag.x),Math.abs(y-drag.y)];drag.q=q;
+  Object.assign(el.style,{left:q[0]*100+'%',top:q[1]*100+'%',width:q[2]*100+'%',height:q[3]*100+'%'})});
+document.addEventListener('pointerup',()=>{if(!drag)return;const q=drag.q;drag.el.remove();drag=null;if(!q||q[2]<.005||q[3]<.005)return;const b=JSON.parse(JSON.stringify(boxOf(BXU.s,BXU.code)));b.r.push(q.map(v=>Math.round(v*1000)/1000));needMe(()=>boxSave(b,'加一個框'))});
 /* ---------- 每塊的標題（可以自己改，記在這台裝置） ---------- */
 const pages=f=>{const r=f();return(Array.isArray(r)?r:[r]).map(p=>Object.assign({},p,{band:CFG.title[p.id]||p.band}))};
 /* 表格切頁：一頁最多 n 列資料，不會把合併的格子切開；超過的頁加「（續）」 */
@@ -383,7 +452,7 @@ async function copyTbl(P){const st='border:1px solid #5a6f96;padding:3px 6px;tex
 /* ---------- 畫面 ---------- */
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;t.setAttribute('role','status');document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
 const TABS=[['chk','自主檢查'],['sub','送審管制'],['mon','安全監測'],['set','設定']];
-const htmlTbl=p=>`<div class="tw"><table class="t">${p.head.map(r=>'<tr>'+r.map(c=>`<th${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}">${E(c.t).replace(/\n/g,'<br>')}</th>`).join('')+'</tr>').join('')}${p.body.length?p.body.map(r=>'<tr>'+r.map(c=>`<td${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}">${E(c.t).replace(/\n/g,'<br>')}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${p.w.length}" class="mu">${E(p.empty||'沒有資料')}</td></tr>`}</table></div>`;
+const htmlTbl=p=>`<div class="tw"><table class="t">${p.head.map(r=>'<tr>'+r.map(c=>`<th${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}">${E(c.t).replace(/\n/g,'<br>')}</th>`).join('')+'</tr>').join('')}${p.body.length?p.body.map(r=>'<tr>'+r.map(c=>`<td${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}">${c.ed?`<textarea class="pe" data-part="${E(c.ed)}" data-auto="${E(c.auto)}" rows="${Math.max(1,c.t.split('\n').length)}" aria-label="自檢部分（可以改）">${E(c.t)}</textarea>`:E(c.t).replace(/\n/g,'<br>')}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${p.w.length}" class="mu">${E(p.empty||'沒有資料')}</td></tr>`}</table></div>`;
 function card(id,f){let P;try{P=pages(f)}catch(e){console.error(e);return`<div class="card"><b>這一塊算不出來</b><div class="note">${E(e.message)}</div></div>`}
   const p=P[0],n=P.reduce((a,q)=>a+split(q).length,0);
   return`<section class="card blk"><div class="bh"><div class="bt"><input class="in tt" data-title="${E(p.id)}" value="${E(p.band)}" aria-label="簡報標題（可以改）" title="簡報上方的標題，可以直接改"><div class="sub">${E(p.sub||'')}${p.src?'<span class="mu">（'+E(p.src)+'）</span>':''}</div></div>
@@ -405,7 +474,7 @@ function vChk(){const L=DATA.src.filter(r=>r.date>=UI.a&&r.date<=UI.b&&(!UI.sp||
 function vSub(){return`<div class="card per"><label><input type="checkbox" data-a="subAll"${UI.subAll?' checked':''}> 明細列出全部（不勾：只列這段期間有動態、或還沒審定的）</label><span class="mu rt">「本期有動態」＝送審或回復日期在統計期間內</span></div>`+cards(subBlocks())}
 function vMon(){const L=monIn();return`<div class="card per"><b>廠商的監測 PDF</b><label class="btn p">選 PDF（可以一次選好幾份）<input type="file" accept="application/pdf" multiple data-pdf hidden></label><span class="mu">PDF 只在這台電腦讀，不會上傳。重新整理網頁後要再選一次。</span></div>
   ${MON.length?`<div class="card"><b>已讀入</b><div class="li">${MON.map((m,i)=>`<div>${m.site}基地　${roc(m.from)}～${roc(m.to)}　<span class="mu">${E(m.file)}</span>${m.to>=UI.a&&m.from<=UI.b?'':' <span class="mu">（不在統計期間）</span>'}<button class="lnk" data-a="monX" data-v="${i}">移除</button></div>`).join('')}</div></div>`:''}
-  ${MON.length&&!L.length?'<div class="card empty">已讀入的 PDF 都不在選的統計期間裡，請改統計期間。</div>':''}${cards(monBlocks())}`}
+  ${MON.length&&!L.length?'<div class="card empty">已讀入的 PDF 都不在選的統計期間裡，請改統計期間。</div>':''}${cards(monBlocks())}${vBox()}`}
 function vSet(){const I=CFG.items;return`<section class="card stack"><b>起始累計</b><div class="note">累計＝這裡填的起始數字＋<b>基準日之後</b>原表的資料。基準日（含）以前的原表資料不會再算，避免重複。合格＝檢查－不合格，自動算。</div>
   <div class="flt"><label>基準日 <input type="date" class="in" data-base value="${CFG.base}"></label><button class="btn" data-a="pull">從原表帶入（加總到基準日）</button></div>
   <div class="tw"><table class="t set"><tr><th>專業</th><th>類型</th><th>工程項目</th><th>比對關鍵字</th><th>檢查次數</th><th>不合格次數</th><th>改善完成</th><th>備註</th><th></th></tr>
@@ -437,6 +506,9 @@ const A={
   xlList(){const L=DATA.src.filter(r=>r.date>=UI.a&&r.date<=UI.b).sort((a,b)=>a.date<b.date?-1:1);xlsx([['明細',[['日期','專業','類型','基地','工項','檢查項目','自檢次數','缺失','歸到']].concat(L.map(r=>[slash(r.date),r.pro,r.typ,r.site,r.item,r.name,r.cnt,r.def,r.k>=0?CFG.items[r.k].name:'']))]],'自主檢查明細_'+rocN(UI.a)+'-'+rocN(UI.b))},
   subAll(){UI.subAll=!UI.subAll;render()},
   monX(v){MON.splice(+v,1);render()},
+  bxS(v){BXU.s=v;render()},bxC(v){BXU.code=v;render()},
+  bxP(v){const b=JSON.parse(JSON.stringify(boxOf(BXU.s,BXU.code)));if(b.pg===+v)return;b.pg=+v;b.r=[];needMe(()=>boxSave(b,'改用第 '+(+v+1)+' 張配置圖'))},
+  bxR(){if(!(CFG.box&&CFG.box[BXU.s]&&CFG.box[BXU.s][BXU.code]))return;needMe(()=>boxSave(null,'恢復預設位置'))},
   async login(){const v=$('#pw').value;if(!v)return toast('請輸入密碼');const b=$('[data-a=login]');b.disabled=true;b.textContent='確認中…';try{await BACK.login(v);ERR='';await boot()}catch(e){ERR=e.message;render()}},
   lock(){BACK.logout();UI.login=false;ERR='';render()},
   setupGo(){UI.setup=true;ERR='';render()},setupX(){UI.setup=false;ERR='';render()},
@@ -460,7 +532,9 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if('base' in d){if(!okD(t.value))return toast('日期格式不對');const o=CFG.base;needMe(()=>{CFG.base=t.value;log('改基準日',slash(o)+' → '+slash(t.value));save();render()})}
   else if(d.it!=null){const it=CFG.items[+d.it],k=d.k,o=it[k],v=['c','d','f'].includes(k)?Math.max(0,Math.round(+t.value||0)):t.value.trim();if(o==v)return;needMe(()=>{it[k]=v;log('改設定',it.pro+it.typ+'－'+it.name+' 的'+{name:'名稱',kw:'關鍵字',c:'起始檢查次數',d:'起始不合格',f:'起始改善完成',note:'備註'}[k]+'：'+o+' → '+v);save();if(k==='kw')assign();render()})}
   else if(d.title){CFG.title[d.title]=t.value.trim();if(!CFG.title[d.title])delete CFG.title[d.title];save();render()}
+  else if(d.part){const v=t.value.replace(/\r/g,'').trim(),k=d.part;CFG.part=CFG.part||{};if(!v||v===(t.dataset.auto||'').trim())delete CFG.part[k];else CFG.part[k]=v;const K=Object.keys(CFG.part);if(K.length>300)K.slice(0,K.length-300).forEach(x=>delete CFG.part[x]);save();render()}
   else if('me' in d){CFG.me=t.value.trim();try{localStorage.setItem(KEY+'_me',CFG.me)}catch(e){}}});
+document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('[data-boxd]'))UI.boxOpen=e.target.open},true);
 let qT;document.addEventListener('input',e=>{const d=e.target.dataset;if(d.f==='sq'){clearTimeout(qT);const v=e.target.value;qT=setTimeout(()=>{UI.sq=v;UI.lim=200;render();const i=$('[data-f="sq"]');if(i){i.focus();i.setSelectionRange(v.length,v.length)}},300)}});
 boot();
 })();
