@@ -67,10 +67,16 @@ function sub_(warn) { const id = P_().getProperty('SRC_sub'), o = { upd: '', st:
 function cfgGet_() { const P = P_(), n = +(P.getProperty('CFG_N') || 0); if (!n) return null; let s = ''; for (let i = 0; i < n; i++) s += P.getProperty('CFG_' + i) || ''; try { return JSON.parse(s) } catch (e) { return null } }
 function cfgPut_(c) { if (!c || !Array.isArray(c.items)) throw err_('設定的內容不對'); if (Array.isArray(c.log) && c.log.length > 300) c.log = c.log.slice(-300); const s = JSON.stringify(c); if (s.length > 200000) throw err_('設定太大'); const L = s.match(/[\s\S]{1,8000}/g), P = P_(), o = {};
   L.forEach((x, i) => o['CFG_' + i] = x); o.CFG_N = String(L.length); const L0 = LockService.getScriptLock(); if (!L0.tryLock(20000)) throw err_('現在有人正在存檔，請再試一次'); try { const old = +(P.getProperty('CFG_N') || 0); P.setProperties(o); for (let i = L.length; i < old; i++) P.deleteProperty('CFG_' + i) } finally { L0.releaseLock() } return { ok: 1 } }
+/* 簡報右上角的 logo 和 QR code 圖：存在指令碼屬性（分段），登入後才傳給網頁，不放在網頁檔和 GitHub 裡 */
+function logoGet_() { const P = P_(), n = +(P.getProperty('LOGO_N') || 0); let s = ''; for (let i = 0; i < n; i++) s += P.getProperty('LOGO_' + i) || ''; return s }
+function logoPut_(d) { d = String(d || ''); if (d && !/^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(d)) throw err_('圖片格式不對'); if (d.length > 300000) throw err_('圖片太大');
+  const L = d ? d.match(/[\s\S]{1,8000}/g) : [], P = P_(), o = { LOGO_N: String(L.length) }; L.forEach((x, i) => o['LOGO_' + i] = x);
+  const L0 = LockService.getScriptLock(); if (!L0.tryLock(20000)) throw err_('現在有人正在存檔，請再試一次'); try { const old = +(P.getProperty('LOGO_N') || 0); P.setProperties(o); for (let i = L.length; i < old; i++) P.deleteProperty('LOGO_' + i) } finally { L0.releaseLock() } return { ok: 1 } }
 function api(s) { try { const p = JSON.parse(s);
     if (p.op === 'login') return login_(p); if (p.op === 'setup') return setup_(p);
     auth_(p.tok);
-    if (p.op === 'data') { const warn = []; return { src: src_(warn), sub: sub_(warn), cfg: cfgGet_(), warn } }
+    if (p.op === 'data') { const warn = []; return { src: src_(warn), sub: sub_(warn), cfg: cfgGet_(), logo: logoGet_(), warn } }
+    if (p.op === 'logo') return logoPut_(p.logo);
     if (p.op === 'cfg') return cfgPut_(p.cfg);
     throw err_('不認得的要求') } catch (e) { return { err: e.message || String(e), code: e.code || '' } } }
 function doGet() { return HtmlService.createHtmlOutputFromFile('網頁').setTitle('品管周月報').addMetaTag('viewport', 'width=device-width,initial-scale=1,viewport-fit=cover') }

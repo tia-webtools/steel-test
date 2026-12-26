@@ -30,13 +30,13 @@ body{margin:0;background:#eef2f0;color:#22303c;font:15px/1.55 "標楷體","DFKai
 .note,.mu{color:#61707c;font-size:13px}
 .foot{font-size:13px;background:#f7f9fc;border:1px solid #dfe5ee;border-radius:6px;padding:6px 10px;margin-top:6px}
 .tw{overflow-x:auto;margin:4px 0}
-table.t{border-collapse:collapse;width:100%;font-size:13.5px;min-width:640px}
+table.t{border-collapse:collapse;width:100%;font-size:16px;min-width:640px}
 .t td,.t th{border:1px solid #9fb2cf;padding:4px 6px;text-align:center;vertical-align:middle}
 .t th{background:#dce6f4;font-weight:600}
 .t th.l{background:#c7d5ec}
 .t td.n{background:#eef3fa}
 .t .L{text-align:left}
-.t .r,.r{color:#c62828;font-weight:bold}
+.t .r,.r{color:#c62828;font-weight:bold}.t .r{color:#ff0000}
 .t .y{background:#fff59d}
 .t .x{background:#ffcdd2}
 .t .mu{color:#8a97a2;padding:14px}
@@ -66,9 +66,10 @@ td.ed,td.ed .pe{background:#fff8d6}
 table.t.fx{table-layout:fixed}
 .t.fx td,.t.fx th{overflow-wrap:anywhere}
 
-.t .G{background:#e2efda}.t .P{background:#fce4d6}.t th.B{background:#dbe5f1;font-weight:normal}.t th.G,.t th.P{font-weight:normal}
+.t .G{background:#e2efda}.t .P{background:#fce4d6}.t th.B{background:#dae3f3;font-weight:normal}.t th.G,.t th.P{font-weight:normal}
 .sls{display:flex;flex-direction:column;gap:10px;margin:8px 0}.sl{width:100%;max-width:1120px;aspect-ratio:16/9;border:1px solid #c9d2df;background:#f4f6f9;display:block}
 .t .Y{background:#fff4c2}
 .t .pl{display:inline-block;margin-top:2px;padding:0 8px;border-radius:9px;background:rgba(0,0,0,.06);font-weight:600}
 .t th.Q,.t td.Q{background:#b0bcde;color:#fff;font-weight:bold}.t td.q{background:#b0bcde;color:#fff}.t td.r{font-weight:normal}.t th.T{background:#e4e7f3;font-weight:normal}.t td.S{background:#f2f4f9}.t td.T{background:#e4e7f3}
 .t .bxl{border-left:3px solid #000}.t .bxr{border-right:3px solid #000}.t .bxt{border-top:3px solid #000}.t .bxb{border-bottom:3px solid #000}
+.ck{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:#3d4b57;margin-right:6px;cursor:pointer;white-space:nowrap}
