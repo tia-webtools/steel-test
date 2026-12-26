@@ -60,6 +60,7 @@ label{display:inline-flex;align-items:center;gap:6px}
 @media (max-width:700px){.wrap{padding:10px 8px 60px}.per .rt{margin-left:0}}
 .t.set td:nth-child(-n+2),.t.lg td:nth-child(-n+3){white-space:nowrap}
 .t.set td:nth-child(n+5):nth-child(-n+7){width:110px}
+.col{flex-direction:column;align-items:stretch;gap:4px}
 
 </style>
 </head>
@@ -170,7 +171,7 @@ function makeFake(today){
 
 /* 品管周月報（單機測試版）：資料是假資料，設定存在瀏覽器 localStorage，不上傳 */
 (()=>{
-const VER='v0.1 · 2026/12/26',KEY='qc_test_v1',PW='5678';
+const VER='v0.2 · 2026/12/26',KEY='qc_test_v1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- 日期 ---------- */
@@ -187,17 +188,31 @@ const DEF_ITEMS=[['土建','材料','假設工程','假設',33,0,0],['土建','�
   ['土建','施工','假設工程','假設',31,3,3],['土建','施工','測量放樣工程','測量',24,0,0],['土建','施工','連續壁工程','連續壁',370,16,16],['土建','施工','安全監測工程','安全監測',577,0,0],['土建','施工','安全支撐工程','安全支撐',135,0,0],['土建','施工','土方開挖工程','土方',5,0,0],
   ...['材料','施工'].flatMap(t=>[['假設工程','假設',t==='材料'?4:14],['接地工程','接地',0],['配管工程','配管',0],['電氣工程','電氣',0],['給排水工程','給排水',0],['弱電工程','弱電',0],['空調通風工程','空調',0],['其他','(其他)',0]].map(x=>['機電',t,x[0],x[1],x[2],0,0]))];
 const blankCfg=()=>({base:'2026-10-31',items:DEF_ITEMS.map(x=>({pro:x[0],typ:x[1],name:x[2],kw:x[3],c:x[4],d:x[5],f:x[6],note:''})),title:{},log:[],me:''});
-function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.items)return Object.assign(blankCfg(),v)}catch(e){}return blankCfg()}
-let CFG=load();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(CFG));return true}catch(e){toast('存不進去：瀏覽器的儲存空間不足或被關閉');return false}}
+const myName=()=>{try{return localStorage.getItem(KEY+'_me')||''}catch(e){return''}};
+let CFG=Object.assign(blankCfg(),{me:myName()});
+const fixCfg=v=>v&&v.items?Object.assign(blankCfg(),v,{me:CFG.me}):null;
+/* 存設定：一次送一個，照順序送；失敗會提醒 */
+let saveQ=Promise.resolve();
+function save(){const c=JSON.parse(JSON.stringify(CFG));delete c.me;saveQ=saveQ.then(()=>BACK.saveCfg(c)).catch(e=>{toast('設定沒有存到：'+e.message+'（請重新讀取後再改一次）')});return true}
 const log=(what,txt)=>{CFG.log.push({t:new Date().toLocaleString('zh-TW',{hour12:false}),who:CFG.me,what,txt});if(CFG.log.length>300)CFG.log.splice(0,CFG.log.length-300)};
 /* ---------- 資料 ---------- */
-let DATA=null;
-function loadData(){DATA=makeFake(today());DATA.at=new Date().toLocaleString('zh-TW',{hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});assign()}
+let DATA=null,ERR='';
+/* 測試版：假資料、設定存在這台裝置的瀏覽器 */
+const BACK={name:'測試版',hint:'（測試版密碼：5678）',about:'測試版的資料是假的；設定只存在這台裝置。',
+  tok:()=>sessionStorage.getItem(KEY+'_in')==='1',
+  login:async pw=>{if(pw!=='5678')throw Error('密碼不對');sessionStorage.setItem(KEY+'_in','1')},
+  logout(){sessionStorage.removeItem(KEY+'_in')},
+  data:async()=>{const d=makeFake(today());let cfg=null;try{cfg=JSON.parse(localStorage.getItem(KEY))}catch(e){}return Object.assign(d,{cfg})},
+  saveCfg:async c=>{localStorage.setItem(KEY,JSON.stringify(c))}};
+
+async function loadData(){const r=await BACK.data();DATA={src:r.src,sub:r.sub,warn:r.warn||[],at:new Date().toLocaleString('zh-TW',{hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})};const c=fixCfg(r.cfg);if(c)CFG=c;assign()}
+/* 讀資料；登入過期就回到登入畫面 */
+async function boot(){if(!BACK.tok()){UI.login=false;render();return}$('#app').innerHTML='<div class="wrap"><div class="card">正在讀取試算表…</div></div>';
+  try{await loadData();UI.login=true;ERR=''}catch(e){if(e.code==='login'){BACK.logout();UI.login=false;ERR=e.message}else{UI.login=false;ERR='讀取失敗：'+e.message}}render()}
 /* 每一筆自檢資料歸到哪個工程項目：同專業、同類型，工項名稱含關鍵字的第一個；都沒有就歸「(其他)」 */
 function assign(){const I=CFG.items;DATA.src.forEach(r=>{r.k=-1;let o=-1;I.forEach((it,i)=>{if(r.k>=0||it.pro!==r.pro||it.typ!==r.typ)return;if(it.kw==='(其他)'){if(o<0)o=i}else if(it.kw&&r.item.toLowerCase().includes(it.kw.toLowerCase()))r.k=i});if(r.k<0)r.k=o})}
 /* ---------- 期間 ---------- */
-const UI={tab:'chk',a:'',b:'',q:'all',lab:'auto',subAll:false,sq:'',sp:'',ss:'',lim:200,login:sessionStorage.getItem(KEY+'_in')==='1'};
+const UI={tab:'chk',a:'',b:'',q:'all',lab:'auto',subAll:false,sq:'',sp:'',ss:'',lim:200,login:false,setup:false};
 function setQ(q){const t=today(),s=lastSat(t);UI.q=q;if(q==='w'){UI.a=add(s,-6);UI.b=s}else if(q==='pw'){UI.a=add(s,-13);UI.b=add(s,-7)}else if(q==='m'){UI.a=t.slice(0,8)+'01';UI.b=t}else if(q==='pm'){const d=new Date(t.slice(0,8)+'01T00:00:00');d.setDate(0);UI.b=iso(d);UI.a=UI.b.slice(0,8)+'01'}}
 setQ('w');
 const span=()=>Math.round((new Date(UI.b)-new Date(UI.a))/864e5)+1;
@@ -246,9 +261,9 @@ const subBlocks=()=>{const S=DATA.sub,o={};
   [...new Set(S.det.map(d=>d.cat))].forEach((cat,j)=>{o['sd'+j]=()=>{const L=S.det.filter(d=>d.cat===cat),pick=UI.subAll?L:L.filter(d=>subMoved(d)||subRes(d)!=='審定');
     return{id:'sd'+j,band:'五、送審進度說明-'+cat,sub:UI.subAll?'全部 '+L.length+' 件':'只列：本期有動態、尚未審定（共 '+pick.length+' 件，另有 '+(L.length-pick.length)+' 件已審定未列）',per:1,w:[6,10,30,7,11,13,23],
       head:[['序號','文件編號','送審項目','送審\n次數','目前結果','最新日期','備查文號'].map(t=>C(t,'h'))],
-      body:pick.map(d=>{const r=subRes(d),last=d.R[d.R.length-1];return[C(d.no),C(d.code),C(d.name,'L'),C(d.R.length),C(r,r==='退回修正'?'r':''),C(last?(last[1]||last[0]):'預定 '+d.plan),C(d.ref,'L')]}),empty:'這段期間沒有要列的件數'}}});
+      body:pick.map(d=>{const r=subRes(d),last=d.R[d.R.length-1];return[C(d.no),C(d.code),C(String(d.name).replace(/\s*\n\s*/g,''),'L'),C(d.R.length),C(r,r==='退回修正'?'r':''),C(last?rocT(last[1]||last[0]):d.plan?'預定 '+rocT(d.plan):''),C(String(d.ref||'').replace(/\s*\n\s*/g,' '),'L')]}),empty:'這段期間沒有要列的件數'}}});
   return o};
-const subRes=d=>{const l=d.R[d.R.length-1];return!l?'尚未送審':l[2]||'審查中'};
+const subRes=d=>{const l=d.R[d.R.length-1];if(!l)return'尚未送審';const r=String(l[2]||'').replace(/\s+/g,'');return!r?'審查中':r.startsWith('審定')?'審定':r},rocT=s=>{const t=pDate(s);return t?roc(t):String(s||'').replace(/\s+/g,' ')};
 const subMoved=d=>d.R.some(r=>r.slice(0,2).some(x=>{const t=pDate(x);return t&&t>=UI.a&&t<=UI.b}));
 /* ---------- 安全監測（PDF） ---------- */
 const MON=[];let PDFJS=null;
@@ -377,6 +392,7 @@ function card(id,f){let P;try{P=pages(f)}catch(e){console.error(e);return`<div c
     ${p.note?`<div class="note">${E(p.note)}</div>`:''}${p.foot?`<div class="foot">${E(p.foot).replace(/\n/g,'<br>')}</div>`:''}<div class="note">簡報會是 ${n} 頁</div></section>`}
 let REG={};
 function cards(o){REG=Object.assign(REG,o);return Object.entries(o).map(([k,f])=>card(k,f)).join('')}
+function vWarn(){return DATA.warn&&DATA.warn.length?`<div class="card r">${DATA.warn.map(E).join('<br>')}</div>`:''}
 function vPeriod(){const Q=[['w','最近一週（日～六）'],['pw','上一週'],['m','本月'],['pm','上個月']];
   return`<div class="card per"><b>統計期間</b>${Q.map(([k,t])=>`<button class="btn${UI.q===k?' on':''}" data-a="q" data-v="${k}">${t}</button>`).join('')}<span class="mu">或自己選：</span><input type="date" class="in" data-d="a" value="${UI.a}" aria-label="開始日期"><span>到</span><input type="date" class="in" data-d="b" value="${UI.b}" aria-label="結束日期">
     <label class="mu">欄位寫<select class="in" data-lab>${[['auto','自動（'+(span()<=7?'本週':'本月')+'）'],['本週','本週'],['本月','本月'],['本期','本期']].map(([v,t])=>`<option value="${v}"${UI.lab===v?' selected':''}>${t}</option>`).join('')}</select></label>
@@ -397,18 +413,23 @@ function vSet(){const I=CFG.items;return`<section class="card stack"><b>起始�
   <div class="flt"><select class="in" id="np"><option>土建</option><option>機電</option></select><select class="in" id="nt"><option>材料</option><option>施工</option></select><input class="in" id="nn" placeholder="新的工程項目名稱" maxlength="20"><input class="in" id="nk" placeholder="比對關鍵字" maxlength="20"><button class="btn" data-a="itAdd">新增工程項目</button></div>
   <div class="note">關鍵字：原表「工項」欄有這幾個字，就算在這個工程項目。寫「(其他)」＝同專業、同類型裡，其他關鍵字都沒對到的。改完會自動存在這台裝置。</div></section>
   <section class="card stack"><b>修改紀錄</b>${CFG.log.length?`<div class="tw"><table class="t lg"><tr><th>時間</th><th>誰</th><th>動作</th><th>內容</th></tr>${CFG.log.slice().reverse().slice(0,100).map(l=>`<tr><td>${E(l.t)}</td><td>${E(l.who)}</td><td>${E(l.what)}</td><td class="L">${E(l.txt)}</td></tr>`).join('')}</table></div>`:'<div class="note">還沒有修改</div>'}</section>
-  <section class="card stack"><b>其他</b><div class="flt"><label>你的名字（記在修改紀錄）<input class="in" data-me value="${E(CFG.me)}" maxlength="20"></label><button class="btn" data-a="tReset">簡報標題全部恢復預設</button><button class="btn d" data-a="lock">登出</button></div><div class="note">品管周月報 測試版 ${VER}｜測試版的資料是假的；設定只存在這台裝置。</div></section>`}
-function vLogin(){return`<div class="login card stack"><h2>品管周月報</h2><div class="note">這個網頁只給品管和主管使用，請輸入密碼。<br>（測試版密碼：${PW}）</div><input class="in" id="pw" type="password" autocomplete="off" aria-label="密碼"><button class="btn p" data-a="login">進入</button></div>`}
+  <section class="card stack"><b>其他</b><div class="flt"><label>你的名字（記在修改紀錄）<input class="in" data-me value="${E(CFG.me)}" maxlength="20"></label><button class="btn" data-a="tReset">簡報標題全部恢復預設</button><button class="btn d" data-a="lock">登出</button></div><div class="note">品管周月報 ${BACK.name} ${VER}｜${E(BACK.about)}</div></section>`}
+function vLogin(){if(UI.setup)return vSetup();return`<div class="login card stack"><h2>品管周月報</h2><div class="note">這個網頁只給品管和主管使用，請輸入密碼。${BACK.hint?'<br>'+BACK.hint:''}</div>${ERR?`<div class="r">${E(ERR)}</div>`:''}<input class="in" id="pw" type="password" autocomplete="off" aria-label="密碼"><button class="btn p" data-a="login">進入</button>${BACK.doSetup?'<button class="lnk" data-a="setupGo">第一次設定／換密碼、換試算表</button>':''}</div>`}
+const SRCS=[['cb','土建 B基地 自主檢查統計表'],['cc','土建 C基地 自主檢查統計表'],['eb','機電 B基地 自主檢查統計表'],['ec','機電 C基地 自主檢查統計表'],['sub','送審管制總表']];
+function vSetup(){return`<div class="login card stack" style="max-width:560px"><h2>設定</h2><div class="note">需要「設定碼」才能改。試算表連結只要第一次填；之後只想換密碼，連結可以空白（會沿用原本的）。</div>${ERR?`<div class="r">${E(ERR)}</div>`:''}
+  <label class="col">設定碼<input class="in" id="sc" autocomplete="off"></label><label class="col">新的密碼（至少 6 個字）<input class="in" id="np1" type="password" autocomplete="new-password"></label><label class="col">再輸入一次<input class="in" id="np2" type="password" autocomplete="new-password"></label>
+  ${SRCS.map(([k,t])=>`<label class="col">${t} 的連結<input class="in" id="src_${k}" placeholder="整串網址貼上"></label>`).join('')}
+  <div class="acts"><button class="btn" data-a="setupX">取消</button><button class="btn p" data-a="setupOk">儲存設定</button></div></div>`}
 function render(){const app=$('#app');if(!UI.login){app.innerHTML=vLogin();const p=$('#pw');if(p)p.focus();return}
   REG={};const body=UI.tab==='chk'?vChk():UI.tab==='sub'?vSub():UI.tab==='mon'?vMon():vSet(),y=scrollY;
-  app.innerHTML=`<header class="hd"><h1>品管周月報</h1><nav class="tabs" role="tablist">${TABS.map(([k,t])=>`<button role="tab" class="${UI.tab===k?'on':''}" data-a="tab" data-v="${k}">${t}</button>`).join('')}</nav></header><main class="wrap">${UI.tab==='set'?'':vPeriod()}${body}</main>`;scrollTo(0,y)}
+  app.innerHTML=`<header class="hd"><h1>品管周月報</h1><nav class="tabs" role="tablist">${TABS.map(([k,t])=>`<button role="tab" class="${UI.tab===k?'on':''}" data-a="tab" data-v="${k}">${t}</button>`).join('')}</nav></header><main class="wrap">${vWarn()}${UI.tab==='set'?'':vPeriod()}${body}</main>`;scrollTo(0,y)}
 /* ---------- 動作 ---------- */
 const fname=p=>(p.sub||p.band).replace(/[\\/:*?"<>|\s（）()]/g,'').slice(0,24)+'_'+rocN(UI.a)+'-'+rocN(UI.b);
 const allPages=id=>pages(REG[id]).flatMap(split);
 const A={
   tab(v){UI.tab=v;UI.lim=200;render();scrollTo(0,0)},
   q(v){setQ(v);render()},
-  reload(){loadData();render();toast('已重新讀取')},
+  async reload(){toast('正在重新讀取…');try{await loadData();render();toast('已重新讀取')}catch(e){if(e.code==='login'){BACK.logout();UI.login=false;ERR=e.message;render()}else toast('讀取失敗：'+e.message)}},
   more(){UI.lim+=200;render()},
   async ppt(v){try{const P=allPages(v);await pptx(P,fname(P[0]))}catch(e){console.error(e);toast('簡報產生失敗：'+e.message)}},
   cp(v){copyTbl(pages(REG[v]))},
@@ -416,8 +437,11 @@ const A={
   xlList(){const L=DATA.src.filter(r=>r.date>=UI.a&&r.date<=UI.b).sort((a,b)=>a.date<b.date?-1:1);xlsx([['明細',[['日期','專業','類型','基地','工項','檢查項目','自檢次數','缺失','歸到']].concat(L.map(r=>[slash(r.date),r.pro,r.typ,r.site,r.item,r.name,r.cnt,r.def,r.k>=0?CFG.items[r.k].name:'']))]],'自主檢查明細_'+rocN(UI.a)+'-'+rocN(UI.b))},
   subAll(){UI.subAll=!UI.subAll;render()},
   monX(v){MON.splice(+v,1);render()},
-  login(){if($('#pw').value!==PW)return toast('密碼不對');UI.login=true;sessionStorage.setItem(KEY+'_in','1');render()},
-  lock(){UI.login=false;sessionStorage.removeItem(KEY+'_in');render()},
+  async login(){const v=$('#pw').value;if(!v)return toast('請輸入密碼');const b=$('[data-a=login]');b.disabled=true;b.textContent='確認中…';try{await BACK.login(v);ERR='';await boot()}catch(e){ERR=e.message;render()}},
+  lock(){BACK.logout();UI.login=false;ERR='';render()},
+  setupGo(){UI.setup=true;ERR='';render()},setupX(){UI.setup=false;ERR='';render()},
+  async setupOk(){const o={code:$('#sc').value.trim(),pw:$('#np1').value,src:{}};if(o.pw!==$('#np2').value){ERR='兩次密碼不一樣';return render()}SRCS.forEach(([k])=>{const v=$('#src_'+k).value.trim();if(v)o.src[k]=v});
+    const b=$('[data-a=setupOk]');b.disabled=true;b.textContent='檢查試算表中…';try{const r=await BACK.doSetup(o);UI.setup=false;ERR='';toast(r.msg||'設定好了，請用新密碼登入');render()}catch(e){ERR=e.message;render()}},
   pull(){if(!confirmBox('會把每一項的起始數字，換成原表加總到基準日的數字（原本填的會被蓋掉，舊數字會留在修改紀錄）。確定嗎？'))return;const b=CFG.base,txt=[];CFG.items.forEach((it,i)=>{let c=0,d=0;DATA.src.forEach(r=>{if(r.k===i&&r.date<=b){c+=r.cnt;d+=r.def}});if(it.c!=c||it.d!=d){txt.push(it.pro+it.typ+it.name+' '+it.c+'/'+it.d+'→'+c+'/'+d);it.c=c;it.d=d;it.f=d}});
     if(!txt.length)return toast('和原表加總一樣，不用改');needMe(()=>{log('從原表帶入','基準日 '+slash(b)+'：'+txt.join('；'));save();render();toast('已帶入 '+txt.length+' 項，可以再自己改')})},
   itX(v){const it=CFG.items[+v];if(!confirmBox('刪除「'+it.pro+it.typ+'－'+it.name+'」？'))return;needMe(()=>{CFG.items.splice(+v,1);log('刪除工程項目',it.pro+it.typ+'－'+it.name);save();assign();render()})},
@@ -425,7 +449,7 @@ const A={
   tReset(){CFG.title={};save();toast('標題已恢復預設')}
 };
 const confirmBox=m=>window.confirm(m);
-function needMe(fn){if(CFG.me)return fn();const n=(window.prompt('請輸入你的名字（記在修改紀錄，只要填一次）')||'').trim().slice(0,20);if(!n)return toast('沒有填名字，沒有存');CFG.me=n;fn()}
+function needMe(fn){if(CFG.me)return fn();const n=(window.prompt('請輸入你的名字（記在修改紀錄，只要填一次）')||'').trim().slice(0,20);if(!n)return toast('沒有填名字，沒有存');CFG.me=n;try{localStorage.setItem(KEY+'_me',n)}catch(e){}fn()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='INPUT'&&b.type!=='checkbox')return;const f=A[b.dataset.a];if(f)f(b.dataset.v)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw')A.login()});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
@@ -436,9 +460,9 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if('base' in d){if(!okD(t.value))return toast('日期格式不對');const o=CFG.base;needMe(()=>{CFG.base=t.value;log('改基準日',slash(o)+' → '+slash(t.value));save();render()})}
   else if(d.it!=null){const it=CFG.items[+d.it],k=d.k,o=it[k],v=['c','d','f'].includes(k)?Math.max(0,Math.round(+t.value||0)):t.value.trim();if(o==v)return;needMe(()=>{it[k]=v;log('改設定',it.pro+it.typ+'－'+it.name+' 的'+{name:'名稱',kw:'關鍵字',c:'起始檢查次數',d:'起始不合格',f:'起始改善完成',note:'備註'}[k]+'：'+o+' → '+v);save();if(k==='kw')assign();render()})}
   else if(d.title){CFG.title[d.title]=t.value.trim();if(!CFG.title[d.title])delete CFG.title[d.title];save();render()}
-  else if('me' in d){CFG.me=t.value.trim();save()}});
+  else if('me' in d){CFG.me=t.value.trim();try{localStorage.setItem(KEY+'_me',CFG.me)}catch(e){}}});
 let qT;document.addEventListener('input',e=>{const d=e.target.dataset;if(d.f==='sq'){clearTimeout(qT);const v=e.target.value;qT=setTimeout(()=>{UI.sq=v;UI.lim=200;render();const i=$('[data-f="sq"]');if(i){i.focus();i.setSelectionRange(v.length,v.length)}},300)}});
-loadData();render();
+boot();
 })();
 
 </script>
