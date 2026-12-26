@@ -159,7 +159,7 @@ function monParse(pages){
 
 /* 品管周月報（正式版）：由 build.mjs 產生，請勿直接修改 */
 (()=>{
-const VER='v1.5 · 2026/12/27',KEY='qc_v1';
+const VER='v1.6 · 2026/12/27',KEY='qc_v1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- 日期 ---------- */
@@ -224,8 +224,6 @@ function itemStat(i,a,b){const it=CFG.items[i],o={c:0,d:0,C:+it.c||0,D:+it.d||0,
   DATA.src.forEach(r=>{if(r.k!==i)return;if(r.date>=a&&r.date<=b){o.c+=r.cnt;o.d+=r.def;o.recs.push(r)}if(r.date>CFG.base&&r.date<=b){o.C+=r.cnt;o.D+=r.def}});
   o.ok=o.c-o.d;o.f=o.d;o.OK=o.C-o.D;o.F=(+it.f||0)+(o.D-(+it.d||0));o.part=partOf(o.recs);return o}
 const grpStat=(pro,typ)=>{const s={c:0,ok:0,d:0,f:0,C:0,OK:0,D:0,F:0};CFG.items.forEach((it,i)=>{if(it.pro!==pro||it.typ!==typ)return;const o=itemStat(i,UI.a,UI.b);Object.keys(s).forEach(k=>s[k]+=o[k])});return s};
-/* 分基地：原試算表是直接從原表全部加總（起始累計沒有分基地） */
-const siteStat=(pro,typ,site)=>{const s={c:0,d:0,C:0,D:0};DATA.src.forEach(r=>{if(r.pro!==pro||r.typ!==typ||site&&r.site!==site||r.date>UI.b)return;s.C+=r.cnt;s.D+=r.def;if(r.date>=UI.a){s.c+=r.cnt;s.d+=r.def}});s.ok=s.c-s.d;s.f=s.d;s.OK=s.C-s.D;s.F=s.D;return s};
 /* ---------- 表格模型 ----------
    列＝格子陣列（像 HTML：被合併掉的格子不用寫）；格子＝{t 文字, cs 跨欄, rs 跨列, k 樣式}
    樣式：h 表頭、l 淺表頭、n 項次底色、L 靠左、r 紅字、y 黃底、x 紅底 */
@@ -250,10 +248,6 @@ const blocks={
     return SC({id:'d'+j,band:'三、施工及材料品質管制('+['二','三','四','五'][j]+')',sub:(j?'':'(二)統計項目\n　')+lab,per:1,w:[4,15,4,17,...N8],
       head:headPC([C('項次','Q',1,2),C('工程項目','Q',1,2),C('單位','Q',1,2),C('自檢部分','Q',1,2)]),
       body:L.map(([it,i],n)=>{const o=itemStat(i,UI.a,UI.b),key='d'+j+'|'+it.name+'|'+UI.a+'|'+UI.b,v=CFG.part&&CFG.part[key];return[C(n+1,'q'),C(it.name),C('次'),Object.assign(C(v!=null?v:o.part,'L'+(v!=null?' ed':'')),{ed:key,auto:o.part}),...statCells(o)]}),note:'「自檢部分」是自動整理的，可以直接點格子改字（改過的格子是淡黃色；整格清空＝恢復自動）。'})}])),
-  ...Object.fromEntries(['土建','機電'].map((p,j)=>['site'+j,()=>SC({id:'site'+j,band:'三、施工及材料品質管制',sub:p+' 自主檢查統計（B基地、C基地）',per:1,w:[15,25,...N8],
-    head:headPC([C('基地','Q',1,2),C('項目名稱','Q',1,2)]),
-    body:[['B+C 合計',''],['B基地','B'],['C基地','C']].flatMap(([lab,s])=>['材料','施工'].map((t,i)=>[...(i?[]:[C(lab,'',1,2)]),C(t+'自主檢查'),...statCells(s?siteStat(p,t,s):grpStat(p,t))])),
-    note:'B+C 合計有套用起始累計；B基地、C基地的累計是從原表全部加總（起始累計沒有分基地），和原試算表一樣。'})]))
 };
 /* ---------- 送審管制 ---------- */
 const subBlocks=()=>{const S=DATA.sub,o={};
@@ -502,7 +496,7 @@ function card(id,f,sl){let P;try{P=pages(f)}catch(e){console.error(e);return`<di
     ${sl?`<div class="sls">${[...Array(n)].map((_,i)=>`<img class="sl" data-sl="${E(id)}" data-i="${i}" alt="第 ${i+1} 張投影片">`).join('')}</div>`:P.map(q=>q.img?`<div class="imgs">${q.img.map(m=>`<img src="${m.url}" alt="${E(q.sub)}">`).join('')}</div>`:(P.length>1?`<div class="note">${E(q.sub)}</div>`:'')+htmlTbl(q)).join('')}
     ${p.note?`<div class="note">${E(p.note)}</div>`:''}${p.foot&&!sl?`<div class="foot">${E(p.foot).replace(/\n/g,'<br>')}</div>`:''}<div class="note">簡報會是 ${n} 頁</div></section>`}
 let REG={};
-const INA=(()=>{try{return JSON.parse(localStorage.getItem(KEY+'_inall')||'{}')}catch(e){return{}}})(),inAll=id=>id in INA?INA[id]:!/^site/.test(id);
+const INA=(()=>{try{return JSON.parse(localStorage.getItem(KEY+'_inall')||'{}')}catch(e){return{}}})(),inAll=id=>id in INA?INA[id]:true;
 function cards(o,sl){REG=Object.assign(REG,o);return Object.entries(o).map(([k,f])=>card(k,f,sl)).join('')}
 /* 網頁上直接顯示整張投影片（和「存成圖片」、下載的簡報一樣），做好的圖先記起來 */
 const SLC=new Map();
