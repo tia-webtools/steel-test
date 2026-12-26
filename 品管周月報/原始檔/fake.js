@@ -27,8 +27,9 @@ function makeFake(today){
   const det=[];let cn=20;
   CAT.forEach(([cat,,pre,L])=>L.forEach((nm,i)=>{const plan=plus('2025-09-01',ri(0,560)),code=pre==='C'?'C'+(++cn):pre+(i+1),R=[];let t=plus(plan,-ri(0,30));
     if(t<=today){for(let k=0;k<4;k++){const rep=plus(t,ri(3,8));if(rep>today){R.push([roc(t),'','']);break}const ok=k>=1&&rnd()<.6||k===3;R.push([roc(t),roc(rep),ok?'審定':'退回修正']);if(ok)break;t=plus(rep,ri(4,12));if(t>today)break}}
-    det.push({cat,no:String(i+1),code,name:nm,plan:roc(plan),R,ref:R.length&&R[R.length-1][2]==='審定'?'（假資料）字第'+ri(1000,9999)+'號':''})}));
+    det.push({cat,no:String(i+1),code,name:nm,plan:roc(plan),R,ref:R.length&&R[R.length-1][2]==='審定'?'（假資料）字第'+ri(1000,9999)+'號':'',start:/材料/.test(cat)?roc(plus(plan,-40)):'',fac:/材料/.test(cat)?(i%2?'否':'是'):'',note:i<L.length/2?'細設一階':'細設二階'})}));
+  const hd={};CAT.forEach(([cat])=>hd[cat]={ref:/計劃書/.test(cat)?'專管單位備查文號':'工程管理單位備查文號',start:/材料/.test(cat),fac:/材料/.test(cat),n:3});
   const st=[['材料及廠商送審(一)',11,11,11,0,0,0,11,0,'細設一階'],['施工計畫(一)',32,31,31,0,0,1,30,0,'細設一階'],['施工圖(一)',4,4,4,0,0,1,3,0,'細設一階'],['材料及廠商送審(二)',11,2,2,0,0,2,0,0,'細設二階'],['施工計畫(二)',4,4,4,0,0,0,4,0,'細設二階']];
   const wk=[['材料及廠商送審(一)',0,0,0,0,0,11,11,11,0,0,0,11,11,'細設一階'],['施工計畫(一)',0,0,1,0,0,32,31,31,0,0,1,30,30,'細設一階'],['施工圖(一)',0,0,0,0,1,4,4,4,0,0,1,3,3,'細設一階'],['材料及廠商送審(二)',0,1,0,0,0,11,2,2,0,0,2,0,0,'細設二階'],['施工計畫(二)',0,0,0,0,0,4,4,4,0,0,0,4,4,'細設二階']];
-  return{src,sub:{upd:roc(plus(today,-4)),st,wkLabel:'上週('+roc(plus(today,-12)).slice(4)+'~'+roc(plus(today,-6)).slice(4)+')',wk,det}}}
+  return{src,sub:{upd:roc(plus(today,-4)),st,wkLabel:'上週('+roc(plus(today,-12)).slice(4)+'~'+roc(plus(today,-6)).slice(4)+')',wk,det,hd}}}
 if(typeof module!=='undefined')module.exports={makeFake};

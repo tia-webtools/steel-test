@@ -42,7 +42,7 @@ function src_(warn) { const P = P_(), out = [];
     T.forEach(([tab, typ], j) => { V[j].forEach(r => { const d = day_(r[0]); if (!d) return; out.push({ pro, typ, site, date: d, item: String(r[3]).trim(), name: String(r[4]).replace(/\r/g, '').trim(), cnt: n_(r[5]), def: n_(r[6]) }) }) }) });
   return out }
 /* 送審管制：統計總表（兩張表）＋各分頁的明細 */
-function sub_(warn) { const id = P_().getProperty('SRC_sub'), o = { upd: '', st: [], wk: [], wkLabel: '上週', det: [] }; if (!id) { warn.push('送審管制總表還沒設定'); return o } let ss; try { ss = open_(id) } catch (e) { warn.push('送審管制總表打不開（' + why_(e) + '）'); return o }
+function sub_(warn) { const id = P_().getProperty('SRC_sub'), o = { upd: '', st: [], wk: [], wkLabel: '上週', det: [], hd: {} }; if (!id) { warn.push('送審管制總表還沒設定'); return o } let ss; try { ss = open_(id) } catch (e) { warn.push('送審管制總表打不開（' + why_(e) + '）'); return o }
   const tabs = ss.sheets.filter(s => s.name === '統計總表' || !(/空白|舊|副本/.test(s.name) || s.hidden)), all = vals_(id, tabs.map(s => s.rng()), false), VV = {}; tabs.forEach((s, i) => VV[s.name] = all[i]);
   const st = VV['統計總表']; if (st) { const V = st, t = r => r.map(x => String(x).replace(/\s+/g, ''));
     V.forEach(r => r.forEach(c => { const m = /更新日期[:：]\s*(\S+)/.exec(c); if (m) o.upd = m[1] }));
@@ -51,11 +51,14 @@ function sub_(warn) { const id = P_().getProperty('SRC_sub'), o = { upd: '', st:
     if (h2 >= 0) { o.wkLabel = String(V[h2][2]).trim() || '上週'; for (let i = h2 + 2; i < V.length; i++) { const r = V[i]; if (!String(r[1]).trim()) break; o.wk.push([String(r[1]).trim()].concat(r.slice(2, 15).map(n_), [String(r[15]).trim()])) } }
   } else warn.push('送審管制總表找不到「統計總表」');
   tabs.forEach(s => { const nm = s.name; if (nm === '統計總表') return; const V = VV[nm], h = V.findIndex(r => String(r[0]).replace(/\s/g, '') === '序號'); if (h < 0) return;
-    const H = V[h].map(x => String(x).replace(/\s/g, '')), col = f => H.findIndex(f), cCode = col(x => x === '文件編號'), cName = col(x => x.includes('送審項目')), cPlan = col(x => x.includes('預定')), cRef = col(x => x.includes('文號')), G = [];
+    const H = V[h].map(x => String(x).replace(/\s/g, '')), col = f => H.findIndex(f), cCode = col(x => x === '文件編號'), cName = col(x => x.includes('送審項目')), cPlan = col(x => x.includes('預定')), cRef = col(x => x.includes('文號')), cStart = col(x => x.includes('內控')), cFac = col(x => x.includes('廠驗')), cNote = col(x => x === '備註'), G = [];
     H.forEach((x, i) => { if (/^第.+次/.test(x)) G.push(i) });
     for (let i = h + 3; i < V.length; i++) { const r = V[i], name = cName >= 0 ? String(r[cName]).trim() : ''; if (!name) continue; const R = [];
       G.forEach(g => { const a = [r[g], r[g + 1], r[g + 2]].map(x => String(x || '').trim()); if (a.some(Boolean)) R.push(a) });
-      o.det.push({ cat: nm, no: String(r[0]).trim(), code: cCode >= 0 ? String(r[cCode]).trim() : '', name, plan: cPlan >= 0 ? String(r[cPlan]).trim() : '', R, ref: cRef >= 0 ? String(r[cRef]).trim() : '' }) } });
+      const cv = c => c >= 0 ? String(r[c] == null ? '' : r[c]).trim() : '';
+      o.det.push({ cat: nm, no: String(r[0]).trim(), code: cv(cCode), name, plan: cv(cPlan), R, ref: cv(cRef), start: cv(cStart), fac: cv(cFac), note: cv(cNote) }) }
+    /* 明細照範本的欄位：有哪些欄、備查文號的欄名、最多幾次 */
+    o.hd[nm] = { ref: cRef >= 0 ? String(V[h][cRef]).replace(/\s+/g, '') : '備查文號', start: cStart >= 0, fac: cFac >= 0, n: G.length } });
   return o }
 /* 設定（起始累計、工程項目、標題、修改紀錄）：存成好幾段，每段小於 8000 字 */
 function cfgGet_() { const P = P_(), n = +(P.getProperty('CFG_N') || 0); if (!n) return null; let s = ''; for (let i = 0; i < n; i++) s += P.getProperty('CFG_' + i) || ''; try { return JSON.parse(s) } catch (e) { return null } }
