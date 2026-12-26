@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="ver" content="中間樁網頁 v3.6 2026-12-24（儲存完成時，監造預定抽查但查驗進度未填或沒勾查驗項目，跳提醒確認）中間樁網頁 v3.4 2026-12-18（時間防呆：完成比開始早、順序顛倒、比現在晚會紅字提醒，送出前再確認；紀錄表總時間異常顯示紅色 ⚠）v3.2 2026-12-17（自動更新修正：過了半夜「累計至」自動換成新的今天、關掉視窗時超過 5 分鐘沒更新就馬上補更新）v3.1 2026-12-13（監造查驗項目勾選、送審資料只放有勾的項目、勾選不跳回最上面、勾監造查驗項目自動變已抽查並填查驗日期）v3.0 2026-12-09（修正：已完成的樁算實際施工日、移除每週人次；組長／品管兩種密碼、排組員可選「其他人」；管理頁修改歷史）新增排班（樁位管理選單：組員、休假代理、負責人、施工安排）、拿掉週預排分頁、時間欄位加清除；更換底圖（含軸線），保留中間樁藍點、構台樁紅點">
+<meta name="ver" content="中間樁網頁 v3.7 2026-12-27（畫面上的「送審資料」改叫「申請資料」）v3.6 2026-12-24（儲存完成時，監造預定抽查但查驗進度未填或沒勾查驗項目，跳提醒確認）中間樁網頁 v3.4 2026-12-18（時間防呆：完成比開始早、順序顛倒、比現在晚會紅字提醒，送出前再確認；紀錄表總時間異常顯示紅色 ⚠）v3.2 2026-12-17（自動更新修正：過了半夜「累計至」自動換成新的今天、關掉視窗時超過 5 分鐘沒更新就馬上補更新）v3.1 2026-12-13（監造查驗項目勾選、送審資料只放有勾的項目、勾選不跳回最上面、勾監造查驗項目自動變已抽查並填查驗日期）v3.0 2026-12-09（修正：已完成的樁算實際施工日、移除每週人次；組長／品管兩種密碼、排組員可選「其他人」；管理頁修改歷史）新增排班（樁位管理選單：組員、休假代理、負責人、施工安排）、拿掉週預排分頁、時間欄位加清除；更換底圖（含軸線），保留中間樁藍點、構台樁紅點">
 <title>B基地中間樁施工紀錄</title>
 <style>
 *{box-sizing:border-box}
@@ -436,7 +436,7 @@ function mSheet(){
   return'<div class="mshade" data-a="mClose"></div><div class="msheet" role="dialog" aria-label="'+id+'"><div class="hd"></div><h3>'+id+'<span>'+kname(k)+'・'+st+'</span></h3>'+
     rows.map(function(x){return'<div class="rw"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join('')+
     '<div class="bt"><button data-a="mClose">關閉</button><button class="p" data-a="mOpen" data-v="'+id+'">✏️ '+(r.st==='done'?'查看／補填':r.st==='wip'?'繼續填報':'開始填報')+'</button>'+
-    (r.st==='done'?'<a class="w" href="'+E(docUrl(id))+'" target="_blank" rel="noopener">📄 產生這支的送審資料 ↗</a>':'')+'</div></div>';
+    (r.st==='done'?'<a class="w" href="'+E(docUrl(id))+'" target="_blank" rel="noopener">📄 產生這支的申請資料 ↗</a>':'')+'</div></div>';
 }
 function mFind(q){
   var ids=parseIds(q);if(!ids.length){toast('找不到這個樁號');return}
@@ -788,7 +788,7 @@ function vRec(){
 function vInsp(){
   var ph=PH(),L=IDS.filter(function(id){return R(id).insp}).sort(function(a,b){return(R(a).inspDate||'9')<(R(b).inspDate||'9')?-1:1});
   var sp=D.s.samp,G=groups();
-  return'<h2 style="margin:0 0 6px;font-size:17px">監造查驗項目</h2><div class="note" style="margin-bottom:8px">只列出監造預定抽查與已抽查的樁。「有查驗」＝監造這次查驗了這一項，送審資料的「查驗照片」只放這些項目；還沒勾任何監造查驗項目的標紅。點樁號開啟補填。</div>'+
+  return'<h2 style="margin:0 0 6px;font-size:17px">監造查驗項目</h2><div class="note" style="margin-bottom:8px">只列出監造預定抽查與已抽查的樁。「有查驗」＝監造這次查驗了這一項，申請資料的「查驗照片」只放這些項目；還沒勾任何監造查驗項目的標紅。點樁號開啟補填。</div>'+
   (L.length?'<div class="tw"><table class="tbl"><thead><tr><th>樁號</th><th>狀態</th><th>查驗日期</th>'+ph.map(function(x){return'<th>'+E(x)+'</th>'}).join('')+'<th>已查驗</th></tr></thead><tbody>'+
   L.map(function(id){var r=R(id),have=(r.ph||'').split('、'),dn=r.insp==='done';
     return'<tr><td><button class="lnk" data-a="open" data-v="'+id+'">'+id+'</button></td><td>'+(dn?'已抽查':'預定抽查')+'</td><td class="'+(dn&&!r.inspDate?'miss':'')+'">'+(r.inspDate?md(r.inspDate):(dn?'未填':''))+'</td>'+
@@ -856,7 +856,7 @@ function vAdm(){
   '</div><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn p" data-a="saveStd">儲存標準值</button></div></div>'+
   '<div class="card"><h2 style="margin:0 0 8px;font-size:16px">取樣規則</h2><div class="grid" style="grid-template-columns:1fr 1fr"><label class="lb">每幾支一組<input class="in" id="spSize" value="'+sp.size+'" inputmode="numeric"></label><label class="lb">怎麼算<select class="in" id="spMode"><option value="order"'+(sp.mode!=='id'?' selected':'')+'>依完成順序</option><option value="id"'+(sp.mode==='id'?' selected':'')+'>依樁號</option></select></label></div>'+
   '<label class="ck"><input type="checkbox" id="spSync"'+(sp.sync?' checked':'')+'>取樣後寫入「混凝土取樣次數表」（帶出 7 天／28 天）</label><div class="note">測試期間請保持關閉，正式上線再打開。</div><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn p" data-a="saveSamp">儲存取樣規則</button></div></div>'+
-  '<div class="card"><h2 style="margin:0 0 8px;font-size:16px">監造查驗項目</h2><div class="note">一行一項（最多 10 項）。這裡的順序＝填寫視窗勾選的順序＝送審資料「查驗照片」的順序。監造查驗後，在填寫視窗勾這次查驗了哪些項目。</div><textarea class="in" id="phList" style="min-height:130px;margin-top:6px">'+E(PH().join('\n'))+'</textarea><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn p" data-a="savePh">儲存</button></div></div>'+
+  '<div class="card"><h2 style="margin:0 0 8px;font-size:16px">監造查驗項目</h2><div class="note">一行一項（最多 10 項）。這裡的順序＝填寫視窗勾選的順序＝申請資料「查驗照片」的順序。監造查驗後，在填寫視窗勾這次查驗了哪些項目。</div><textarea class="in" id="phList" style="min-height:130px;margin-top:6px">'+E(PH().join('\n'))+'</textarea><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn p" data-a="savePh">儲存</button></div></div>'+
   '<div class="card"><h2 style="margin:0 0 8px;font-size:16px">網址與連結</h2><label class="lb">連續壁網址（空白＝用目前的網址）<input class="in" id="lkWall" value="'+E(lk.wall||'')+'"></label><label class="lb" style="margin-top:8px">中間樁網址（空白＝連續壁網址加 ?w=pile）<input class="in" id="lkPile" value="'+E(lk.pile||'')+'"></label><label class="lb" style="margin-top:8px">「傳送總表」連結（空白＝不顯示按鈕）<input class="in" id="pub" value="'+E(D.s.pub||'')+'"></label><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn p" data-a="saveLk">儲存</button></div></div>'+
   '<div class="card"><h2 style="margin:0 0 8px;font-size:16px">樁位圖</h2><div class="note">145 支（中間樁 68 支 L=14.5m、構台樁 77 支 L=15.0m）。'+(D.bg?'目前使用替換的底圖（'+E(D.bg.t)+'）。':'目前使用內建底圖。')+(D.s.co?'已校準 '+Object.keys(D.s.co).length+' 支座標。':'')+'</div><div class="bar" style="margin:10px 0 0"><button class="btn" data-a="bgRep">替換底圖</button><button class="btn" data-a="bgReset">還原內建底圖</button><button class="btn" data-a="calib">校準樁位座標</button><button class="btn" data-a="coReset">還原預設座標</button></div></div>'+
   '<div class="card"><h2 style="margin:0 0 8px;font-size:16px">回報表（給主管看）</h2><div class="note">「B基地中間樁回報表」＝總表＋每支完成的樁一個分頁。送出、修改、產生 Word、清除時會自動更新；右上角「傳送總表」會直接打開它。'+(D.s.rep?'':'<br><b>還沒建立</b>：第一支樁送出時會自動建立，也可以現在按「建立回報表」。')+'</div>'+
@@ -908,7 +908,7 @@ function drawForm(){
   var g=groupOf(o.id),gg=groups()[g],ph=PH(),nIk=o.phA.filter(function(x){return ph.indexOf(x)>=0}).length;
   var ib='<label class="ck"><input type="checkbox" data-k="inspOn"'+(o.insp?' checked':'')+'>監造預定抽查此樁</label>'+
     (o.insp?'<div class="grid" style="grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px"><label class="lb">查驗日期<input class="in" type="date" data-k="inspDate" value="'+E(o.inspDate)+'"></label><label class="lb">查驗進度<select class="in" data-k="inspRes"><option value="">尚未抽查</option><option value="ok"'+(o.inspRes?' selected':'')+'>已抽查</option></select></label></div>'+
-      '<div class="note" style="margin-top:2px"><b>監造查驗項目</b>（已勾 '+nIk+' / '+ph.length+' 項）：勾監造這次查驗的項目；送審資料的「查驗照片」只放有勾的項目。</div>'+(nIk?'':'<div class="note" style="color:#b42318;font-weight:700">還沒勾監造查驗項目</div>')+
+      '<div class="note" style="margin-top:2px"><b>監造查驗項目</b>（已勾 '+nIk+' / '+ph.length+' 項）：勾監造這次查驗的項目；申請資料的「查驗照片」只放有勾的項目。</div>'+(nIk?'':'<div class="note" style="color:#b42318;font-weight:700">還沒勾監造查驗項目</div>')+
       ph.map(function(x,i){return'<label class="ck" style="min-height:38px"><input type="checkbox" data-ph="'+i+'"'+(o.phA.indexOf(x)>=0?' checked':'')+'>'+E(x)+'</label>'}).join(''):'')+
     '<div style="border-top:1px solid #e3e8e4;margin-top:8px;padding-top:4px"><label class="ck"><input type="checkbox" data-k="sampled"'+(o.sampled==='1'?' checked':'')+'>本支水泥砂漿取樣（3 個／組）</label><div class="note">'+(R(o.id).st==='done'||D.s.samp.mode==='id'?'屬於':'完成後會算在')+'取樣第 '+(g+1)+' 組'+(gg&&gg.smp.filter(function(x){return x!==o.id}).length?'・本組已在 '+gg.smp.filter(function(x){return x!==o.id}).join('、')+' 取樣':'・本組尚未取樣')+'</div></div>';
   var sumC=J.ng.length?'<span class="ng">'+J.ng.length+' 項不合格</span>':(cs.every(function(c){return c.j===null})?'<span class="mu">尚未填寫</span>':'<span class="ok">目前合格</span>');
@@ -926,7 +926,7 @@ function drawForm(){
     '<div class="fbar"><div id="twarn" class="note" style="color:#b42318;font-weight:700;font-size:13px;margin-bottom:6px">'+twHtml(F)+'</div>'+(MOB()?'<div class="note" id="autoS" style="font-size:12px;margin-bottom:6px;color:#0b5f66">'+(F._dr?'✓ 已自動暫存在這支手機':'填的內容會自動暫存在這支手機')+'</div>':'')+'<div class="grid" style="grid-template-columns:1fr 1fr 1.4fr;gap:8px"><button type="button" class="btn" style="min-height:48px" data-a="x">取消</button><button type="button" class="btn" style="min-height:48px" data-a="fsave" data-v="wip">暫存</button><button type="button" class="btn p" style="min-height:48px" data-a="fsave" data-v="done">'+(o.st==='done'?'儲存':'送出')+'</button></div></div>'+
     '<div class="note" style="text-align:center;font-size:12px">時間沒填完可先「暫存」，樁位會標「施工中」・每次修改都會記在「歷程」</div>'+
     '<div class="note" id="lockNote" style="text-align:center;font-size:12px;color:#7a5a32;font-weight:700;margin-top:2px">送出後，空白欄位補填不需要密碼；修改已填的施工日期、時刻、實測值需要管理者密碼</div>'+
-    (R(o.id).st==='done'?'<a class="btn" style="min-height:52px;flex-direction:column;gap:0;border:2px solid #0f7c86;color:#0b5f66;font-weight:700;margin-top:6px" href="'+E(docUrl(o.id))+'" target="_blank" rel="noopener">產生這支的送審資料 ↗<span style="font-size:12px;font-weight:400;color:#4a5a6b">開新分頁，照片和 Word 都在那邊做；這裡的資料會自動帶過去</span></a>'+(R(o.id).docNo?'<div class="note" style="text-align:center;font-size:12px">上次產生的文件編號：'+E(R(o.id).docNo)+'</div>':''):'')+'</div>';
+    (R(o.id).st==='done'?'<a class="btn" style="min-height:52px;flex-direction:column;gap:0;border:2px solid #0f7c86;color:#0b5f66;font-weight:700;margin-top:6px" href="'+E(docUrl(o.id))+'" target="_blank" rel="noopener">產生這支的申請資料 ↗<span style="font-size:12px;font-weight:400;color:#4a5a6b">開新分頁，照片和 Word 都在那邊做；這裡的資料會自動帶過去</span></a>'+(R(o.id).docNo?'<div class="note" style="text-align:center;font-size:12px">上次產生的文件編號：'+E(R(o.id).docNo)+'</div>':''):'')+'</div>';
   var kpE=function(){return[].slice.call(document.querySelectorAll('#dlg .mask,#dlg .dlg.f'))},kpY=document.querySelector('#dlg .dlg.f')&&UI.fId===o.id?kpE().map(function(e){return e.scrollTop}):null;dlg(html,'f');UI.fId=o.id;if(kpY)kpE().forEach(function(e,i){e.scrollTop=kpY[i]||0});
 }
 /* 坍孔：勾了才出現「起鑽時間」「結束時間」（重鑽的開始、結束） */
@@ -973,7 +973,7 @@ function saveForm(mode){
   if(mode==='done'&&F.insp){var ph=PH(),nI=F.phA.filter(function(x){return ph.indexOf(x)>=0}).length,IW=[];
     if(!F.inspRes)IW.push('・查驗進度：尚未抽查');
     if(!nI)IW.push('・監造查驗項目：還沒勾（0 / '+ph.length+' 項）');
-    if(IW.length&&!confirm('⚠ '+F.id+' 監造預定抽查'+(F.inspDate?'（'+md(F.inspDate)+'）':'')+'\n'+IW.join('\n')+'\n送審資料的「查驗照片」只放有勾的項目。\n\n按「確定」仍要儲存；按「取消」回去修改。'))return}
+    if(IW.length&&!confirm('⚠ '+F.id+' 監造預定抽查'+(F.inspDate?'（'+md(F.inspDate)+'）':'')+'\n'+IW.join('\n')+'\n申請資料的「查驗照片」只放有勾的項目。\n\n按「確定」仍要儲存；按「取消」回去修改。'))return}
   F.ph=F.phA.join('、');
   var d={};FK.forEach(function(k){d[k]=F[k]});
   var id=F.id,go=function(key){
