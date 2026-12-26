@@ -158,10 +158,22 @@ a.card{border:0;border-radius:18px;padding:10px 14px 10px 10px;min-height:92px;b
 .sp:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 14px}.sp .grid{grid-template-columns:1fr}
 }
 @media(min-width:720px) and (max-width:999px){.scene{width:440px;right:0;top:37px}.truck{display:none}}
+/* 往下滑時上方縮成一條固定在最上面（工地圖藏起來，標題、工具、B/C 基地切換留著）；搜尋框固定在它下面 */
+.bar{top:var(--th,0px)}
+body.mini .top{position:fixed;top:0;left:0;right:0;z-index:3;padding:8px 0;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+body.mini .top .wrap{min-height:0;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+body.mini .trow{flex:1;align-items:center;min-width:0}
+body.mini h1{font-size:19px;padding:0;letter-spacing:1px}
+body.mini h1:after{display:none}
+body.mini .scene{display:none}
+body.mini .seg{margin:0;flex:1 1 100%}
+@media(min-width:720px){body.mini .seg{flex:0 0 auto;min-width:240px}}
+body.mini .seg button{min-height:38px;font-size:15px}
+body.mini .trow>.hb{position:static}
 </style>
 </head>
 <body>
-<div class="top"><div class="wrap">
+<div class="topw"><div class="top"><div class="wrap">
   <div class="trow">
     <h1><span class="nw">平實安居（二期）</span><span class="nw">施工項目管理工具</span></h1>
     <button class="hb" id="tg" aria-expanded="false" aria-controls="tools"><span>工具</span><svg class="tgc" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -188,7 +200,7 @@ a.card{border:0;border-radius:18px;padding:10px 14px 10px 10px;min-height:92px;b
   <div class="seg" role="group" aria-label="基地">
     <button data-b="B"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>B 基地</button><button data-b="C"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>C 基地</button>
   </div>
-</div></div>
+</div></div></div>
 <div class="bar"><div class="wrap">
   <div class="search">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -276,6 +288,11 @@ $('#ver').textContent=D.v||'';
 render();
 /* 手機點擊回饋 */
 document.addEventListener('touchstart',function(e){var a=e.target.closest&&e.target.closest('a.card');if(a){a.classList.add('tap');setTimeout(function(){a.classList.remove('tap')},250)}},{passive:true});
+/* 往下滑時上方縮小固定：外框先留住原本的高度，下面的內容不會跳動 */
+(function(){var w=$('.topw'),t=$('.top'),on=false;
+function set(){document.documentElement.style.setProperty('--th',(on?t.offsetHeight:0)+'px')}
+function chk(){var m=window.scrollY>60;if(m===on)return;w.style.height=m?w.offsetHeight+'px':'';on=m;document.body.classList.toggle('mini',m);set()}
+addEventListener('scroll',chk,{passive:true});addEventListener('resize',set);if(window.ResizeObserver)new ResizeObserver(set).observe(t);chk()})();
 </script>
 </body>
 </html>
