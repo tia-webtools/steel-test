@@ -3,6 +3,7 @@
 const TZ = 'Asia/Taipei';
 /* 設定碼的雜湊（設定碼本身不在程式裡）：用來第一次設定、換密碼、換試算表 */
 const SETUP = '5aabf98f17e4d1ad:19ebddc291f3e743cfd495bf0baed4f86eebcf346771601e2849338edf18c18c';
+const NAMES_ = { cb: '土建B基地', cc: '土建C基地', eb: '機電B基地', ec: '機電C基地', sub: '送審管制總表' };
 const SRC_KEYS = { cb: ['土建', 'B'], cc: ['土建', 'C'], eb: ['機電', 'B'], ec: ['機電', 'C'] };
 const P_ = () => PropertiesService.getScriptProperties();
 const err_ = (m, code) => { const e = Error(m); e.code = code || ''; return e };
@@ -18,29 +19,38 @@ const idOf_ = u => { const m = /\/d\/([A-Za-z0-9_-]{20,})/.exec(u) || /^([A-Za-z
 function setup_(p) { const C = CacheService.getScriptCache(), n = +(C.get('sfail') || 0); if (n >= 5) throw err_('設定碼錯太多次，請 10 分鐘後再試');
   if (!chk_(SETUP, String(p.code || ''))) { C.put('sfail', String(n + 1), 600); throw err_('設定碼不對') }
   const pw = String(p.pw || ''); if (pw.length < 6) throw err_('密碼至少 6 個字'); const P = P_(), S = p.src || {}, got = {};
-  Object.keys(S).forEach(k => { if (!SRC_KEYS[k] && k !== 'sub') return; const id = idOf_(S[k]); let ss; try { ss = SpreadsheetApp.openById(id) } catch (e) { throw err_('打不開「' + k + '」的試算表，請確認這個帳號看得到它') }
-    if (k === 'sub') { if (!ss.getSheetByName('統計總表')) throw err_('送審管制總表裡找不到「統計總表」分頁') } else if (!ss.getSheetByName('(施工)總表') && !ss.getSheetByName('(材料)總表')) throw err_('「' + ss.getName() + '」裡找不到「(施工)總表」或「(材料)總表」分頁'); got[k] = id });
+  Object.keys(S).forEach(k => { if (!SRC_KEYS[k] && k !== 'sub') return; const id = idOf_(S[k]); let ss; try { ss = open_(id) } catch (e) { throw err_('打不開「' + NAMES_[k] + '」的試算表（' + why_(e) + '）') }
+    if (k === 'sub') { if (!ss.get('統計總表')) throw err_('送審管制總表裡找不到「統計總表」分頁') } else if (!ss.get('(施工)總表') && !ss.get('(材料)總表')) throw err_('「' + ss.title + '」裡找不到「(施工)總表」或「(材料)總表」分頁'); got[k] = id });
   const miss = Object.keys(SRC_KEYS).concat('sub').filter(k => !got[k] && !P.getProperty('SRC_' + k)); if (miss.length) throw err_('第一次設定要填全部 5 個試算表連結');
   Object.keys(got).forEach(k => P.setProperty('SRC_' + k, got[k])); const s = Utilities.getUuid(); P.setProperty('PW', s + ':' + hash_(pw, s)); P.setProperty('KEY', Utilities.getUuid());
   return { msg: '設定好了，請用新密碼登入（其他裝置也要重新登入）' } }
+/* 讀試算表：用 Sheets API（進階服務），權限只要「查看試算表」。SpreadsheetApp.openById 需要可編輯權限，所以不用它 */
+const why_ = e => String(e && e.message || e).replace(/^.*?:\s*/, '').slice(0, 120);
+function open_(id) { const m = Sheets.Spreadsheets.get(id, { fields: 'properties.title,sheets.properties(title,hidden)' }), sh = (m.sheets || []).map(x => x.properties);
+  const mk = p => ({ name: p.title, hidden: !!p.hidden, rng: r => "'" + p.title.replace(/'/g, "''") + "'" + (r ? '!' + r : '') });
+  return { id, title: m.properties.title, sheets: sh.map(mk), get: n => { const p = sh.find(x => x.title === n); return p ? mk(p) : null } } }
+/* 一次讀好幾個範圍；raw＝原始值（日期變成序號），否則＝畫面上看到的文字。每列補齊成一樣寬 */
+function vals_(id, rngs, raw) { if (!rngs.length) return []; const r = Sheets.Spreadsheets.Values.batchGet(id, { ranges: rngs, valueRenderOption: raw ? 'UNFORMATTED_VALUE' : 'FORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER' });
+  return (r.valueRanges || []).map(v => { const V = v.values || [], w = V.reduce((a, x) => Math.max(a, x.length), 0); return V.map(x => { const a = x.slice(); while (a.length < w) a.push(''); return a }) }) }
 /* 日期：試算表的日期格子、或文字（民國、西元都可以） */
-function day_(v) { if (v instanceof Date) return isNaN(v) ? '' : Utilities.formatDate(v, TZ, 'yyyy-MM-dd'); const m = /(\d{2,4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})/.exec(String(v || '')); if (!m) return ''; let y = +m[1]; if (y < 1911) y += 1911; return y + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) }
+function day_(v) { if (typeof v === 'number') return v > 20000 && v < 80000 ? new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10) : ''; if (v instanceof Date) return isNaN(v) ? '' : Utilities.formatDate(v, TZ, 'yyyy-MM-dd'); const m = /(\d{2,4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})/.exec(String(v || '')); if (!m) return ''; let y = +m[1]; if (y < 1911) y += 1911; return y + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) }
 const n_ = v => typeof v === 'number' ? v : (+String(v).replace(/,/g, '') || 0);
 /* 自主檢查：各檔的 (施工)總表、(材料)總表，C 欄自檢日期、F 工項、G 檢查項目、H 自檢次數、I 缺失（和原本的統計試算表一樣） */
 function src_(warn) { const P = P_(), out = [];
-  Object.keys(SRC_KEYS).forEach(k => { const id = P.getProperty('SRC_' + k), [pro, site] = SRC_KEYS[k]; if (!id) { warn.push(pro + site + '基地的試算表還沒設定'); return } let ss; try { ss = SpreadsheetApp.openById(id) } catch (e) { warn.push(pro + site + '基地的試算表打不開'); return }
-    [['(施工)總表', '施工'], ['(材料)總表', '材料']].forEach(([tab, typ]) => { const s = ss.getSheetByName(tab); if (!s) { warn.push(pro + site + '基地找不到「' + tab + '」'); return } const L = s.getLastRow(); if (L < 3) return;
-      s.getRange(3, 3, L - 2, 7).getValues().forEach(r => { const d = day_(r[0]); if (!d) return; out.push({ pro, typ, site, date: d, item: String(r[3]).trim(), name: String(r[4]).replace(/\r/g, '').trim(), cnt: n_(r[5]), def: n_(r[6]) }) }) }) });
+  Object.keys(SRC_KEYS).forEach(k => { const id = P.getProperty('SRC_' + k), [pro, site] = SRC_KEYS[k]; if (!id) { warn.push(pro + site + '基地的試算表還沒設定'); return } let ss; try { ss = open_(id) } catch (e) { warn.push(pro + site + '基地的試算表打不開（' + why_(e) + '）'); return }
+    const T = [['(施工)總表', '施工'], ['(材料)總表', '材料']].filter(([tab]) => { if (ss.get(tab)) return true; warn.push(pro + site + '基地找不到「' + tab + '」') }), V = vals_(id, T.map(([tab]) => ss.get(tab).rng('C3:I')), true);
+    T.forEach(([tab, typ], j) => { V[j].forEach(r => { const d = day_(r[0]); if (!d) return; out.push({ pro, typ, site, date: d, item: String(r[3]).trim(), name: String(r[4]).replace(/\r/g, '').trim(), cnt: n_(r[5]), def: n_(r[6]) }) }) }) });
   return out }
 /* 送審管制：統計總表（兩張表）＋各分頁的明細 */
-function sub_(warn) { const id = P_().getProperty('SRC_sub'), o = { upd: '', st: [], wk: [], wkLabel: '上週', det: [] }; if (!id) { warn.push('送審管制總表還沒設定'); return o } let ss; try { ss = SpreadsheetApp.openById(id) } catch (e) { warn.push('送審管制總表打不開'); return o }
-  const st = ss.getSheetByName('統計總表'); if (st) { const V = st.getDataRange().getDisplayValues(), t = r => r.map(x => String(x).replace(/\s+/g, ''));
+function sub_(warn) { const id = P_().getProperty('SRC_sub'), o = { upd: '', st: [], wk: [], wkLabel: '上週', det: [] }; if (!id) { warn.push('送審管制總表還沒設定'); return o } let ss; try { ss = open_(id) } catch (e) { warn.push('送審管制總表打不開（' + why_(e) + '）'); return o }
+  const tabs = ss.sheets.filter(s => s.name === '統計總表' || !(/空白|舊|副本/.test(s.name) || s.hidden)), all = vals_(id, tabs.map(s => s.rng()), false), VV = {}; tabs.forEach((s, i) => VV[s.name] = all[i]);
+  const st = VV['統計總表']; if (st) { const V = st, t = r => r.map(x => String(x).replace(/\s+/g, ''));
     V.forEach(r => r.forEach(c => { const m = /更新日期[:：]\s*(\S+)/.exec(c); if (m) o.upd = m[1] }));
     const h1 = V.findIndex(r => t(r).includes('總件數') && t(r).includes('業主核定')), h2 = V.findIndex((r, i) => i > h1 && t(r)[1] === '類別');
     if (h1 >= 0) for (let i = h1 + 1; i < V.length; i++) { const r = V[i]; if (!String(r[1]).trim() || /數量統計/.test(r[1])) break; o.st.push([String(r[1]).trim()].concat(r.slice(2, 10).map(n_), [String(r[10]).trim()])) }
     if (h2 >= 0) { o.wkLabel = String(V[h2][2]).trim() || '上週'; for (let i = h2 + 2; i < V.length; i++) { const r = V[i]; if (!String(r[1]).trim()) break; o.wk.push([String(r[1]).trim()].concat(r.slice(2, 15).map(n_), [String(r[15]).trim()])) } }
   } else warn.push('送審管制總表找不到「統計總表」');
-  ss.getSheets().forEach(s => { const nm = s.getName(); if (nm === '統計總表' || /空白|舊|副本/.test(nm) || s.isSheetHidden()) return; const V = s.getDataRange().getDisplayValues(), h = V.findIndex(r => String(r[0]).replace(/\s/g, '') === '序號'); if (h < 0) return;
+  tabs.forEach(s => { const nm = s.name; if (nm === '統計總表') return; const V = VV[nm], h = V.findIndex(r => String(r[0]).replace(/\s/g, '') === '序號'); if (h < 0) return;
     const H = V[h].map(x => String(x).replace(/\s/g, '')), col = f => H.findIndex(f), cCode = col(x => x === '文件編號'), cName = col(x => x.includes('送審項目')), cPlan = col(x => x.includes('預定')), cRef = col(x => x.includes('文號')), G = [];
     H.forEach((x, i) => { if (/^第.+次/.test(x)) G.push(i) });
     for (let i = h + 3; i < V.length; i++) { const r = V[i], name = cName >= 0 ? String(r[cName]).trim() : ''; if (!name) continue; const R = [];
