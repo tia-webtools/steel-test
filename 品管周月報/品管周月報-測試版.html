@@ -257,7 +257,7 @@ function makeFake(today){
 
 /* 品管周月報（單機測試版）：資料是假資料，設定存在瀏覽器 localStorage，不上傳 */
 (()=>{
-const VER='v2.0 · 2026/12/27',KEY='qc_test_v1';
+const VER='v2.1 · 2026/12/27',KEY='qc_test_v1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- 日期 ---------- */
@@ -524,7 +524,8 @@ function frameRects(p,L){const{X,Y}=L,R=[];if(p.box){const[a,n]=p.box;R.push({x:
 /* ---------- 存成圖片：SVG 畫好再轉 PNG ---------- */
 const FONT="'DFKai-SB','BiauKai','標楷體','KaiTi','AR PL UKai TW','Noto Serif TC',serif";
 const FILL={Q:'#b0bcde',q:'#b0bcde',S:'#f2f4f9',T:'#e4e7f3',h:'#4f6fa8',l:'#7d95c4',n:'#4f6fa8',y:'#fff59d',x:'#ffcdd2',B:'#dae3f3',G:'#e2efda',P:'#fce4d6',Y:'#fff4c2'};
-function svgOf(p,L){const o=[`<svg xmlns="http://www.w3.org/2000/svg" width="${SW}" height="${SH}" viewBox="0 0 ${SW} ${SH}" font-family="${FONT}"><rect width="${SW}" height="${SH}" fill="#fff"/><rect width="${SW}" height="${BAND}" fill="#eef2f5"/><text x="24" y="57" font-size="${titleFs(p.band)}" fill="#000">${E(p.band)}</text>${LOGO?`<image href="${LOGO}" x="${LX}" y="5" width="${LW}" height="${LH}"/>`:''}`];
+/* 網頁上的投影片和「存成圖片」不放 logo 和 QR code，只有下載的簡報（pptx）有（使用者 12-27 決定） */
+function svgOf(p,L){const o=[`<svg xmlns="http://www.w3.org/2000/svg" width="${SW}" height="${SH}" viewBox="0 0 ${SW} ${SH}" font-family="${FONT}"><rect width="${SW}" height="${SH}" fill="#fff"/><rect width="${SW}" height="${BAND}" fill="#eef2f5"/><text x="24" y="57" font-size="${titleFs(p.band)}" fill="#000">${E(p.band)}</text>`];
   String(p.sub||'').split('\n').forEach((t,i)=>o.push(`<text x="${TX}" y="${118+i*24}" font-size="20" font-weight="bold" xml:space="preserve">${E(t)}</text>`));
   if(p.per){const g=perGeo(p);o.push(`<text x="${g.lx}" y="${g.y+17}" font-size="${g.f}" text-anchor="end">統計期間</text><text x="${g.tx}" y="${g.y+17}" font-size="${g.f}" text-anchor="middle">~</text>`);g.d.forEach(d=>o.push(`<rect x="${d.x}" y="${g.y}" width="${d.w}" height="23" fill="#fff2cc"/><text x="${d.x+d.w/2}" y="${g.y+17}" font-size="${g.f}" text-anchor="middle" fill="#0000ff">${E(d.t)}</text>`))}
   if(p.unit)o.push(`<text x="${SW-TX}" y="120" font-size="20" text-anchor="end">${E(p.unit)}</text>`);
