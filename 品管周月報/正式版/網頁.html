@@ -147,6 +147,16 @@ table.t.fx{table-layout:fixed}
 .hb:active,.mtl:active{transform:scale(.97)}
 /* v2.2 手機上改「自檢部分」時，字在格子裡換行，不疊到旁邊的數字格 */
 @media (max-width:700px){.t .pe{min-width:0;width:100%}}
+/* v2.3 手機：卡片標題和說明自己占一整排，按鈕排下一排（iPhone Safari 會把按鈕擠到同一排，標題被壓扁） */
+@media (max-width:700px){.bh .bt{flex:1 1 100%}}
+/* v2.3 完整檢查後的手機修正：輸入框和按鈕不超出畫面、長按鈕文字換行、「統計期間」不拆成直的 */
+@media (max-width:700px){
+.in{max-width:100%}
+label{flex-wrap:wrap;max-width:100%}
+.flt>.in,.flt>label>.in,.flt>input{flex:1 1 140px;min-width:0}
+.btn{white-space:normal;max-width:100%;text-align:center}
+}
+@media (max-width:700px){.pms{flex-wrap:wrap}.pms b,.pms span{white-space:nowrap}}
 
 </style>
 </head>
@@ -225,7 +235,7 @@ function monParse(pages){
 
 /* 品管周月報（正式版）：由 build.mjs 產生，請勿直接修改 */
 (()=>{
-const VER='v2.2 · 2026/12/27',KEY='qc_v1';
+const VER='v2.3 · 2026/12/27',KEY='qc_v1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- 日期 ---------- */
