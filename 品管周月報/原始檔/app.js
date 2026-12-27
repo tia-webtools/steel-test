@@ -1,6 +1,6 @@
 /* 品管周月報（單機測試版）：資料是假資料，設定存在瀏覽器 localStorage，不上傳 */
 (()=>{
-const VER='v1.1 · 2026/12/27',KEY='qc_test_v1';
+const VER='v2.0 · 2026/12/27',KEY='qc_test_v1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- 日期 ---------- */
@@ -36,7 +36,9 @@ async function boot(){if(!BACK.tok()){UI.login=false;render();return}$('#app').i
 /* 每一筆自檢資料歸到哪個工程項目：同專業、同類型，工項名稱含關鍵字的第一個；都沒有就歸「(其他)」 */
 function assign(){const I=CFG.items;DATA.src.forEach(r=>{r.k=-1;let o=-1;I.forEach((it,i)=>{if(r.k>=0||it.pro!==r.pro||it.typ!==r.typ)return;if(it.kw==='(其他)'){if(o<0)o=i}else if(it.kw&&r.item.toLowerCase().includes(it.kw.toLowerCase()))r.k=i});if(r.k<0)r.k=o})}
 /* ---------- 期間 ---------- */
-const UI={tab:'chk',a:'',b:'',q:'all',lab:'auto',subAll:false,sq:'',sp:'',ss:'',lim:200,login:false,setup:false};
+const UI={tab:'chk',a:'',b:'',q:'all',lab:'auto',subAll:false,sq:'',sp:'',ss:'',lim:200,login:false,setup:false,tools:false,perOpen:false};
+/* 字體大小：照中間樁網頁，80%～150%，每次 10%，記在這台裝置（只放大網頁內容，簡報和圖片不受影響） */
+let ZOOM=(()=>{try{return Math.min(1.5,Math.max(.8,+localStorage.getItem(KEY+'_zoom')||1))}catch(e){return 1}})();
 function setQ(q){const t=today(),s=lastSat(t);UI.q=q;if(q==='w'){UI.a=add(s,-6);UI.b=s}else if(q==='pw'){UI.a=add(s,-13);UI.b=add(s,-7)}else if(q==='m'){UI.a=t.slice(0,8)+'01';UI.b=t}else if(q==='pm'){const d=new Date(t.slice(0,8)+'01T00:00:00');d.setDate(0);UI.b=iso(d);UI.a=UI.b.slice(0,8)+'01'}}
 setQ('w');
 const span=()=>Math.round((new Date(UI.b)-new Date(UI.a))/864e5)+1;
@@ -342,7 +344,8 @@ async function fillSlides(){for(const im of document.querySelectorAll('img[data-
   if(im.isConnected&&im.getAttribute('src')!==u)im.src=u}}
 function vWarn(){return DATA.warn&&DATA.warn.length?`<div class="card r">${DATA.warn.map(E).join('<br>')}</div>`:''}
 function vPeriod(){const Q=[['w','最近一週（日～六）'],['pw','上一週'],['m','本月'],['pm','上個月']];
-  return`<div class="card per"><b>統計期間</b>${Q.map(([k,t])=>`<button class="btn${UI.q===k?' on':''}" data-a="q" data-v="${k}">${t}</button>`).join('')}<span class="mu">或自己選：</span><input type="date" class="in" data-d="a" value="${UI.a}" aria-label="開始日期"><span>到</span><input type="date" class="in" data-d="b" value="${UI.b}" aria-label="結束日期">
+  const qt=(Q.find(x=>x[0]===UI.q)||[])[1];
+  return`<div class="card per${UI.perOpen?'':' fold'}"><div class="pms"><b>統計期間</b><span>${E(slash(UI.a).slice(5))}～${E(slash(UI.b).slice(5))}${qt?'（'+E(qt.replace('（日～六）',''))+'）':''}</span><button class="hb" data-a="perT" aria-expanded="${UI.perOpen}">${UI.perOpen?'收起 ▴':'更改 ▾'}</button></div><b class="pt">統計期間</b>${Q.map(([k,t])=>`<button class="btn${UI.q===k?' on':''}" data-a="q" data-v="${k}">${t}</button>`).join('')}<span class="mu or">或自己選：</span><input type="date" class="in" data-d="a" value="${UI.a}" aria-label="開始日期"><span>到</span><input type="date" class="in" data-d="b" value="${UI.b}" aria-label="結束日期">
     <label class="mu">欄位寫<select class="in" data-lab>${[['auto','自動（'+(span()<=7?'本週':'本月')+'）'],['本週','本週'],['本月','本月'],['本期','本期']].map(([v,t])=>`<option value="${v}"${UI.lab===v?' selected':''}>${t}</option>`).join('')}</select></label>
     <button class="btn p" data-a="pptAll" title="自主檢查 → 安全監測 → 送審管制，合成一份">下載合併簡報 .pptx</button><span class="mu rt">資料讀取：${E(DATA.at)}　<button class="lnk" data-a="reload">重新讀取</button></span></div>`}
 function vChk(){const L=DATA.src.filter(r=>r.date>=UI.a&&r.date<=UI.b&&(!UI.sp||r.pro===UI.sp)&&(!UI.ss||r.site===UI.ss)&&(!UI.sq||(r.item+r.name).includes(UI.sq))).sort((a,b)=>a.date<b.date?1:-1);
@@ -376,7 +379,20 @@ function vSetup(){return`<div class="login card stack" style="max-width:560px"><
   <div class="acts"><button class="btn" data-a="setupX">取消</button><button class="btn p" data-a="setupOk">儲存設定</button></div></div>`}
 function render(){const app=$('#app');if(!UI.login){app.innerHTML=vLogin();const p=$('#pw');if(p)p.focus();return}
   REG={};const body=UI.tab==='chk'?vChk():UI.tab==='sub'?vSub():UI.tab==='mon'?vMon():vSet(),y=scrollY;
-  app.innerHTML=`<header class="hd"><h1>品管周月報</h1><nav class="tabs" role="tablist">${TABS.map(([k,t])=>`<button role="tab" class="${UI.tab===k?'on':''}" data-a="tab" data-v="${k}">${t}</button>`).join('')}</nav></header><main class="wrap">${vWarn()}${UI.tab==='set'?'':vPeriod()}${body}</main>`;scrollTo(0,y);fillSlides()}
+  app.innerHTML=`<header class="hd"><h1>品管周月報${EYES}${fz()}<button class="mtl${UI.tools?' on':''}" data-a="mTools" aria-expanded="${UI.tools}">${UI.tools?'收起 ▴':'工具 ⋯'}</button></h1>${UI.tools?`<div class="mtools"><div class="row">字體大小 ${fz()}</div><div class="note">品管周月報 ${BACK.name} ${VER}</div></div>`:''}<nav class="tabs" role="tablist">${TABS.map(([k,t])=>`<button role="tab" class="${UI.tab===k?'on':''}" data-a="tab" data-v="${k}">${t}</button>`).join('')}</nav></header><main class="wrap" style="zoom:${ZOOM}">${vWarn()}${UI.tab==='set'?'':vPeriod()}${body}</main>
+  <nav class="mnav" aria-label="分頁">${TABS.map(([k,t])=>`<button class="${UI.tab===k?'on':''}"${UI.tab===k?' aria-current="page"':''} data-a="tab" data-v="${k}"><span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg></span>${t}</button>`).join('')}</nav>`;scrollTo(0,y);fillSlides()}
+/* 標題旁的眼睛（和其他網頁一樣）、手機下方分頁列的小圖、字體大小按鈕 */
+const EYES='<span class="eyes" aria-hidden="true"><span class="eye"><span class="pup"></span></span><span class="eye"><span class="pup"></span></span></span>';
+const ICON={chk:'<path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M11 3h2a2 2 0 0 1 0 4h-2a2 2 0 0 1 0 -4z"/><path d="M9 14l2 2l4 -4"/>',sub:'<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M12 11v6M9.5 13.5l2.5 -2.5l2.5 2.5"/>',mon:'<path d="M3 12h4l3 8l4 -16l3 8h4"/>',set:'<path d="M12 15a3 3 0 1 0 0 -6a3 3 0 0 0 0 6z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06 .06a2 2 0 1 1 -2.83 2.83l-.06 -.06a1.65 1.65 0 0 0 -1.82 -.33a1.65 1.65 0 0 0 -1 1.51v.17a2 2 0 1 1 -4 0v-.09a1.65 1.65 0 0 0 -1.08 -1.51a1.65 1.65 0 0 0 -1.82 .33l-.06 .06a2 2 0 1 1 -2.83 -2.83l.06 -.06a1.65 1.65 0 0 0 .33 -1.82a1.65 1.65 0 0 0 -1.51 -1h-.17a2 2 0 1 1 0 -4h.09a1.65 1.65 0 0 0 1.51 -1.08a1.65 1.65 0 0 0 -.33 -1.82l-.06 -.06a2 2 0 1 1 2.83 -2.83l.06 .06a1.65 1.65 0 0 0 1.82 .33h.08a1.65 1.65 0 0 0 1 -1.51v-.17a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51a1.65 1.65 0 0 0 1.82 -.33l.06 -.06a2 2 0 1 1 2.83 2.83l-.06 .06a1.65 1.65 0 0 0 -.33 1.82v.08a1.65 1.65 0 0 0 1.51 1h.17a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0 -1.51 1z"/>'};
+const fz=()=>`<span class="fz"><button class="hb" data-a="zm" data-v="-1" aria-label="字體縮小">A−</button><b>${Math.round(ZOOM*100)}%</b><button class="hb" data-a="zm" data-v="1" aria-label="字體放大">A＋</button></span>`;
+/* 眼睛跟著滑鼠或手指看（照中間樁網頁） */
+let EYE_PT=null,eyeRaf=0;
+function eyeLook(){$$('.eye').forEach(e=>{const p=e.querySelector('.pup');if(!p)return;if(!EYE_PT){p.style.animation='';p.style.transform='';return}
+  const b=e.getBoundingClientRect(),dx=EYE_PT[0]-(b.left+b.width/2),dy=EYE_PT[1]-(b.top+b.height/2),d=Math.hypot(dx,dy)||1,k=Math.min(3.5,d/12);
+  p.style.animation='none';p.style.transform='translate('+(dx/d*k).toFixed(1)+'px,'+(dy/d*k).toFixed(1)+'px)'})}
+const eyeQ=()=>{if(!eyeRaf)eyeRaf=requestAnimationFrame(()=>{eyeRaf=0;eyeLook()})};
+document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){EYE_PT=[e.clientX,e.clientY];eyeQ()}});
+document.addEventListener('pointerdown',e=>{EYE_PT=[e.clientX,e.clientY];eyeQ()});
 /* ---------- 動作 ---------- */
 const fname=p=>(p.sub||p.band).replace(/[\\/:*?"<>|\s（）()]/g,'').slice(0,24)+'_'+rocN(UI.a)+'-'+rocN(UI.b);
 const allPages=id=>pages(REG[id]).flatMap(split);
@@ -387,6 +403,9 @@ const A={
     if(!confirmBox(L?'確定要改登入密碼？所有已登入的電腦都要用新密碼重新登入。':'確定要改設定密碼？'))return;
     try{const r=await BACK.setPw(k,a);if(L){BACK.logout();BACK.admOut();UI.login=false;ERR=r.msg||'登入密碼改好了，請用新密碼登入';render()}else{BACK.admOut();render();toast(r.msg||'設定密碼改好了')}}catch(e){if(e.code==='adm'){BACK.admOut();render()}toast('沒有改成：'+e.message)}},
   tab(v){UI.tab=v;UI.lim=200;render();scrollTo(0,0)},
+  mTools(){UI.tools=!UI.tools;render()},
+  perT(){UI.perOpen=!UI.perOpen;render()},
+  zm(v){ZOOM=Math.min(1.5,Math.max(.8,Math.round((ZOOM+v*.1)*10)/10));try{localStorage.setItem(KEY+'_zoom',ZOOM)}catch(e){}render()},
   q(v){setQ(v);render()},
   async reload(){toast('正在重新讀取…');try{await loadData();render();toast('已重新讀取')}catch(e){if(e.code==='login'){BACK.logout();UI.login=false;ERR=e.message;render()}else toast('讀取失敗：'+e.message)}},
   more(){UI.lim+=200;render()},
