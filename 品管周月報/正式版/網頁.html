@@ -145,6 +145,8 @@ table.t.fx{table-layout:fixed}
 }
 @media(hover:hover) and (pointer:fine){.hb:hover{border-color:#0f7c86;color:#0b5f66}}
 .hb:active,.mtl:active{transform:scale(.97)}
+/* v2.2 手機上改「自檢部分」時，字在格子裡換行，不疊到旁邊的數字格 */
+@media (max-width:700px){.t .pe{min-width:0;width:100%}}
 
 </style>
 </head>
@@ -223,7 +225,7 @@ function monParse(pages){
 
 /* 品管周月報（正式版）：由 build.mjs 產生，請勿直接修改 */
 (()=>{
-const VER='v2.1 · 2026/12/27',KEY='qc_v1';
+const VER='v2.2 · 2026/12/27',KEY='qc_v1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- 日期 ---------- */
@@ -271,7 +273,7 @@ async function boot(){if(!BACK.tok()){UI.login=false;render();return}$('#app').i
 /* 每一筆自檢資料歸到哪個工程項目：同專業、同類型，工項名稱含關鍵字的第一個；都沒有就歸「(其他)」 */
 function assign(){const I=CFG.items;DATA.src.forEach(r=>{r.k=-1;let o=-1;I.forEach((it,i)=>{if(r.k>=0||it.pro!==r.pro||it.typ!==r.typ)return;if(it.kw==='(其他)'){if(o<0)o=i}else if(it.kw&&r.item.toLowerCase().includes(it.kw.toLowerCase()))r.k=i});if(r.k<0)r.k=o})}
 /* ---------- 期間 ---------- */
-const UI={tab:'chk',a:'',b:'',q:'all',lab:'auto',subAll:false,sq:'',sp:'',ss:'',lim:200,login:false,setup:false,tools:false,perOpen:false};
+const UI={tab:'chk',a:'',b:'',q:'all',lab:'auto',subAll:false,sq:'',sp:'',ss:'',lim:200,login:false,setup:false,tools:false,perOpen:false,ed:{}};
 /* 字體大小：照中間樁網頁，80%～150%，每次 10%，記在這台裝置（只放大網頁內容，簡報和圖片不受影響） */
 let ZOOM=(()=>{try{return Math.min(1.5,Math.max(.8,+localStorage.getItem(KEY+'_zoom')||1))}catch(e){return 1}})();
 function setQ(q){const t=today(),s=lastSat(t);UI.q=q;if(q==='w'){UI.a=add(s,-6);UI.b=s}else if(q==='pw'){UI.a=add(s,-13);UI.b=add(s,-7)}else if(q==='m'){UI.a=t.slice(0,8)+'01';UI.b=t}else if(q==='pm'){const d=new Date(t.slice(0,8)+'01T00:00:00');d.setDate(0);UI.b=iso(d);UI.a=UI.b.slice(0,8)+'01'}}
@@ -320,7 +322,7 @@ const blocks={
   ...Object.fromEntries(CHK.map(([p,t,lab],j)=>['d'+j,()=>{const L=CFG.items.map((it,i)=>[it,i]).filter(x=>x[0].pro===p&&x[0].typ===t);
     return SC({id:'d'+j,band:'三、施工及材料品質管制('+['二','三','四','五'][j]+')',sub:(j?'':'(二)統計項目\n　')+lab,per:1,w:[4,15,4,17,...N8],
       head:headPC([C('項次','Q',1,2),C('工程項目','Q',1,2),C('單位','Q',1,2),C('自檢部分','Q',1,2)]),
-      body:L.map(([it,i],n)=>{const o=itemStat(i,UI.a,UI.b),key='d'+j+'|'+it.name+'|'+UI.a+'|'+UI.b,v=CFG.part&&CFG.part[key];return[C(n+1,'q'),C(it.name),C('次'),Object.assign(C(v!=null?v:o.part,'L'+(v!=null?' ed':'')),{ed:key,auto:o.part}),...statCells(o)]}),note:'「自檢部分」是自動整理的，輸入設定密碼後可以直接點格子改字（改過的格子是淡黃色；整格清空＝恢復自動）。'})}])),
+      body:L.map(([it,i],n)=>{const o=itemStat(i,UI.a,UI.b),key='d'+j+'|'+it.name+'|'+UI.a+'|'+UI.b,v=CFG.part&&CFG.part[key];return[C(n+1,'q'),C(it.name),C('次'),Object.assign(C(v!=null?v:o.part,'L'+(v!=null?' ed':'')),{ed:key,auto:o.part}),...statCells(o)]}),note:'「自檢部分」是自動整理的，輸入設定密碼後，按「✎ 改自檢部分的字」就可以點格子改字（改過的格子是淡黃色；整格清空＝恢復自動）。'})}])),
 };
 /* ---------- 送審管制 ---------- */
 const subBlocks=()=>{const S=DATA.sub,o={};
@@ -565,8 +567,10 @@ const TABS=[['chk','自主檢查'],['sub','送審管制'],['mon','安全監測']
 const htmlTbl=p=>{const sw=p.w.reduce((a,b)=>a+b,0),G=p.box?grid(p.head.concat(p.body),p.w.length):null,nr=G?G.length:0,bx=(c,y)=>{if(!G)return'';const x=G[y].findIndex(g=>g&&g.c===c),[a,n]=p.box;if(x<0||x+c.cs<=a||x>=a+n)return'';return(x===a?' bxl':'')+(x+c.cs===a+n?' bxr':'')+(y===0?' bxt':'')+(y+c.rs===nr?' bxb':'')};return`<div class="tw"><table class="t fx"><colgroup>${p.w.map(w=>`<col style="width:${(w/sw*100).toFixed(2)}%">`).join('')}</colgroup>${p.head.map((r,y)=>'<tr>'+r.map(c=>`<th${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}${bx(c,y)}">${E(c.t).replace(/\n/g,'<br>')}</th>`).join('')+'</tr>').join('')}${p.body.length?p.body.map((r,y)=>'<tr>'+r.map(c=>`<td${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} class="${c.k}${bx(c,y+p.head.length)}"${c.bar||c.col||c.bg?` style="${c.bar?'border-left:6px solid '+c.bar+';':''}${c.col?'color:'+c.col+';':''}${c.bg?'background:'+c.bg+';':''}"`:''}>${c.ed?`<textarea class="pe" data-part="${E(c.ed)}" data-auto="${E(c.auto)}" rows="${Math.max(1,c.t.split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/22)),0))}" aria-label="自檢部分"${ADM()?'':' readonly title="要改字請先到「設定」頁輸入設定密碼"'}>${E(c.t)}</textarea>`:c.c2?c.t.split('\n').map((t,i)=>i?`<br><span class="pl" style="color:${c.c2}">${E(t)}</span>`:E(t)).join(''):E(c.t).replace(/\n/g,'<br>')}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${p.w.length}" class="mu">${E(p.empty||'沒有資料')}</td></tr>`}</table></div>`};
 function card(id,f,sl){let P;try{P=pages(f)}catch(e){console.error(e);return`<div class="card"><b>這一塊算不出來</b><div class="note">${E(e.message)}</div></div>`}
   const p=P[0],n=P.reduce((a,q)=>a+split(q).length,0);
+  /* 自主檢查：平常顯示整張投影片的縮圖；有「自檢部分」的，按「改自檢部分的字」才換回表格改字 */
+  const hasEd=sl==='auto'&&P.some(q=>!q.img&&q.body.some(r=>r.some(c=>c.ed)));if(sl==='auto')sl=!UI.ed[id];
   return`<section class="card blk"><div class="bh"><div class="bt"><input class="in tt" data-title="${E(p.id)}" value="${E(p.band)}" aria-label="簡報標題（可以改）" title="${ADM()?'簡報上方的標題，可以直接改':'要改標題請先到「設定」頁輸入設定密碼'}"${ADM()?'':' readonly'}><div class="sub">${E(p.sub||'')}${p.src?'<span class="mu">（'+E(p.src)+'）</span>':''}</div></div>
-    <div class="acts"><label class="ck" title="勾起來的才會放進「下載合併簡報」"><input type="checkbox" data-a="inAll" data-v="${E(id)}"${inAll(id)?' checked':''}> 放進合併簡報</label><button class="btn p" data-a="ppt" data-v="${id}">下載簡報頁 .pptx</button>${p.img?'':`<button class="btn" data-a="cp" data-v="${id}">複製表格</button>`}<button class="btn" data-a="png" data-v="${id}">存成圖片</button></div></div>
+    <div class="acts"><label class="ck" title="勾起來的才會放進「下載合併簡報」"><input type="checkbox" data-a="inAll" data-v="${E(id)}"${inAll(id)?' checked':''}> 放進合併簡報</label><button class="btn p" data-a="ppt" data-v="${id}">下載簡報頁 .pptx</button>${p.img?'':`<button class="btn" data-a="cp" data-v="${id}">複製表格</button>`}<button class="btn" data-a="png" data-v="${id}">存成圖片</button>${hasEd?`<button class="btn${UI.ed[id]?' p':''}" data-a="edT" data-v="${id}">${UI.ed[id]?'✓ 改好了':'✎ 改自檢部分的字'}</button>`:''}</div></div>
     ${sl?`<div class="sls">${[...Array(n)].map((_,i)=>`<img class="sl" data-sl="${E(id)}" data-i="${i}" alt="第 ${i+1} 張投影片">`).join('')}</div>`:P.map(q=>q.img?`<div class="imgs">${q.img.map(m=>`<img src="${m.url}" alt="${E(q.sub)}">`).join('')}</div>`:(P.length>1?`<div class="note">${E(q.sub)}</div>`:'')+htmlTbl(q)).join('')}
     ${p.note?`<div class="note">${E(p.note)}</div>`:''}${p.foot&&!sl?`<div class="foot">${E(p.foot).replace(/\n/g,'<br>')}</div>`:''}<div class="note">簡報會是 ${n} 頁</div></section>`}
 let REG={};
@@ -585,7 +589,7 @@ function vPeriod(){const Q=[['w','最近一週（日～六）'],['pw','上一週
     <label class="mu">欄位寫<select class="in" data-lab>${[['auto','自動（'+(span()<=7?'本週':'本月')+'）'],['本週','本週'],['本月','本月'],['本期','本期']].map(([v,t])=>`<option value="${v}"${UI.lab===v?' selected':''}>${t}</option>`).join('')}</select></label>
     <button class="btn p" data-a="pptAll" title="自主檢查 → 安全監測 → 送審管制，合成一份">下載合併簡報 .pptx</button><span class="mu rt">資料讀取：${E(DATA.at)}　<button class="lnk" data-a="reload">重新讀取</button></span></div>`}
 function vChk(){const L=DATA.src.filter(r=>r.date>=UI.a&&r.date<=UI.b&&(!UI.sp||r.pro===UI.sp)&&(!UI.ss||r.site===UI.ss)&&(!UI.sq||(r.item+r.name).includes(UI.sq))).sort((a,b)=>a.date<b.date?1:-1);
-  return cards(blocks)+`<section class="card"><div class="bh"><b>明細查詢（期間內的原始資料）</b><div class="acts"><button class="btn" data-a="xlList">下載試算表 (.xlsx)</button></div></div>
+  return cards(blocks,'auto')+`<section class="card"><div class="bh"><b>明細查詢（期間內的原始資料）</b><div class="acts"><button class="btn" data-a="xlList">下載試算表 (.xlsx)</button></div></div>
     <div class="flt"><select class="in" data-f="sp"><option value="">全部專業</option>${['土建','機電'].map(x=>`<option${UI.sp===x?' selected':''}>${x}</option>`).join('')}</select><select class="in" data-f="ss"><option value="">全部基地</option>${['B','C'].map(x=>`<option value="${x}"${UI.ss===x?' selected':''}>${x}基地</option>`).join('')}</select><input class="in" data-f="sq" value="${E(UI.sq)}" placeholder="🔍 搜尋工項、檢查項目"></div>
     <div class="note">共 ${L.length} 筆，自檢次數 ${fmt(L.reduce((a,r)=>a+r.cnt,0))}、缺失 ${L.reduce((a,r)=>a+r.def,0)}</div>
     <div class="tw"><table class="t"><tr><th>日期</th><th>專業</th><th>類型</th><th>基地</th><th>工項</th><th>檢查項目</th><th>次數</th><th>缺失</th><th>歸到</th></tr>${L.slice(0,UI.lim).map(r=>`<tr><td>${slash(r.date)}</td><td>${r.pro}</td><td>${r.typ}</td><td>${r.site}</td><td>${E(r.item)}</td><td class="L">${E(r.name)}</td><td>${r.cnt}</td><td class="${r.def?'r':''}">${r.def}</td><td>${r.k>=0?E(CFG.items[r.k].name):'<span class="r">沒有對應的工程項目</span>'}</td></tr>`).join('')}</table></div>${L.length>UI.lim?'<button class="btn" data-a="more">再顯示 200 筆</button>':''}</section>`}
@@ -640,6 +644,7 @@ const A={
     try{const r=await BACK.setPw(k,a);if(L){BACK.logout();BACK.admOut();UI.login=false;ERR=r.msg||'登入密碼改好了，請用新密碼登入';render()}else{BACK.admOut();render();toast(r.msg||'設定密碼改好了')}}catch(e){if(e.code==='adm'){BACK.admOut();render()}toast('沒有改成：'+e.message)}},
   tab(v){UI.tab=v;UI.lim=200;render();scrollTo(0,0)},
   mTools(){UI.tools=!UI.tools;render()},
+  edT(v){UI.ed[v]=!UI.ed[v];render()},
   perT(){UI.perOpen=!UI.perOpen;render()},
   zm(v){ZOOM=Math.min(1.5,Math.max(.8,Math.round((ZOOM+v*.1)*10)/10));try{localStorage.setItem(KEY+'_zoom',ZOOM)}catch(e){}render()},
   q(v){setQ(v);render()},
