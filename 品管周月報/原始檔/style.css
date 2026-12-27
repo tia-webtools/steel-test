@@ -137,3 +137,5 @@ table.t.fx{table-layout:fixed}
 }
 @media(hover:hover) and (pointer:fine){.hb:hover{border-color:#0f7c86;color:#0b5f66}}
 .hb:active,.mtl:active{transform:scale(.97)}
+/* v2.2 手機上改「自檢部分」時，字在格子裡換行，不疊到旁邊的數字格 */
+@media (max-width:700px){.t .pe{min-width:0;width:100%}}
