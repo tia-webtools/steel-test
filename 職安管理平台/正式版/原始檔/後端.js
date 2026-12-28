@@ -201,9 +201,9 @@ function lineOf_(i, D) {
   const txt = !T.length ? i.note : T.length === 1 && T[0].old ? say(T[0]) : T.map((d, k) => (k + 1) + '.' + say(d)).join('\n');
   return [i.date, uOut_(i.unit), whoLn_(i), D.length, z(pt('B')), z(pt('C')), z(c(d => d.site === 'B')), z(c(d => d.site === 'C')), txt.slice(0, 40000), roc_(i.date)].concat(CATS.map(k => z(c(d => d.cat === k))));
 }
-/* 日期要用「那份試算表自己的時區」轉換，不然會差一天 */
-const put_ = (a, tz) => a.map((v, i) => v === '' ? '' : i === 0 ? Utilities.parseDate(v, tz, 'yyyy-MM-dd') : typeof v === 'number' || i === 9 ? v : txt_(v));
-const get_ = (a, tz) => a.map((v, i) => v instanceof Date ? Utilities.formatDate(v, tz, i ? 'yyyy/M/d' : 'yyyy-MM-dd') : typeof v === 'number' ? v : String(v).replace(/\r/g, '').trim());
+/* 日期要用「那份試算表自己的時區」轉換，不然會差一天。有些試算表讀不到時區（null）：寫的時候直接寫「2026-12-25」讓試算表自己認，讀的時候用台灣時間 */
+const put_ = (a, tz) => a.map((v, i) => v === '' ? '' : i === 0 ? tz ? Utilities.parseDate(v, tz, 'yyyy-MM-dd') : v : typeof v === 'number' || i === 9 ? v : txt_(v));
+const get_ = (a, tz) => a.map((v, i) => v instanceof Date ? Utilities.formatDate(v, tz || TZ, i ? 'yyyy/M/d' : 'yyyy-MM-dd') : typeof v === 'number' ? v : String(v).replace(/\r/g, '').trim());
 const eq_ = (a, b) => a.every((v, i) => { const w = b[i]; return String(v === 0 ? '' : v).trim() === String(w === 0 ? '' : w).trim() });
 const byI_ = T => { const m = {}; T.def.L.forEach(x => { if (x.o) (m[x.o.iid] = m[x.o.iid] || []).push(x.o) }); return m };
 function mirror_(ss, T) {
