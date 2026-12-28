@@ -1,6 +1,6 @@
 /* 品管周月報（單機測試版）：資料是假資料，設定存在瀏覽器 localStorage，不上傳 */
 (()=>{
-const VER='v2.4 · 2026/12/28',KEY='qc_test_v1';
+const VER='v2.5 · 2026/12/28',KEY='qc_test_v1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- 日期 ---------- */
@@ -97,8 +97,8 @@ const subBlocks=()=>{const S=DATA.sub,o={};
     head:[[C('項次','G',1,2),C('類別','G',1,2),C(S.wkLabel,'G',5),C('累計','G',8),C('說明','G',1,2)],['營造\n修正','監造\n審查','專管\n審查','監造\n審定','專管\n核定','總件數','至本月\n應提送','已送審','逾期\n件數','營造\n修正','審核/\n備查中','監造\n審定','專管\n核定'].map((t,i)=>C(t,[0,1,2,9,10].includes(i)?'P':'G'))],
     body:S.wk.map((r,i)=>[C(i+1),C(r[0],'L'),...r.slice(1,14).map((v,j)=>num(v,j===8)),C(r[14])])});
   /* 明細：簡報和圖片照範本（序號、文件編號、送審項目、內控啟動日期、預定送審日期、是否廠驗、第一～三次、備查文號、備註；
-     一階整列綠底、二階粉橘底；這段期間內的日期紅字；一張 9 列）。網頁、圖片、簡報都一樣。只列已經送過、或 3 個月內要送的 */
-  const lim=(()=>{const d=new Date(UI.b+'T00:00:00');d.setMonth(d.getMonth()+3);return iso(d)})(),inP=v=>{const t=pDate(v);return!!t&&t>=UI.a&&t<=UI.b},T=v=>String(v==null?'':v).replace(/\s*\n\s*/g,'\n').trim(),D1=v=>T(v).split('\n')[0],RS=v=>String(v||'').replace(/\s+/g,''),ZH='一二三四五六七八';
+     一階整列綠底、二階粉橘底；這段期間內的日期紅字；一張 9 列）。網頁、圖片、簡報都一樣。只列已經送過、或統計期末往後 30 天內要送的 */
+  const lim=(()=>{const d=new Date(UI.b+'T00:00:00');d.setDate(d.getDate()+30);return iso(d)})(),inP=v=>{const t=pDate(v);return!!t&&t>=UI.a&&t<=UI.b},T=v=>String(v==null?'':v).replace(/\s*\n\s*/g,'\n').trim(),D1=v=>T(v).split('\n')[0],RS=v=>String(v||'').replace(/\s+/g,''),ZH='一二三四五六七八';
   [...new Set(S.det.map(d=>d.cat))].forEach((cat,j)=>{o['sd'+j]=()=>{const hd=(S.hd||{})[cat]||{ref:'備查文號',start:false,fac:false,n:3};let cur=/一階/.test(cat)?'G':/二階/.test(cat)?'P':'';
     const L=S.det.filter(d=>d.cat===cat).map(d=>{if(/一階/.test(d.note))cur='G';else if(/二階/.test(d.note))cur='P';return{d,bg:d.bg!=null?'':cur,hx:d.bg!=null?d.bg||'#ffffff':''}}),soon=d=>{const t=pDate(d.plan);return!!t&&t<=lim},pick=UI.subAll?L:L.filter(({d})=>d.R.length||soon(d));
     const n=Math.max(3,...pick.map(({d})=>d.R.length)),dw=Math.min(5.35,52/(3*n)),fix=2.4+3.6+4.6+(hd.start?4.4:0)+(hd.fac?4.3:0),rest=100-fix-3*n*dw,rounds=[...Array(n)].map((_,i)=>i);
@@ -356,7 +356,7 @@ function vChk(){const L=DATA.src.filter(r=>r.date>=UI.a&&r.date<=UI.b&&(!UI.sp||
     <div class="flt"><select class="in" data-f="sp"><option value="">全部專業</option>${['土建','機電'].map(x=>`<option${UI.sp===x?' selected':''}>${x}</option>`).join('')}</select><select class="in" data-f="ss"><option value="">全部基地</option>${['B','C'].map(x=>`<option value="${x}"${UI.ss===x?' selected':''}>${x}基地</option>`).join('')}</select><input class="in" data-f="sq" value="${E(UI.sq)}" placeholder="🔍 搜尋工項、檢查項目"></div>
     <div class="note">共 ${L.length} 筆，自檢次數 ${fmt(L.reduce((a,r)=>a+r.cnt,0))}、缺失 ${L.reduce((a,r)=>a+r.def,0)}</div>
     <div class="tw"><table class="t"><tr><th>日期</th><th>專業</th><th>類型</th><th>基地</th><th>工項</th><th>檢查項目</th><th>次數</th><th>缺失</th><th>歸到</th></tr>${L.slice(0,UI.lim).map(r=>`<tr><td>${slash(r.date)}</td><td>${r.pro}</td><td>${r.typ}</td><td>${r.site}</td><td>${E(r.item)}</td><td class="L">${E(r.name)}</td><td>${r.cnt}</td><td class="${r.def?'r':''}">${r.def}</td><td>${r.k>=0?E(CFG.items[r.k].name):'<span class="r">沒有對應的工程項目</span>'}</td></tr>`).join('')}</table></div>${L.length>UI.lim?'<button class="btn" data-a="more">再顯示 200 筆</button>':''}</section>`}
-function vSub(){return`<div class="card per"><label><input type="checkbox" data-a="subAll"${UI.subAll?' checked':''}> 明細列出全部（不勾：只列已經送過、或 3 個月內要送的）</label><span class="mu rt">統計期間內的日期是紅字；底色照送審試算表</span></div>`+cards(subBlocks(),1)}
+function vSub(){return`<div class="card per"><label><input type="checkbox" data-a="subAll"${UI.subAll?' checked':''}> 明細列出全部（不勾：只列已經送過、或 30 天內要送的）</label><span class="mu rt">統計期間內的日期是紅字；底色照送審試算表</span></div>`+cards(subBlocks(),1)}
 function vMon(){const L=monIn();return`<div class="card per"><b>廠商的監測 PDF</b><label class="btn p">選 PDF（可以一次選好幾份）<input type="file" accept="application/pdf" multiple data-pdf hidden></label><span class="mu">PDF 只在這台電腦讀，不會上傳。重新整理網頁後要再選一次。</span></div>
   ${MON.length?`<div class="card"><b>已讀入</b><div class="li">${MON.map((m,i)=>`<div>${m.site}基地　${roc(m.from)}～${roc(m.to)}　<span class="mu">${E(m.file)}</span>${m.to>=UI.a&&m.from<=UI.b?'':' <span class="mu">（不在統計期間）</span>'}<button class="lnk" data-a="monX" data-v="${i}">移除</button></div>`).join('')}</div></div>`:''}
   ${MON.length&&!L.length?'<div class="card empty">已讀入的 PDF 都不在選的統計期間裡，請改統計期間。</div>':''}${cards(monBlocks(),1)}${vBox()}`}
