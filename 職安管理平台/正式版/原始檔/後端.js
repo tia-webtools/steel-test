@@ -235,14 +235,16 @@ function wbMark_(ss, T, ids) {
   append_(s, N); if (ids.length) wbBump_();
 }
 function wbSum_(ss, T) {
-  if (P_().getProperty('WB') !== '1') return null; const o = { wait: 0, fail: [] };
-  rows_(tab_(ss, WB_TAB, WB_H), 6).forEach(r => { if (r[1] === 'wait') o.wait++; if (r[1] === 'fail') { const i = T.insp.m[r[0]] && T.insp.m[r[0]].o; o.fail.push({ id: r[0], t: i ? i.date + ' ' + i.unit : '已刪除的巡檢', m: r[4] }) } }); return o;
+  if (P_().getProperty('WB') !== '1') return null; const o = { wait: 0, fail: [], ok: {}, last: '' };
+  rows_(tab_(ss, WB_TAB, WB_H), 6).forEach(r => { if (r[1] === 'wait') o.wait++; if (r[1] === 'ok') { if (r[2] !== '') o.ok[r[0]] = +r[2]; if (r[5] > o.last) o.last = r[5] } if (r[1] === 'fail') { const i = T.insp.m[r[0]] && T.insp.m[r[0]].o; o.fail.push({ id: r[0], t: i ? i.date + ' ' + i.unit : '已刪除的巡檢', m: r[4] }) } }); return o;
 }
 function wbOpen_() {
   const id = P_().getProperty('SRC_ID'); need_(id, '還沒有連結原本的試算表'); let ss; try { ss = SpreadsheetApp.openById(id) } catch (e) { throw err_('打不開原本的試算表，請確認這個帳號有編輯權限') }
   const s = ss.getSheetByName(SRC_TAB); need_(s, '原本的試算表找不到「' + SRC_TAB + '」分頁'); headChk_(s); return { ss, s, tz: ss.getSpreadsheetTimeZone() };
 }
-function headChk_(s) { const h = s.getMaxColumns() >= HEAD.length ? s.getRange(1, 1, 1, HEAD.length).getDisplayValues()[0] : [], bad = HEAD.filter((x, i) => String(h[i] || '').replace(/\s/g, '') !== x); need_(!bad.length, '原本試算表的欄位名稱和設定不同（' + bad.slice(0, 3).join('、') + '），為了安全先不寫入') }
+/* 原表改過名字的標題，兩種都認得 */
+const HEAD_ALT = { '缺失數量': '合計缺失數量' };
+function headChk_(s) { const h = s.getMaxColumns() >= HEAD.length ? s.getRange(1, 1, 1, HEAD.length).getDisplayValues()[0] : [], bad = HEAD.filter((x, i) => { const t = String(h[i] || '').replace(/\s/g, ''); return t !== x && t !== HEAD_ALT[x] }); need_(!bad.length, '原本試算表的欄位名稱和設定不同（' + bad.slice(0, 3).join('、') + '），為了安全先不寫入') }
 /* 一次處理幾筆；每一筆失敗都不影響其他筆，也不影響新試算表裡的資料 */
 function wbRun_(ss, T, max) {
   if (P_().getProperty('WB') !== '1') return; const s = tab_(ss, WB_TAB, WB_H), Q = rows_(s, 6).map((r, i) => [r, i + 2]).filter(x => x[0][1] === 'wait').slice(0, max); if (!Q.length) return;
@@ -271,6 +273,12 @@ function wbOne_(O, id, want, last) {
   const L = s.getLastRow(), A = L > 1 ? s.getRange(2, 1, L - 1, HEAD.length).getValues() : []; let r = 1, no = 0; A.forEach((a, i) => { if (a.slice(1).some(v => v !== '')) r = i + 2; if (+a[0] > no) no = +a[0] }); r++;
   if (r > s.getMaxRows()) s.insertRowsAfter(s.getMaxRows(), 20); const a0 = s.getRange(r, 1);
   s.getRange(r + ':' + r).addDeveloperMetadata(META, id); if (a0.getValue() === '') a0.setValue(no + 1); return write(r);
+}
+/* 試算表的連結：輸入職安密碼才給；有指定巡檢時，找出它現在在原表第幾列（原表排序過也找得到） */
+function wbLink_(p) {
+  if (!/^2\./.test(p.ka || '')) throw err_('要先輸入職安密碼', 'safe'); role_(p.ka); const P = P_(), U = id => 'https://docs.google.com/spreadsheets/d/' + id + '/edit', sid = P.getProperty('SRC_ID'), did = P.getProperty('DUTY_ID'), o = { src: '', duty: did ? U(did) : '', row: 0 };
+  if (!sid) return o; o.src = U(sid); let s = null; try { s = SpreadsheetApp.openById(sid).getSheetByName(SRC_TAB) } catch (e) { } if (!s) return o; o.src += '#gid=' + s.getSheetId();
+  if (p.id) { const m = s.createDeveloperMetadataFinder().withKey(META).withValue(str_(p.id, 20)).find(), l = m.length && m[0].getLocation().getRow(); if (l) { o.row = l.getRow(); o.src += '&range=A' + o.row + ':K' + o.row } } return o;
 }
 function wbSet_(p) {
   const all = p.id === '*'; if (p.skip) { if (!/^2\./.test(p.ka || '')) throw err_('要先輸入職安密碼', 'safe'); role_(p.ka) }
@@ -328,7 +336,7 @@ function bg_(p) {
 /* ---------- 網頁入口 ---------- */
 function api(s) {
   try {
-    const p = JSON.parse(s), F = { pull: pull_, commit: commit_, phUp: phUp_, phGet: phGet_, bg: bg_, bk: bk_, wbSet: wbSet_ };
+    const p = JSON.parse(s), F = { pull: pull_, commit: commit_, phUp: phUp_, phGet: phGet_, bg: bg_, bk: bk_, wbSet: wbSet_, wbLink: wbLink_ };
     const o = p.a === 'login' ? login_(p) : (need_(Object.prototype.hasOwnProperty.call(F, p.a), '不認得的動作'), role_(p.k), F[p.a](p)); return JSON.stringify(Object.assign({ ok: 1 }, o));
   } catch (e) { return JSON.stringify({ ok: 0, err: e.message || String(e), code: e.code || '' }) }
 }

@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.resolve(HERE, '..'), T = path.resolve(HERE, '../../原始檔');
-const VER = 'v1.3.1 · 2026/12/25', LIMIT = 512 * 1024, rd = (d, f) => fs.readFileSync(path.join(d, f), 'utf8');
+const VER = 'v1.4 · 2026/12/28', LIMIT = 512 * 1024, rd = (d, f) => fs.readFileSync(path.join(d, f), 'utf8');
 let s = rd(T, 'app.js');
 const once = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw Error('要替換的地方找到 ' + n + ' 次：' + a.slice(0, 90)); s = s.replace(a, () => b) };
 /* 從 a 開頭到 b 前面整段換掉 */
@@ -25,8 +25,9 @@ once("function toast(m){", "function toast(m){if(BUSY){HOLD=m;return}");
 once("function okShow(){if(calm())return;", "function okShow(){if(BUSY){HOLDOK=1;return}if(calm())return;");
 once("要輸入密碼（測試版密碼：5678）。", "要輸入職安密碼。");
 once('<input class="in af" id="pw" type="password" inputmode="numeric" autocomplete="off"', '<input class="in af" id="pw" type="password" autocapitalize="off" autocomplete="off"');
-cut("  pw(){if($('#pw').value!==PW)", "  nm(){", `  async pw(){const f=onPw,k=await pwAsk('#pw',2);if(!k)return;ADMK=k;ADM=true;close();f()},lock(){ADM=false;ADMK='';close();render();toast('已登出職安密碼')},
+cut("  pw(){if($('#pw').value!==PW)", "  nm(){", `  async pw(){const f=onPw,k=await pwAsk('#pw',2);if(!k)return;ADMK=k;ADM=true;close();f()},lock(){ADM=false;ADMK='';SHT=null;if(UI.tab==='adm')UI.tab='home';close();render();toast('已登出職安密碼')},
   async lgIn(){const k=await pwAsk('#lp',1);if(!k)return;TOK=k;put(TKEY,k);LERR='';boot()},again(){LERR='';boot()},lgOut(){ask('這台裝置下次要重新輸入密碼。確定要登出嗎？',()=>{TOK='';ADM=false;ADMK='';READY=0;put(TKEY,'');svNew();build();render()},'登出')},
+  shtRe(){SHT=null;render()},wbV(v){needPw(()=>wbSee(v))},
   wbL:wbDlg,wbGo(){wbSet('*')},wbX(v){needPw(()=>needMe(()=>ask('改成人工處理後，網頁不會再把這次巡檢寫到原本的試算表，請自己在原表補上。確定嗎？',()=>wbSet(v,1),'改人工處理')))},
   async dutySync(){toast('正在讀取值星試算表…');const r=await bg({duty:1});toast(!r||r.busy?'現在比較忙，請稍後再試':MSG||'值星名單是最新的')},\n`);
 once("  zoom(v,b){if(!b.src)return;", "  async zoom(v,b){if(!b.src)return;const big=await phUrl(b.dataset.ph).catch(()=>'')||b.src;");
@@ -51,7 +52,11 @@ once(`'<span class="mu">＋ 排人</span>'}`, `'<span class="mu">＋ 排人</spa
 cut("${days.some(x=>(DB.duty[x]||[]).some(n=>DP.includes(n)))", "</div><div class=\"li\">${days.map(", "${Object.keys(SHEETD).length?'<br>值星試算表有排的日子，會自動照試算表；在這裡換過的，以這裡為準（不會改到試算表）。 <button class=\"lnk\" data-a=\"dutySync\">立即更新</button>':''}${MSG?'<br><b class=\"ng\">'+E(MSG)+'</b>':''}");
 once("</div><div class=\"li\">${days.map(x=>{const n=DB.duty", "</div><button class=\"btn p\" style=\"min-height:50px\" data-a=\"wkSw\">整週換人</button><div class=\"li\">${days.map(x=>{const n=DB.duty");
 /* 巡檢內容：匯入的舊資料要說明不會改到原表 */
-once("</dl>${L.length?`<div class=\"li\">${L.map(row).join('')}</div>`", "</dl>${i.old&&WBS?'<div class=\"note\">這是匯入的舊資料，在這裡修改，原本的試算表不會跟著改。</div>':''}${L.length?`<div class=\"li\">${L.map(row).join('')}</div>`");
+once("</dl>${L.length?`<div class=\"li\">${L.map(row).join('')}</div>`", "</dl>${wbAt(i)}${i.old&&WBS?'<div class=\"note\">這是匯入的舊資料，在這裡修改，原本的試算表不會跟著改。</div>':''}${L.length?`<div class=\"li\">${L.map(row).join('')}</div>`");
+/* 後台多一個「試算表」 */
+once("['p','檢查人']].map(", "['p','檢查人'],['s','試算表']].map(");
+once("v=q||UI.av==='p'?UI.av:'l'", "v=q||UI.av==='p'||UI.av==='s'?UI.av:'l'");
+once("if(v==='p')return tb+vPpl()+", "if(v==='p'||v==='s')return tb+(v==='s'?vSht():vPpl())+");
 /* 畫面外框 */
 once("function render(){if(UI.tab", "function render(){if(!TOK||!READY){document.body.classList.toggle('m',MOB());$('#app').innerHTML=vLogin();return}if(UI.tab");
 cut('<div class="test">${m?', '\n  <header', '${wbBar()}');
