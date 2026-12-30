@@ -475,7 +475,7 @@ a.abtn{display:flex;align-items:center;justify-content:center;min-height:50px;te
 /* 職安管理平台（正式版）：資料存在共用帳號的 Google 試算表，照片存在雲端硬碟；由 build.mjs 產生，請勿直接修改 */
 (function(){
 'use strict';
-const VER='v1.4.1 · 2026/12/28',KEY='safety_v1',DKEY=KEY+'_draft',UKEY=KEY+'_me';
+const VER='v1.4.2 · 2026/12/30',KEY='safety_v1',DKEY=KEY+'_draft',UKEY=KEY+'_me';
 const UNITS=['每日巡檢','聯合巡檢','職安室','監造','專管','勞檢','環保局','住都中心'];
 const CATS=['跌倒','墜落、滾落','感電','環保','刺割擦傷','衝撞','物體飛落','物體倒塌崩塌','被撞','被捲被夾','踏穿','溺斃','高低溫','有害物質','爆炸','火災','不當行為動作','化學品洩漏','管理不當','5S'];
 const DOCS=['工程保險','安衛管理手冊','安衛工作守則','業務主管提報','作業主管提報','勞保','職安卡'];
@@ -906,7 +906,7 @@ async function wLoad(b){const u=URL.createObjectURL(b);try{const im=new Image();
 function wFit(L){for(let z=12;;z-=.5){const c=Math.floor(52/(z*.3528)),n=L.reduce((a,t)=>a+Math.max(1,Math.ceil([...t].reduce((x,q)=>x+(q<'\u0100'?.55:1),0)/c)),0);if(z<=8||n*z*1.25*.3528<=41)return z}}
 let wBusy=0;
 async function word(L,name){if(wBusy||tooMany(L,'存成 Word'))return;wBusy=1;try{toast('正在產生 Word，共 '+L.reduce((a,d)=>a+prtN(d),0)+' 頁…');const pics=[],at={};
-  for(const id of L.flatMap(allP))if(!(id in at))try{const b=await ph('readonly',s=>s.get(id));at[id]=b?pics.push(await wLoad(b)):0}catch(e){at[id]=0}
+  const A0=[...new Set(L.flatMap(allP))];for(let t=0;t<2;t++)for(let a=0;a<A0.length;a+=12)await getPh(A0.slice(a,a+12),0);for(const id of A0)try{at[id]=urls[id]?pics.push(await wLoad(await(await fetch(urls[id])).blob())):0}catch(e){at[id]=0}const miss=A0.filter(i=>!at[i]).length;
   let n=0;const A=123.5,B=56.5,T=PH.split('<br>'),pic=x=>{const i=at[x.p];if(!i)return wP(x.p?'照片讀不到':'（沒有照片）',12,{c:1});const q=pics[i-1],k=Math.min(121/q.w,72/q.h);return`<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${wPic('rIdP'+i,++n,q.w*k,q.h*k,PN[x.k]+'照片')}</w:p>`};
   const bd=['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="6" w:space="0" w:color="000000"/>`).join('');
   const body=L.flatMap(prtD).map((g,gi)=>T.map((t,i)=>wP(t,17,{c:1,h:1.4,b:gi&&!i,a:i===2?2:0,k:1})).join('')+`<w:tbl><w:tblPr><w:tblW w:w="${MM(180)}" w:type="dxa"/><w:tblBorders>${bd}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="${MM(1)}" w:type="dxa"/><w:right w:w="${MM(1)}" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="${MM(A)}"/><w:gridCol w:w="${MM(B)}"/></w:tblGrid>`
@@ -915,7 +915,7 @@ async function word(L,name){if(wBusy||tooMany(L,'存成 Word'))return;wBusy=1;tr
     +g.L.map(x=>{const t=['【'+PN[x.k]+'】'].concat(x.t.flatMap(y=>String(y).split('\n'))),z=wFit(t),mid='<w:vAlign w:val="center"/>';
       return wTr(74,wC(A,pic(x),mid)+wC(B,`<w:tbl><w:tblPr><w:tblW w:w="${MM(B)}" w:type="dxa"/><w:tblBorders><w:insideH w:val="single" w:sz="6" w:space="0" w:color="000000"/></w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="${MM(1.5)}" w:type="dxa"/><w:right w:w="${MM(1.5)}" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="${MM(B)}"/></w:tblGrid>`
         +wTr(8,wC(B,wP(x.dt,12),mid))+wTr(14,wC(B,wP('位置：',12)+wP(x.loc,x.loc.length>12?9:12)))+wTr(8,wC(B,wP('說明：',12),mid))+wTr(43,wC(B,t.map(y=>wP(y,z)).join('')))+'</w:tbl>'+wP('',1),'<w:tcMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tcMar>'))}).join('')+'</w:tbl>').join('')+wP('',1);
-  docx(body,pics,0,name)}catch(e){toast('Word 產生失敗，請改用「列印」')}finally{wBusy=0}}
+  docx(body,pics,0,name);if(miss)toast('Word 已下載，但有 '+miss+' 張照片讀不到，請再試一次')}catch(e){toast('Word 產生失敗，請改用「列印」')}finally{wBusy=0}}
 async function mWord(){if(wBusy)return;wBusy=1;try{const m=UI.rd.slice(0,7),q=await wLoad(await mBlob(m)),w=272;docx(`<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr>${wPic('rIdP1',1,w,w*q.h/q.w,'每月缺失統計圖 '+mTag(m))}</w:p>`,[q],1,'缺失統計圖_'+mTag(m))}catch(e){toast('Word 產生失敗，請改用「列印」')}finally{wBusy=0}}
 function xlsx(S,name){const X=s=>E(String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'')),H='<\?xml version="1.0" encoding="UTF-8" standalone="yes"?>',N='http:\/\/schemas.openxmlformats.org/',W=N+'spreadsheetml/2006/main',R=N+'officeDocument/2006/relationships',P=N+'package/2006/';
   const sh=rows=>{const w=[];rows.forEach(r=>r.forEach((c,i)=>{w[i]=Math.min(50,Math.max(w[i]||9,String(c==null?'':c).length*2+2))}));return H+`<worksheet xmlns="${W}"><cols>${w.map((x,i)=>`<col min="${i+1}" max="${i+1}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map(r=>'<row>'+r.map(c=>typeof c==='number'?`<c><v>${c}</v></c>`:`<c t="inlineStr"><is><t xml:space="preserve">${X(c==null?'':c)}</t></is></c>`).join('')+'</row>').join('')}</sheetData></worksheet>`};

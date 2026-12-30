@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.resolve(HERE, '..'), T = path.resolve(HERE, '../../原始檔');
-const VER = 'v1.4.1 · 2026/12/28', LIMIT = 512 * 1024, rd = (d, f) => fs.readFileSync(path.join(d, f), 'utf8');
+const VER = 'v1.4.2 · 2026/12/30', LIMIT = 512 * 1024, rd = (d, f) => fs.readFileSync(path.join(d, f), 'utf8');
 let s = rd(T, 'app.js');
 const once = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw Error('要替換的地方找到 ' + n + ' 次：' + a.slice(0, 90)); s = s.replace(a, () => b) };
 /* 從 a 開頭到 b 前面整段換掉 */
@@ -53,6 +53,10 @@ cut("${days.some(x=>(DB.duty[x]||[]).some(n=>DP.includes(n)))", "</div><div clas
 once("</div><div class=\"li\">${days.map(x=>{const n=DB.duty", "</div><button class=\"btn p\" style=\"min-height:50px\" data-a=\"wkSw\">整週換人</button><div class=\"li\">${days.map(x=>{const n=DB.duty");
 /* 巡檢內容：匯入的舊資料要說明不會改到原表 */
 once("</dl>${L.length?`<div class=\"li\">${L.map(row).join('')}</div>`", "</dl>${wbAt(i)}${i.old&&WBS?'<div class=\"note\">這是匯入的舊資料，在這裡修改，原本的試算表不會跟著改。</div>':''}${L.length?`<div class=\"li\">${L.map(row).join('')}</div>`");
+/* 存成 Word：照片在雲端，這台裝置沒有就先下載（一次 12 張，失敗的再試一次）；還是拿不到就提醒 */
+once("for(const id of L.flatMap(allP))if(!(id in at))try{const b=await ph('readonly',s=>s.get(id));at[id]=b?pics.push(await wLoad(b)):0}catch(e){at[id]=0}",
+  "const A0=[...new Set(L.flatMap(allP))];for(let t=0;t<2;t++)for(let a=0;a<A0.length;a+=12)await getPh(A0.slice(a,a+12),0);for(const id of A0)try{at[id]=urls[id]?pics.push(await wLoad(await(await fetch(urls[id])).blob())):0}catch(e){at[id]=0}const miss=A0.filter(i=>!at[i]).length;");
+once("docx(body,pics,0,name)}", "docx(body,pics,0,name);if(miss)toast('Word 已下載，但有 '+miss+' 張照片讀不到，請再試一次')}");
 /* 後台多一個「試算表」 */
 once("['p','檢查人']].map(", "['p','檢查人'],['s','試算表']].map(");
 once("v=q||UI.av==='p'?UI.av:'l'", "v=q||UI.av==='p'||UI.av==='s'?UI.av:'l'");
