@@ -157,3 +157,4 @@ body.m .wc{padding:8px}body.m .wt{font-size:10.5px}body.m .wt td{padding:6px 1px
 /* 檢查人依單位分開 */
 .wgb{display:grid;gap:6px;margin-top:8px}.wgb>b{font-size:14px;color:#0b5f66}
 .li.adm>.pr{flex-wrap:wrap}.adm .pr .x{min-width:72px;font-size:16px}.adm .pr .in{flex:0 0 auto;width:auto;min-height:44px}
+.sat{text-align:right;font-size:14px;max-width:1000px;margin:0 auto 4px}.wt.sa,.wt.sa td{border-color:#000;font-weight:400}.wt.sa .h td{background:#fde9d9;font-weight:700}

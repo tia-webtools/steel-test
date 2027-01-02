@@ -2,7 +2,7 @@
    資料存在這份試算表，照片存在同一個帳號的雲端硬碟。
    密碼、試算表連結都不寫在這裡：請用試算表上方的「職安平台」選單設定，會存在指令碼屬性（只有這個帳號看得到）。 */
 const TZ = 'Asia/Taipei';
-const UNITS = ['每日巡檢', '聯合巡檢', '職安室', '監造', '專管', '勞檢', '環保局', '住都中心'];
+const UNITS = ['每日巡檢', '聯合巡檢', '職安室', '監造', '專管', '勞檢', '環保局', '住都中心', '職安署-南區職安中心'];
 const CATS = ['跌倒', '墜落、滾落', '感電', '環保', '刺割擦傷', '衝撞', '物體飛落', '物體倒塌崩塌', '被撞', '被捲被夾', '踏穿', '溺斃', '高低溫', '有害物質', '爆炸', '火災', '不當行為動作', '化學品洩漏', '管理不當', '5S'];
 const DOCS = ['工程保險', '安衛管理手冊', '安衛工作守則', '業務主管提報', '作業主管提報', '勞保', '職安卡'];
 const NOCAT = '未分類', NOSITE = '未標', REST = '（原表沒有分開寫，見同一次巡檢的第 1 項）';
@@ -217,7 +217,7 @@ function mirror_(ss, T) {
 function count_(ss, L) {
   const M = []; const y1 = +now_('yyyy'); let a = L.length ? L[0].date.slice(0, 7) : now_('yyyy-MM'); const b = [y1 + '-12', now_('yyyy-MM'), L.length ? L[L.length - 1].date.slice(0, 7) : ''].sort().pop();
   while (a <= b && M.length < 240) { M.push(a); const y = +a.slice(0, 4), m = +a.slice(5); a = m === 12 ? (y + 1) + '-01' : y + '-' + ('0' + (m + 1)).slice(-2) }
-  const key = M[0] + '~' + M[M.length - 1], P = P_(); let s = ss.getSheetByName(CNT_TAB); if (s && P.getProperty('CNT') === key) return; if (!s) s = ss.insertSheet(CNT_TAB);
+  const key = M[0] + '~' + M[M.length - 1] + '~' + UNITS.length, P = P_(); let s = ss.getSheetByName(CNT_TAB); if (s && P.getProperty('CNT') === key) return; if (!s) s = ss.insertSheet(CNT_TAB);
   const W = 1 + (M.length + 1) * 2; if (s.getMaxColumns() < W) s.insertColumnsAfter(s.getMaxColumns(), W - s.getMaxColumns()); s.clear();
   const q = "'" + SRC_TAB + "'!", H1 = ['', '總累計', ''], H2 = ['單位', '巡檢次數', '缺失數量']; M.forEach(m => { H1.push((+m.slice(0, 4) - 1911) + '年' + (+m.slice(5)) + '月', ''); H2.push('巡檢次數', '缺失數量') });
   const R = [H1, H2]; UNITS.forEach((u, i) => { const r = i + 3, o = [uOut_(u), `=COUNTIFS(${q}$C:$C,$A${r})`, `=SUMIFS(${q}$E:$E,${q}$C:$C,$A${r})`]; M.forEach(m => { const k = `${q}$K:$K,"${roc_(m)}"`; o.push(`=COUNTIFS(${q}$C:$C,$A${r},${k})`, `=SUMIFS(${q}$E:$E,${q}$C:$C,$A${r},${k})`) }); R.push(o) });

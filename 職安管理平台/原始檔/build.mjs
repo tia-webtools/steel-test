@@ -10,7 +10,7 @@ const LIMIT = 512 * 1024, name = '職安管理平台-測試版.html';
 const swap = (t, L) => { for (const [a, b] of L) { if (!t.includes(a)) throw Error('找不到要換掉的文字：' + a); t = t.replaceAll(a, () => b) } return t };
 const app = swap(rd('app.js'), [
   ['國家住宅及都市更新中心<br>臺南市東區平實安居(二期)社會住宅新建統包工程', '○○主辦機關<br>○○工程'],
-  ['(豐譽-職安室)', '(職安室)'], ['住都中心', '主辦機關'],
+  ['(豐譽-職安室)', '(職安室)'], ['豐譽-職安室', '公司-職安室'], ['職安署-南區職安中心', '職安署'], ['(南分署)', ''], ['住都中心', '主辦機關'],
   /* 同事以前填的資料：讀出來時把舊單位名稱換成新的（用編碼寫，網頁裡才看不到原名） */
   ['return JSON.parse(localStorage.getItem(k))||f', "return JSON.parse((localStorage.getItem(k)||'null').replaceAll('\\u4f4f\\u90fd\\u4e2d\\u5fc3','主辦機關'))||f"]]);
 const top = swap(rd('topbar.html').trim().replace(/<a [\s\S]*?<\/a>/, ''), [['平實安居（二期）施工項目管理工具', '職安管理平台（測試版）'], ['padding:0 12px 0 4px', 'padding:0 16px']]);
